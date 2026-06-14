@@ -1,0 +1,36 @@
+[project]
+name = "sandbox-aero"
+version = "0.1.0"
+description = "Sandbox experimental mínimo para critérios de parada no SIGE 2026."
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+]
+
+[project.scripts]
+sandbox-aero = "sandbox_aero.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]

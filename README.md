@@ -30,8 +30,62 @@ Referências metodológicas:
 ## Organização
 
 - `.compozy/` — specs, handoffs, referências, ADRs, experimentos e tarefas do Compozy.
-- `sandbox/` — código do sandbox e outputs locais.
-- `sandbox/outputs/` — resultados gerados localmente; não versionar.
+- `src/sandbox_aero/` — pacote Python do sandbox.
+- `src/sandbox_aero/cli.py` — CLI `sandbox-aero`.
+- `src/sandbox_aero/scenarios/` — cenários e funções de simulação.
+- `src/sandbox_aero/sampling/` — geração de planos LHS e Monte Carlo.
+- `src/sandbox_aero/stopping/` — critérios de parada.
+- `src/sandbox_aero/experiments/` — orquestração de campanhas.
+- `src/sandbox_aero/preprocessing/` — agregação e preparação de outputs.
+- `tests/` — testes automatizados pragmáticos.
+- `outputs/` — resultados gerados localmente; não versionar.
+
+## Ambiente
+
+Requisitos:
+
+- Python `3.12`.
+- `uv` para ambiente, dependências e execução.
+
+Instalação:
+
+```bash
+rtk uv sync --all-groups
+```
+
+Verificação da versão do Python usada pelo ambiente:
+
+```bash
+rtk uv run python --version
+```
+
+## Comandos atuais
+
+Validar testes:
+
+```bash
+rtk uv run pytest
+```
+
+Validar lint:
+
+```bash
+rtk uv run ruff check .
+```
+
+Formatar código quando necessário:
+
+```bash
+rtk uv run ruff format .
+```
+
+Executar a CLI mínima:
+
+```bash
+rtk uv run sandbox-aero --version
+```
+
+A CLI ainda não executa campanhas experimentais; comandos de smoke test, campanha v1 e geração de outputs serão documentados quando forem implementados.
 
 ## Compozy e Skeeper
 
@@ -43,11 +97,11 @@ O Skeeper rastreia documentação operacional em `.compozy/` usando o sidecar pr
 git@github.com:a-nunes/sandbox-aero-specs.git
 ```
 
-Fluxo esperado:
+Fluxo esperado antes e depois de alterar Markdown em `.compozy/`:
 
 ```bash
-skeeper status
-skeeper sync
+rtk skeeper status
+rtk skeeper sync
 ```
 
 Não fazer commit/push sem decisão explícita.
