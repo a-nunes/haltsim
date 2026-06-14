@@ -1,0 +1,43 @@
+
+# Python/cache
+__pycache__/
+*.py[cod]
+.venv/
+.env
+
+# Outputs experimentais
+sandbox/outputs/
+outputs/
+
+# Pesquisas externas de agentes
+.firecrawl/
+
+*.log
+*.csv
+*.parquet
+*.png
+*.jpg
+*.zip
+*.bin
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# >>> skeeper ignored specs >>>
+.skeeper/
+.compozy/specs/**/*.md
+.compozy/handoff/**/*.md
+.compozy/reference/**/*.md
+.compozy/adrs/**/*.md
+.compozy/experiments/**/*.md
+.compozy/tasks/**/*.md
+.compozy/specs/*.md
+.compozy/handoff/*.md
+.compozy/reference/*.md
+.compozy/adrs/*.md
+.compozy/experiments/*.md
+.compozy/agents/**/AGENT.md
+# <<< skeeper ignored specs <<<
