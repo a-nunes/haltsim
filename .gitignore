@@ -12,6 +12,9 @@ outputs/
 # Pesquisas externas de agentes
 .firecrawl/
 
+# Worktrees temporários de agentes Claude
+.claude/worktrees/
+
 *.log
 *.csv
 *.parquet
