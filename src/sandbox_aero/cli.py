@@ -1,9 +1,12 @@
 """Command-line interface for Sandbox Aero."""
 
-from argparse import ArgumentParser
+from argparse import ArgumentParser, Namespace
 from collections.abc import Sequence
 
 from sandbox_aero.config import AppConfig
+from sandbox_aero.scenarios import RouteScenarioInput, RouteScenarioResult, run_route_scenario
+
+SCENARIO_KIND = "simplified synthetic route-economic bench"
 
 
 def build_parser() -> ArgumentParser:
@@ -16,6 +19,37 @@ def build_parser() -> ArgumentParser:
         "--version",
         action="store_true",
         help="Show the Sandbox Aero version and exit.",
+    )
+
+    subparsers = parser.add_subparsers(dest="command")
+    smoke_parser = subparsers.add_parser(
+        "smoke-scenario",
+        help="Run one smoke-level synthetic route scenario point.",
+    )
+    default_input = RouteScenarioInput()
+    smoke_parser.add_argument(
+        "--route-distance-nm",
+        type=float,
+        default=default_input.route_distance_nm,
+        help="Route distance in nautical miles.",
+    )
+    smoke_parser.add_argument(
+        "--altitude-ft",
+        type=float,
+        default=default_input.altitude_ft,
+        help="Altitude in feet.",
+    )
+    smoke_parser.add_argument(
+        "--speed-kt",
+        type=float,
+        default=default_input.speed_kt,
+        help="Speed in knots.",
+    )
+    smoke_parser.add_argument(
+        "--seed",
+        type=int,
+        default=default_input.seed,
+        help="Deterministic seed for smoke-level variability.",
     )
     return parser
 
@@ -30,9 +64,53 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{config.name} {config.version}")
         return 0
 
+    if args.command == "smoke-scenario":
+        return _run_smoke_scenario(args, parser)
+
     print("Sandbox Aero inicializado. Comandos experimentais serão adicionados na v1.")
     print(f"Outputs esperados em: {config.paths.outputs_dir}")
     return 0
+
+
+def _run_smoke_scenario(args: Namespace, parser: ArgumentParser) -> int:
+    try:
+        scenario_input = RouteScenarioInput(
+            route_distance_nm=args.route_distance_nm,
+            altitude_ft=args.altitude_ft,
+            speed_kt=args.speed_kt,
+            seed=args.seed,
+        )
+    except ValueError as error:
+        parser.error(str(error))
+
+    result = run_route_scenario(scenario_input)
+    _print_smoke_scenario_result(result)
+    return 0
+
+
+def _print_smoke_scenario_result(result: RouteScenarioResult) -> None:
+    scenario_input = result.scenario_input
+
+    print("Sandbox Aero smoke scenario: SUCCESS")
+    print()
+    print("Scenario:")
+    print(f"  label: {scenario_input.scenario_label}")
+    print(f"  kind: {SCENARIO_KIND}")
+    print()
+    print("Inputs:")
+    print(f"  route_distance_nm: {scenario_input.route_distance_nm}")
+    print(f"  altitude_ft: {scenario_input.altitude_ft}")
+    print(f"  speed_kt: {scenario_input.speed_kt}")
+    print(f"  seed: {scenario_input.seed}")
+    print()
+    print("Outputs:")
+    print(f"  fuel_consumed: {result.fuel_consumed:.3f} synthetic_units")
+    print(f"  time_of_flight_hours: {result.time_of_flight_hours:.3f}")
+    print()
+    print(
+        "Note: smoke-level synthetic metric; not ASA, not AsaPy, "
+        "not a high-fidelity aeronautical simulator."
+    )
 
 
 if __name__ == "__main__":
