@@ -1,11 +1,36 @@
 import pytest
 
-from sandbox_aero.scenarios.route_scenario import (
-    DEFAULT_ALTITUDE_FT,
-    DEFAULT_SPEED_KT,
-    RouteScenarioInput,
-    run_route_scenario,
-)
+import sandbox_aero.scenarios.route_scenario as route_scenario
+from sandbox_aero import scenarios
+from sandbox_aero.scenarios import RouteScenarioInput, RouteScenarioResult, run_route_scenario
+
+
+def test_scenarios_package_exports_minimal_public_api():
+    assert scenarios.__all__ == (
+        "RouteScenarioInput",
+        "RouteScenarioResult",
+        "run_route_scenario",
+    )
+    assert RouteScenarioInput is route_scenario.RouteScenarioInput
+    assert RouteScenarioResult is route_scenario.RouteScenarioResult
+    assert run_route_scenario is route_scenario.run_route_scenario
+
+
+def test_public_route_scenario_result_supports_equality():
+    scenario_input = RouteScenarioInput(seed=2026)
+
+    first_result = RouteScenarioResult(
+        scenario_input=scenario_input,
+        fuel_consumed=1.0,
+        time_of_flight_hours=0.5,
+    )
+    second_result = RouteScenarioResult(
+        scenario_input=scenario_input,
+        fuel_consumed=1.0,
+        time_of_flight_hours=0.5,
+    )
+
+    assert first_result == second_result
 
 
 def test_route_scenario_is_reproducible_for_same_seed():
@@ -25,7 +50,9 @@ def test_default_route_scenario_outputs_positive_metrics():
 
 
 def test_route_scenario_changes_fuel_with_altitude():
-    baseline_result = run_route_scenario(RouteScenarioInput(altitude_ft=DEFAULT_ALTITUDE_FT))
+    baseline_result = run_route_scenario(
+        RouteScenarioInput(altitude_ft=route_scenario.DEFAULT_ALTITUDE_FT)
+    )
     higher_altitude_result = run_route_scenario(RouteScenarioInput(altitude_ft=30_000.0))
 
     assert higher_altitude_result.fuel_consumed > 0
@@ -33,7 +60,9 @@ def test_route_scenario_changes_fuel_with_altitude():
 
 
 def test_route_scenario_changes_fuel_and_time_with_speed():
-    baseline_result = run_route_scenario(RouteScenarioInput(speed_kt=DEFAULT_SPEED_KT))
+    baseline_result = run_route_scenario(
+        RouteScenarioInput(speed_kt=route_scenario.DEFAULT_SPEED_KT)
+    )
     faster_result = run_route_scenario(RouteScenarioInput(speed_kt=470.0))
 
     assert faster_result.fuel_consumed > 0
