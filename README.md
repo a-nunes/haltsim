@@ -85,7 +85,15 @@ Executar a CLI mínima:
 rtk uv run sandbox-aero --version
 ```
 
-A CLI ainda não executa campanhas experimentais; comandos de smoke test, campanha v1 e geração de outputs serão documentados quando forem implementados.
+Executar a prova rápida do cenário smoke:
+
+```bash
+rtk uv run sandbox-aero smoke-scenario
+```
+
+Esse comando avalia um único ponto de cenário sintético simplificado de rota e imprime no terminal os inputs usados (`route_distance_nm`, `altitude_ft`, `speed_kt`, `seed`), os outputs amostrais (`fuel_consumed`, `time_of_flight_hours`) e o sinal `SUCCESS`. Ele não exige leitura de arquivos gerados.
+
+Escopo: o smoke não executa campanha amostral, runner de batches, workflow de stopping, geração de artefatos do artigo, integração ASA/AsaPy, nem simulador aeronáutico de alta fidelidade. A CLI ainda não executa campanhas experimentais; comandos de campanha v1 e geração de outputs serão documentados quando forem implementados.
 
 ## Compozy e Skeeper
 
