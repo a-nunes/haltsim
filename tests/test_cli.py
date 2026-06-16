@@ -1,9 +1,19 @@
 import importlib
 import sys
 
+import pandas as pd
 import pytest
 
+import sandbox_aero.cli as cli
 from sandbox_aero.cli import main
+
+EXPECTED_SAMPLING_HEADERS = (
+    "sampling_method",
+    "sample_id",
+    "altitude_ft",
+    "speed_kt",
+    "seed",
+)
 
 
 def test_cli_shows_version(capsys):
@@ -70,6 +80,235 @@ def test_cli_future_sampling_preview_can_import_public_api_without_side_effects(
     assert list(tmp_path.iterdir()) == []
     assert exit_code == 0
     assert "Sandbox Aero inicializado" in cli_output.out
+
+
+def test_cli_preview_sampling_plan_delegates_to_domain_api(capsys, monkeypatch):
+    config_calls = []
+    range_calls = []
+    generated_configs = []
+
+    def fake_sampling_range(lower, upper):
+        range_value = ("range", lower, upper)
+        range_calls.append(range_value)
+        return range_value
+
+    def fake_sampling_plan_config(**kwargs):
+        config_calls.append(kwargs)
+        return {"config": kwargs}
+
+    def fake_generate_sampling_plan(config):
+        generated_configs.append(config)
+        return pd.DataFrame(
+            {
+                "sampling_method": [config["config"]["sampling_method"]],
+                "sample_id": [1],
+                "altitude_ft": [12_500.0],
+                "speed_kt": [425.0],
+                "seed": [123],
+            }
+        )
+
+    monkeypatch.setattr(cli, "SamplingRange", fake_sampling_range)
+    monkeypatch.setattr(cli, "SamplingPlanConfig", fake_sampling_plan_config)
+    monkeypatch.setattr(cli, "generate_sampling_plan", fake_generate_sampling_plan)
+
+    exit_code = main(
+        [
+            "preview-sampling-plan",
+            "--method",
+            "lhs",
+            "--sample-count",
+            "2",
+            "--seed",
+            "11",
+            "--altitude-min-ft",
+            "12000",
+            "--altitude-max-ft",
+            "18000",
+            "--speed-min-kt",
+            "400",
+            "--speed-max-kt",
+            "480",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert range_calls == [("range", 12_000.0, 18_000.0), ("range", 400.0, 480.0)]
+    assert config_calls == [
+        {
+            "sampling_method": "lhs",
+            "sample_count": 2,
+            "seed": 11,
+            "altitude_range": ("range", 12_000.0, 18_000.0),
+            "speed_range": ("range", 400.0, 480.0),
+        }
+    ]
+    assert generated_configs == [{"config": config_calls[0]}]
+    assert "sampling_method" in captured.out
+    assert "altitude_ft" in captured.out
+    assert "lhs" in captured.out
+
+
+def test_cli_preview_sampling_plan_converts_domain_errors_to_parser_errors(capsys, monkeypatch):
+    def fake_sampling_plan_config(**_kwargs):
+        raise ValueError("domain rejected")
+
+    monkeypatch.setattr(cli, "SamplingPlanConfig", fake_sampling_plan_config)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "preview-sampling-plan",
+                "--method",
+                "lhs",
+                "--sample-count",
+                "3",
+                "--seed",
+                "2026",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "domain rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+@pytest.mark.parametrize("sampling_method", ["lhs", "mc"])
+def test_cli_preview_sampling_plan_prints_required_headers_for_supported_methods(
+    sampling_method,
+    capsys,
+):
+    exit_code = main(
+        [
+            "preview-sampling-plan",
+            "--method",
+            sampling_method,
+            "--sample-count",
+            "5",
+            "--seed",
+            "2026",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    for header in EXPECTED_SAMPLING_HEADERS:
+        assert header in captured.out
+    assert sampling_method in captured.out
+
+
+def test_cli_preview_sampling_plan_has_no_filesystem_or_scenario_side_effects(
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.chdir(tmp_path)
+
+    def fail_if_scenario_runs(*_args, **_kwargs):
+        raise AssertionError("preview-sampling-plan must not run scenarios")
+
+    monkeypatch.setattr(cli, "run_route_scenario", fail_if_scenario_runs)
+
+    exit_code = main(
+        [
+            "preview-sampling-plan",
+            "--method",
+            "lhs",
+            "--sample-count",
+            "5",
+            "--seed",
+            "2026",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert "sampling_method" in captured.out
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_cli_preview_sampling_plan_rejects_zero_sample_count(capsys):
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "preview-sampling-plan",
+                "--method",
+                "lhs",
+                "--sample-count",
+                "0",
+                "--seed",
+                "2026",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "sample_count must be positive" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+@pytest.mark.parametrize(
+    "range_arguments",
+    [
+        ["--altitude-min-ft", "35000", "--altitude-max-ft", "10000"],
+        ["--speed-min-kt", "550", "--speed-max-kt", "350"],
+    ],
+)
+def test_cli_preview_sampling_plan_rejects_invalid_ranges(range_arguments, capsys):
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "preview-sampling-plan",
+                "--method",
+                "mc",
+                "--sample-count",
+                "5",
+                "--seed",
+                "2026",
+                *range_arguments,
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "upper must be greater than lower" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_preview_sampling_plan_rejects_invalid_method(capsys):
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "preview-sampling-plan",
+                "--method",
+                "grid",
+                "--sample-count",
+                "5",
+                "--seed",
+                "2026",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "invalid choice: 'grid'" in captured.err
+    assert "usage: sandbox-aero" in captured.err
 
 
 def test_cli_runs_smoke_scenario(capsys, tmp_path, monkeypatch):

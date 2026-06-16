@@ -4,6 +4,7 @@ from argparse import ArgumentParser, Namespace
 from collections.abc import Sequence
 
 from sandbox_aero.config import AppConfig
+from sandbox_aero.sampling import SamplingPlanConfig, SamplingRange, generate_sampling_plan
 from sandbox_aero.scenarios import RouteScenarioInput, RouteScenarioResult, run_route_scenario
 
 SCENARIO_KIND = "simplified synthetic route-economic bench"
@@ -51,6 +52,53 @@ def build_parser() -> ArgumentParser:
         default=default_input.seed,
         help="Deterministic seed for smoke-level variability.",
     )
+
+    preview_parser = subparsers.add_parser(
+        "preview-sampling-plan",
+        help="Print a reproducible LHS or Monte Carlo sampling plan preview.",
+    )
+    preview_parser.add_argument(
+        "--method",
+        choices=("lhs", "mc"),
+        required=True,
+        help="Sampling method to preview.",
+    )
+    preview_parser.add_argument(
+        "--sample-count",
+        type=int,
+        required=True,
+        help="Number of sample points to generate.",
+    )
+    preview_parser.add_argument(
+        "--seed",
+        type=int,
+        required=True,
+        help="Deterministic campaign seed for plan generation.",
+    )
+    preview_parser.add_argument(
+        "--altitude-min-ft",
+        type=float,
+        default=10_000.0,
+        help="Lower altitude bound in feet.",
+    )
+    preview_parser.add_argument(
+        "--altitude-max-ft",
+        type=float,
+        default=35_000.0,
+        help="Upper altitude bound in feet.",
+    )
+    preview_parser.add_argument(
+        "--speed-min-kt",
+        type=float,
+        default=350.0,
+        help="Lower speed bound in knots.",
+    )
+    preview_parser.add_argument(
+        "--speed-max-kt",
+        type=float,
+        default=550.0,
+        help="Upper speed bound in knots.",
+    )
     return parser
 
 
@@ -66,6 +114,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "smoke-scenario":
         return _run_smoke_scenario(args, parser)
+
+    if args.command == "preview-sampling-plan":
+        return _run_preview_sampling_plan(args, parser)
 
     print("Sandbox Aero inicializado. Comandos experimentais serão adicionados na v1.")
     print(f"Outputs esperados em: {config.paths.outputs_dir}")
@@ -85,6 +136,23 @@ def _run_smoke_scenario(args: Namespace, parser: ArgumentParser) -> int:
 
     result = run_route_scenario(scenario_input)
     _print_smoke_scenario_result(result)
+    return 0
+
+
+def _run_preview_sampling_plan(args: Namespace, parser: ArgumentParser) -> int:
+    try:
+        config = SamplingPlanConfig(
+            sampling_method=args.method,
+            sample_count=args.sample_count,
+            seed=args.seed,
+            altitude_range=SamplingRange(args.altitude_min_ft, args.altitude_max_ft),
+            speed_range=SamplingRange(args.speed_min_kt, args.speed_max_kt),
+        )
+        plan = generate_sampling_plan(config)
+    except ValueError as error:
+        parser.error(str(error))
+
+    print(plan.to_string(index=False))
     return 0
 
 
