@@ -116,14 +116,23 @@ class StoppingDecision:
     """Decision returned by stopping criteria at a campaign checkpoint."""
 
     should_stop: bool
-    final_state: str
-    stop_reason: str
+    final_state: str | None = None
+    stop_reason: str | None = None
     confirmation_count: int = 0
 
     def __post_init__(self) -> None:
-        """Validate the decision field types and confirmation count."""
+        """Validate stop fields only when a checkpoint is terminal."""
         if not isinstance(self.should_stop, bool):
             raise ValueError("should_stop must be a boolean")
+        _validate_non_negative_integer("confirmation_count", self.confirmation_count)
+
+        if not self.should_stop:
+            if self.final_state is not None:
+                raise ValueError("final_state must be unavailable when should_stop is false")
+            if self.stop_reason is not None:
+                raise ValueError("stop_reason must be unavailable when should_stop is false")
+            return
+
         if not isinstance(self.final_state, str):
             raise ValueError("final_state must be a string")
         if self.final_state not in SUPPORTED_FINAL_STATES:
@@ -134,7 +143,6 @@ class StoppingDecision:
         if self.stop_reason not in SUPPORTED_STOP_REASONS:
             supported_reasons = ", ".join(sorted(SUPPORTED_STOP_REASONS))
             raise ValueError(f"stop_reason must be one of: {supported_reasons}")
-        _validate_non_negative_integer("confirmation_count", self.confirmation_count)
 
 
 def _validate_positive_integer(name: str, value: int) -> None:

@@ -2,12 +2,14 @@ import importlib
 import sys
 
 import sandbox_aero.stopping.contracts as contracts
+import sandbox_aero.stopping.criteria as criteria
 import sandbox_aero.stopping.statistics as statistics
 from sandbox_aero.stopping import (
     CheckpointEvidence,
     StoppingConfig,
     StoppingDecision,
     calculate_checkpoint_evidence,
+    evaluate_stopping_checkpoint,
 )
 
 EXPECTED_CONTRACT_API = (
@@ -39,11 +41,18 @@ EXPECTED_CONTRACT_API = (
     "StoppingDecision",
     "StoppingMethod",
 )
+EXPECTED_CRITERIA_API = (
+    "evaluate_asapy_relative_change_checkpoint",
+    "evaluate_confirmed_fwci_checkpoint",
+    "evaluate_fixed_budget_checkpoint",
+    "evaluate_naive_fwci_checkpoint",
+    "evaluate_stopping_checkpoint",
+)
 EXPECTED_STATISTICS_API = (
     "CheckpointEvidence",
     "calculate_checkpoint_evidence",
 )
-EXPECTED_PUBLIC_API = EXPECTED_CONTRACT_API + EXPECTED_STATISTICS_API
+EXPECTED_PUBLIC_API = EXPECTED_CONTRACT_API + EXPECTED_CRITERIA_API + EXPECTED_STATISTICS_API
 
 
 def test_public_stopping_imports_succeed():
@@ -51,6 +60,7 @@ def test_public_stopping_imports_succeed():
     assert StoppingDecision is contracts.StoppingDecision
     assert CheckpointEvidence is statistics.CheckpointEvidence
     assert calculate_checkpoint_evidence is statistics.calculate_checkpoint_evidence
+    assert evaluate_stopping_checkpoint is criteria.evaluate_stopping_checkpoint
 
 
 def test_stopping_all_contains_only_public_contracts_for_this_task():
@@ -64,6 +74,8 @@ def test_reexported_symbols_match_internal_definitions():
 
     for symbol in EXPECTED_CONTRACT_API:
         assert getattr(stopping_package, symbol) is getattr(contracts, symbol)
+    for symbol in EXPECTED_CRITERIA_API:
+        assert getattr(stopping_package, symbol) is getattr(criteria, symbol)
     for symbol in EXPECTED_STATISTICS_API:
         assert getattr(stopping_package, symbol) is getattr(statistics, symbol)
 

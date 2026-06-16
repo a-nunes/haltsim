@@ -29,6 +29,13 @@ from sandbox_aero.stopping.contracts import (
     StoppingDecision,
     StoppingMethod,
 )
+from sandbox_aero.stopping.criteria import (
+    evaluate_asapy_relative_change_checkpoint,
+    evaluate_confirmed_fwci_checkpoint,
+    evaluate_fixed_budget_checkpoint,
+    evaluate_naive_fwci_checkpoint,
+    evaluate_stopping_checkpoint,
+)
 from sandbox_aero.stopping.statistics import CheckpointEvidence, calculate_checkpoint_evidence
 
 __all__ = (
@@ -59,6 +66,11 @@ __all__ = (
     "StoppingConfig",
     "StoppingDecision",
     "StoppingMethod",
+    "evaluate_asapy_relative_change_checkpoint",
+    "evaluate_confirmed_fwci_checkpoint",
+    "evaluate_fixed_budget_checkpoint",
+    "evaluate_naive_fwci_checkpoint",
+    "evaluate_stopping_checkpoint",
     "CheckpointEvidence",
     "calculate_checkpoint_evidence",
 )
