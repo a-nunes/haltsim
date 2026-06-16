@@ -6,7 +6,12 @@ import pytest
 
 import sandbox_aero.cli as cli
 from sandbox_aero.cli import main
-from sandbox_aero.experiments import BatchExecutionEvidence
+from sandbox_aero.experiments import (
+    FINAL_COMPARISON_COLUMNS,
+    REFERENCE_COMPARISON_COLUMNS,
+    BatchExecutionEvidence,
+    StoppingComparisonResult,
+)
 
 EXPECTED_SAMPLING_HEADERS = (
     "sampling_method",
@@ -50,6 +55,52 @@ FORBIDDEN_BATCH_OUTPUT_MARKERS = (
     "reference error",
     "n_max_reached",
 )
+COMPARISON_REQUIRED_HEADERS = (
+    "sampling_method",
+    "evaluation_mode",
+    "stopping_method",
+    "final_state",
+    "stop_reason",
+)
+COMPARISON_FORBIDDEN_CLAIMS = (
+    "not asa",
+    "real asapy",
+    "not asapy",
+    "high-fidelity",
+    "coverage guarantee",
+    "nominal coverage",
+    "reference accuracy",
+    "reference-based accuracy",
+)
+
+
+def make_final_comparison_table() -> pd.DataFrame:
+    rows = [
+        {
+            "sampling_method": "lhs",
+            "evaluation_mode": "replay",
+            "stopping_method": "fixed_budget",
+            "method_role": "baseline",
+            "final_state": "stopped",
+            "stop_reason": "fixed_budget_consumed",
+            "samples_used": 6,
+            "batches_used": 2,
+            "final_mean_estimate": 100.0,
+            "ci_lower": 95.0,
+            "ci_upper": 105.0,
+            "ci_half_width": 5.0,
+            "relative_half_width": 0.05,
+            "relative_change": 0.01,
+            "confirmation_count": 0,
+            "confidence_level": 0.95,
+            "relative_epsilon": 0.02,
+            "asapy_threshold": 0.02,
+            "n_min": 3,
+            "n_max": 6,
+            "k_confirm": 2,
+        }
+    ]
+    return pd.DataFrame(rows, columns=FINAL_COMPARISON_COLUMNS)
 
 
 def assert_sampling_preview_output(stdout: str, sampling_method: str) -> None:
@@ -559,6 +610,296 @@ def test_cli_run_batch_execution_has_no_filesystem_side_effects(
     assert_batch_execution_output(captured.out, "lhs")
     assert list(tmp_path.iterdir()) == []
     assert not (tmp_path / "outputs").exists()
+
+
+def test_cli_compare_stopping_accepts_valid_arguments_and_delegates_to_public_api(
+    capsys,
+    monkeypatch,
+):
+    comparison_calls = []
+
+    def fake_build_stopping_comparison(**kwargs):
+        comparison_calls.append(kwargs)
+        return StoppingComparisonResult(
+            batch_history=pd.DataFrame(),
+            final_comparison=make_final_comparison_table(),
+        )
+
+    monkeypatch.setattr(cli, "build_stopping_comparison", fake_build_stopping_comparison)
+
+    exit_code = main(
+        [
+            "compare-stopping",
+            "--sample-count",
+            "1000",
+            "--batch-size",
+            "50",
+            "--seed",
+            "2026",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert comparison_calls == [
+        {
+            "sample_count": 1000,
+            "batch_size": 50,
+            "seed": 2026,
+            "confidence_level": 0.95,
+            "relative_epsilon": 0.02,
+            "n_min": 100,
+            "k_confirm": 2,
+            "asapy_threshold": 0.02,
+            "fixed_budget": None,
+        }
+    ]
+    for header in COMPARISON_REQUIRED_HEADERS:
+        assert header in captured.out
+
+
+def test_cli_compare_stopping_accepts_explicit_stopping_thresholds(capsys, monkeypatch):
+    comparison_calls = []
+
+    def fake_build_stopping_comparison(**kwargs):
+        comparison_calls.append(kwargs)
+        return StoppingComparisonResult(
+            batch_history=pd.DataFrame(),
+            final_comparison=make_final_comparison_table(),
+        )
+
+    monkeypatch.setattr(cli, "build_stopping_comparison", fake_build_stopping_comparison)
+
+    exit_code = main(
+        [
+            "compare-stopping",
+            "--sample-count",
+            "120",
+            "--batch-size",
+            "20",
+            "--seed",
+            "7",
+            "--confidence-level",
+            "0.9",
+            "--relative-epsilon",
+            "0.03",
+            "--n-min",
+            "40",
+            "--k-confirm",
+            "3",
+            "--asapy-threshold",
+            "0.04",
+            "--fixed-budget",
+            "80",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert comparison_calls == [
+        {
+            "sample_count": 120,
+            "batch_size": 20,
+            "seed": 7,
+            "confidence_level": 0.9,
+            "relative_epsilon": 0.03,
+            "n_min": 40,
+            "k_confirm": 3,
+            "asapy_threshold": 0.04,
+            "fixed_budget": 80,
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected_message"),
+    [
+        (["--sample-count", "0", "--batch-size", "3", "--seed", "2026"], "sample_count"),
+        (
+            [
+                "--sample-count",
+                "6",
+                "--batch-size",
+                "0",
+                "--seed",
+                "2026",
+                "--n-min",
+                "3",
+            ],
+            "batch_size",
+        ),
+        (
+            ["--sample-count", "6", "--batch-size", "3", "--seed", "2026", "--n-min", "7"],
+            "n_min must be less than or equal to n_max",
+        ),
+    ],
+)
+def test_cli_compare_stopping_converts_domain_errors_to_parser_errors(
+    arguments,
+    expected_message,
+    capsys,
+):
+    with pytest.raises(SystemExit) as exc_info:
+        main(["compare-stopping", *arguments])
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert expected_message in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_compare_stopping_converts_comparison_errors_to_parser_errors(capsys, monkeypatch):
+    def fake_build_stopping_comparison(**_kwargs):
+        raise ValueError("comparison rejected")
+
+    monkeypatch.setattr(cli, "build_stopping_comparison", fake_build_stopping_comparison)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "compare-stopping",
+                "--sample-count",
+                "6",
+                "--batch-size",
+                "3",
+                "--seed",
+                "2026",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "comparison rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_compare_stopping_prints_default_matrix_for_small_deterministic_campaign(capsys):
+    exit_code = main(
+        [
+            "compare-stopping",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--seed",
+            "2026",
+            "--n-min",
+            "3",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    for header in COMPARISON_REQUIRED_HEADERS:
+        assert header in captured.out
+    for sampling_method in ("lhs", "mc"):
+        assert sampling_method in captured.out
+    for stopping_method in (
+        "fixed_budget",
+        "naive_fwci",
+        "confirmed_fwci",
+        "asapy_relative_change",
+    ):
+        assert stopping_method in captured.out
+    for evaluation_mode in ("replay", "operational_stop"):
+        assert evaluation_mode in captured.out
+
+
+def test_cli_compare_stopping_has_no_filesystem_side_effects(capsys, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    exit_code = main(
+        [
+            "compare-stopping",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--seed",
+            "2026",
+            "--n-min",
+            "3",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert list(tmp_path.iterdir()) == []
+    assert not (tmp_path / "outputs").exists()
+
+
+def test_cli_compare_stopping_writes_only_final_comparison_csv(
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.chdir(tmp_path)
+    csv_path = tmp_path / "stopping.csv"
+
+    exit_code = main(
+        [
+            "compare-stopping",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--seed",
+            "2026",
+            "--n-min",
+            "3",
+            "--output-csv",
+            str(csv_path),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    csv_frame = pd.read_csv(csv_path)
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["stopping.csv"]
+    assert list(csv_frame.columns) == list(FINAL_COMPARISON_COLUMNS)
+    assert REFERENCE_COMPARISON_COLUMNS.isdisjoint(csv_frame.columns)
+    assert "batch_id" not in csv_frame.columns
+    assert len(csv_frame) == 2 * 4 * 2
+
+
+def test_cli_compare_stopping_output_preserves_safe_methodological_language(capsys):
+    exit_code = main(
+        [
+            "compare-stopping",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--seed",
+            "2026",
+            "--n-min",
+            "3",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    lowercase_stdout = captured.out.lower()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    for forbidden_claim in COMPARISON_FORBIDDEN_CLAIMS:
+        assert forbidden_claim not in lowercase_stdout
+    for reference_column in REFERENCE_COMPARISON_COLUMNS:
+        assert reference_column not in captured.out
 
 
 def test_cli_preview_sampling_plan_rejects_zero_sample_count(capsys):

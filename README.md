@@ -9,7 +9,7 @@ Este projeto é uma bancada experimental intermediária para estudar, de forma l
 - amostragem por campanha com LHS e Monte Carlo;
 - execução em batches;
 - critérios de parada por orçamento fixo, naive FWCI, confirmed FWCI e heurística inspirada na AsaPy;
-- geração de CSVs, histórico de convergência, resumo comparativo e insumos para tabelas/figuras do artigo.
+- observabilidade incremental para comparação de stopping e futuros insumos curados para tabelas/figuras do artigo.
 
 ## Escopo da v1
 
@@ -113,6 +113,30 @@ rtk uv run sandbox-aero run-batch-execution --method lhs --sample-count 5 --batc
 
 O comando gera o plano amostral em memória, executa os pontos em batches e imprime duas evidências no terminal: `Sample results`, com resultados por amostra executada, e `Batch progress`, com progresso simples por batch. Ele não escreve arquivos, não cria outputs prontos para artigo e não implementa critérios de parada.
 
+Comparar critérios de parada no nível de campanha:
+
+```bash
+rtk uv run sandbox-aero compare-stopping --sample-count 1000 --batch-size 50 --seed 2026
+```
+
+Por padrão, o comando MVP cruza os métodos de amostragem LHS e Monte Carlo (`mc`) com os quatro critérios planejados: `fixed_budget`, `naive_fwci`, `confirmed_fwci` e `asapy_relative_change`. A saída impressa é a tabela final de comparação, com campos como `sampling_method`, `evaluation_mode`, `stopping_method`, `final_state`, `stop_reason`, consumo de amostras/batches e evidências finais de incerteza ou estabilização quando aplicáveis.
+
+A escrita de CSV é opt-in explícito por `--output-csv` e grava somente a tabela final de comparação:
+
+```bash
+rtk uv run sandbox-aero compare-stopping --sample-count 1000 --batch-size 50 --seed 2026 --output-csv outputs/stopping_comparison.csv
+```
+
+Interpretação segura desta slice:
+
+- `fixed_budget` é baseline de custo, não critério adaptativo de convergência.
+- `naive_fwci` é baseline first-hit por largura relativa de intervalo de confiança e deve ser interpretado com cautela; não é garantia de cobertura sequencial.
+- `confirmed_fwci` é o critério operacional inicial recomendado para a v1, exigindo confirmações consecutivas, mas ainda deve ser lido como adaptação operacional da bancada.
+- `asapy_relative_change` é uma heurística baseline inspirada em AsaPy; não integra AsaPy real e `asapy_threshold` não mede a mesma coisa que `relative_epsilon`.
+- `n_max_reached` significa que o orçamento máximo configurado foi atingido antes da condição do critério; isso não é convergência.
+
+Esta slice compara comportamento de stopping. Ela não calcula referência empírica, `N_ref`, erro contra referência, redução de custo, distância da melhor região, figuras, manifestos, relatórios prontos para artigo, integração ASA/AsaPy real nem simulação aeronáutica de alta fidelidade.
+
 Executar a prova rápida do cenário smoke:
 
 ```bash
@@ -121,7 +145,7 @@ rtk uv run sandbox-aero smoke-scenario
 
 Esse comando avalia um único ponto de cenário sintético simplificado de rota e imprime no terminal os inputs usados (`route_distance_nm`, `altitude_ft`, `speed_kt`, `seed`), os outputs amostrais (`fuel_consumed`, `time_of_flight_hours`) e o sinal `SUCCESS`. Ele não exige leitura de arquivos gerados.
 
-Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória e um smoke de cenário. Eles ainda não executam o workflow final de campanha com stopping, geração de artefatos do artigo, integração ASA/AsaPy real, nem simulador aeronáutico de alta fidelidade. Comandos de campanha v1 e geração de outputs serão documentados quando forem implementados.
+Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória, comparação inicial de critérios de stopping e um smoke de cenário. Eles ainda não executam o workflow final de campanha com referência empírica, geração de artefatos do artigo, integração ASA/AsaPy real, nem simulador aeronáutico de alta fidelidade. Comandos de campanha v1 e geração de outputs serão documentados quando forem implementados.
 
 ## Compozy e Skeeper
 

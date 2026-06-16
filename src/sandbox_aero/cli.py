@@ -2,13 +2,28 @@
 
 from argparse import ArgumentParser, Namespace
 from collections.abc import Sequence
+from pathlib import Path
 
 import pandas as pd
 
 from sandbox_aero.config import AppConfig
-from sandbox_aero.experiments import BatchExecutionConfig, execute_sampling_plan_in_batches
+from sandbox_aero.experiments import (
+    DEFAULT_BATCH_SIZE,
+    DEFAULT_COMPARISON_SEED,
+    BatchExecutionConfig,
+    build_stopping_comparison,
+    execute_sampling_plan_in_batches,
+)
 from sandbox_aero.sampling import SamplingPlanConfig, SamplingRange, generate_sampling_plan
 from sandbox_aero.scenarios import RouteScenarioInput, RouteScenarioResult, run_route_scenario
+from sandbox_aero.stopping import (
+    DEFAULT_ASAPY_THRESHOLD,
+    DEFAULT_CONFIDENCE_LEVEL,
+    DEFAULT_K_CONFIRM,
+    DEFAULT_N_MAX,
+    DEFAULT_N_MIN,
+    DEFAULT_RELATIVE_EPSILON,
+)
 
 SCENARIO_KIND = "simplified synthetic route-economic bench"
 
@@ -118,6 +133,71 @@ def build_parser() -> ArgumentParser:
         required=True,
         help="Number of sample points to execute per batch.",
     )
+
+    compare_parser = subparsers.add_parser(
+        "compare-stopping",
+        help="Print the stopping-criteria final comparison table.",
+    )
+    compare_parser.add_argument(
+        "--sample-count",
+        type=int,
+        default=DEFAULT_N_MAX,
+        help="Maximum sample budget for each sampling method.",
+    )
+    compare_parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=DEFAULT_BATCH_SIZE,
+        help="Number of sample points per batch checkpoint.",
+    )
+    compare_parser.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_COMPARISON_SEED,
+        help="Deterministic campaign seed for plan generation.",
+    )
+    compare_parser.add_argument(
+        "--confidence-level",
+        type=float,
+        default=DEFAULT_CONFIDENCE_LEVEL,
+        help="Two-sided confidence level used for FWCI evidence.",
+    )
+    compare_parser.add_argument(
+        "--relative-epsilon",
+        type=float,
+        default=DEFAULT_RELATIVE_EPSILON,
+        help="Relative half-width threshold for FWCI criteria.",
+    )
+    compare_parser.add_argument(
+        "--n-min",
+        type=int,
+        default=DEFAULT_N_MIN,
+        help="Minimum sample count before adaptive stopping can be eligible.",
+    )
+    compare_parser.add_argument(
+        "--k-confirm",
+        type=int,
+        default=DEFAULT_K_CONFIRM,
+        help="Consecutive FWCI confirmations required by confirmed FWCI.",
+    )
+    compare_parser.add_argument(
+        "--asapy-threshold",
+        type=float,
+        default=DEFAULT_ASAPY_THRESHOLD,
+        help="Relative-change threshold for the AsaPy-inspired heuristic.",
+    )
+    compare_parser.add_argument(
+        "--fixed-budget",
+        type=int,
+        default=None,
+        help="Optional fixed-budget stopping sample count; defaults to sample-count.",
+    )
+    compare_parser.add_argument(
+        "--output-csv",
+        type=Path,
+        default=None,
+        help="Optional path for writing only the final comparison table as CSV.",
+    )
     return parser
 
 
@@ -139,6 +219,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "run-batch-execution":
         return _run_batch_execution(args, parser)
+
+    if args.command == "compare-stopping":
+        return _run_compare_stopping(args, parser)
 
     print("Sandbox Aero inicializado. Comandos experimentais serão adicionados na v1.")
     print(f"Outputs esperados em: {config.paths.outputs_dir}")
@@ -186,6 +269,29 @@ def _run_batch_execution(args: Namespace, parser: ArgumentParser) -> int:
     print()
     print("Batch progress")
     print(evidence.batch_progress.to_string(index=False))
+    return 0
+
+
+def _run_compare_stopping(args: Namespace, parser: ArgumentParser) -> int:
+    try:
+        result = build_stopping_comparison(
+            sample_count=args.sample_count,
+            batch_size=args.batch_size,
+            seed=args.seed,
+            confidence_level=args.confidence_level,
+            relative_epsilon=args.relative_epsilon,
+            n_min=args.n_min,
+            k_confirm=args.k_confirm,
+            asapy_threshold=args.asapy_threshold,
+            fixed_budget=args.fixed_budget,
+        )
+    except ValueError as error:
+        parser.error(str(error))
+
+    final_comparison = result.final_comparison
+    print(final_comparison.to_string(index=False))
+    if args.output_csv is not None:
+        final_comparison.to_csv(args.output_csv, index=False)
     return 0
 
 
