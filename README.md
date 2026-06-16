@@ -99,6 +99,20 @@ rtk uv run sandbox-aero preview-sampling-plan --method lhs --sample-count 5 --se
 
 Use `--method mc` para gerar o baseline Monte Carlo com a mesma interface. O comando imprime no terminal uma tabela com `sampling_method`, `sample_id`, `altitude_ft`, `speed_kt` e `seed`; ele não escreve arquivos nem cria outputs persistentes.
 
+Executar uma inspeção de batch execution em memória:
+
+```bash
+rtk uv run sandbox-aero run-batch-execution --method {lhs,mc} --sample-count <n> --batch-size <n> --seed <seed> [--altitude-min-ft <ft>] [--altitude-max-ft <ft>] [--speed-min-kt <kt>] [--speed-max-kt <kt>]
+```
+
+Exemplo LHS pequeno:
+
+```bash
+rtk uv run sandbox-aero run-batch-execution --method lhs --sample-count 5 --batch-size 2 --seed 2026
+```
+
+O comando gera o plano amostral em memória, executa os pontos em batches e imprime duas evidências no terminal: `Sample results`, com resultados por amostra executada, e `Batch progress`, com progresso simples por batch. Ele não escreve arquivos, não cria outputs prontos para artigo e não implementa critérios de parada.
+
 Executar a prova rápida do cenário smoke:
 
 ```bash
@@ -107,7 +121,7 @@ rtk uv run sandbox-aero smoke-scenario
 
 Esse comando avalia um único ponto de cenário sintético simplificado de rota e imprime no terminal os inputs usados (`route_distance_nm`, `altitude_ft`, `speed_kt`, `seed`), os outputs amostrais (`fuel_consumed`, `time_of_flight_hours`) e o sinal `SUCCESS`. Ele não exige leitura de arquivos gerados.
 
-Escopo: o smoke não executa campanha amostral, runner de batches, workflow de stopping, geração de artefatos do artigo, integração ASA/AsaPy, nem simulador aeronáutico de alta fidelidade. A CLI ainda não executa campanhas experimentais; comandos de campanha v1 e geração de outputs serão documentados quando forem implementados.
+Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória e um smoke de cenário. Eles ainda não executam o workflow final de campanha com stopping, geração de artefatos do artigo, integração ASA/AsaPy real, nem simulador aeronáutico de alta fidelidade. Comandos de campanha v1 e geração de outputs serão documentados quando forem implementados.
 
 ## Compozy e Skeeper
 
