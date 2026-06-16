@@ -85,6 +85,20 @@ Executar a CLI mínima:
 rtk uv run sandbox-aero --version
 ```
 
+Pré-visualizar um plano amostral LHS ou Monte Carlo (MC):
+
+```bash
+rtk uv run sandbox-aero preview-sampling-plan --method {lhs,mc} --sample-count <n> --seed <seed> [--altitude-min-ft <ft>] [--altitude-max-ft <ft>] [--speed-min-kt <kt>] [--speed-max-kt <kt>]
+```
+
+Exemplo LHS pequeno:
+
+```bash
+rtk uv run sandbox-aero preview-sampling-plan --method lhs --sample-count 5 --seed 2026
+```
+
+Use `--method mc` para gerar o baseline Monte Carlo com a mesma interface. O comando imprime no terminal uma tabela com `sampling_method`, `sample_id`, `altitude_ft`, `speed_kt` e `seed`; ele não escreve arquivos nem cria outputs persistentes.
+
 Executar a prova rápida do cenário smoke:
 
 ```bash
