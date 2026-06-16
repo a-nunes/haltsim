@@ -29,6 +29,7 @@ from sandbox_aero.stopping.contracts import (
     StoppingDecision,
     StoppingMethod,
 )
+from sandbox_aero.stopping.statistics import CheckpointEvidence, calculate_checkpoint_evidence
 
 __all__ = (
     "DEFAULT_ASAPY_THRESHOLD",
@@ -58,4 +59,6 @@ __all__ = (
     "StoppingConfig",
     "StoppingDecision",
     "StoppingMethod",
+    "CheckpointEvidence",
+    "calculate_checkpoint_evidence",
 )

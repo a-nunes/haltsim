@@ -2,9 +2,15 @@ import importlib
 import sys
 
 import sandbox_aero.stopping.contracts as contracts
-from sandbox_aero.stopping import StoppingConfig, StoppingDecision
+import sandbox_aero.stopping.statistics as statistics
+from sandbox_aero.stopping import (
+    CheckpointEvidence,
+    StoppingConfig,
+    StoppingDecision,
+    calculate_checkpoint_evidence,
+)
 
-EXPECTED_PUBLIC_API = (
+EXPECTED_CONTRACT_API = (
     "DEFAULT_ASAPY_THRESHOLD",
     "DEFAULT_CONFIDENCE_LEVEL",
     "DEFAULT_K_CONFIRM",
@@ -33,11 +39,18 @@ EXPECTED_PUBLIC_API = (
     "StoppingDecision",
     "StoppingMethod",
 )
+EXPECTED_STATISTICS_API = (
+    "CheckpointEvidence",
+    "calculate_checkpoint_evidence",
+)
+EXPECTED_PUBLIC_API = EXPECTED_CONTRACT_API + EXPECTED_STATISTICS_API
 
 
 def test_public_stopping_imports_succeed():
     assert StoppingConfig is contracts.StoppingConfig
     assert StoppingDecision is contracts.StoppingDecision
+    assert CheckpointEvidence is statistics.CheckpointEvidence
+    assert calculate_checkpoint_evidence is statistics.calculate_checkpoint_evidence
 
 
 def test_stopping_all_contains_only_public_contracts_for_this_task():
@@ -49,8 +62,10 @@ def test_stopping_all_contains_only_public_contracts_for_this_task():
 def test_reexported_symbols_match_internal_definitions():
     stopping_package = importlib.import_module("sandbox_aero.stopping")
 
-    for symbol in EXPECTED_PUBLIC_API:
+    for symbol in EXPECTED_CONTRACT_API:
         assert getattr(stopping_package, symbol) is getattr(contracts, symbol)
+    for symbol in EXPECTED_STATISTICS_API:
+        assert getattr(stopping_package, symbol) is getattr(statistics, symbol)
 
 
 def test_importing_stopping_package_is_side_effect_free(capsys, tmp_path, monkeypatch):
