@@ -48,6 +48,30 @@ def test_cli_path_can_import_public_scenario_api_without_side_effects(
     assert "Sandbox Aero inicializado" in cli_output.out
 
 
+def test_cli_future_sampling_preview_can_import_public_api_without_side_effects(
+    capsys, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    sys.modules.pop("sandbox_aero.sampling", None)
+    sys.modules.pop("sandbox_aero.sampling.plans", None)
+
+    sampling_package = importlib.import_module("sandbox_aero.sampling")
+    import_output = capsys.readouterr()
+    exit_code = main([])
+    cli_output = capsys.readouterr()
+
+    assert sampling_package.__all__ == (
+        "SamplingPlanConfig",
+        "SamplingRange",
+        "generate_sampling_plan",
+    )
+    assert import_output.out == ""
+    assert import_output.err == ""
+    assert list(tmp_path.iterdir()) == []
+    assert exit_code == 0
+    assert "Sandbox Aero inicializado" in cli_output.out
+
+
 def test_cli_runs_smoke_scenario(capsys, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
