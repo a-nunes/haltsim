@@ -6,6 +6,7 @@ import pytest
 
 import sandbox_aero.cli as cli
 from sandbox_aero.cli import main
+from sandbox_aero.experiments import BatchExecutionEvidence
 
 EXPECTED_SAMPLING_HEADERS = (
     "sampling_method",
@@ -19,6 +20,36 @@ SMOKE_SCENARIO_OUTPUT_MARKERS = (
     "fuel_consumed",
     "time_of_flight_hours",
 )
+BATCH_SAMPLE_RESULT_HEADERS = (
+    "sampling_method",
+    "batch_id",
+    "sample_id",
+    "seed",
+    "altitude_ft",
+    "speed_kt",
+    "fuel_consumed",
+    "time_of_flight",
+)
+BATCH_PROGRESS_HEADERS = (
+    "batch_id",
+    "planned_sample_count",
+    "executed_sample_count",
+    "cumulative_executed_sample_count",
+    "status",
+)
+FORBIDDEN_BATCH_OUTPUT_MARKERS = (
+    "fwci",
+    "confidence_interval",
+    "confidence interval",
+    "relative_half_width",
+    "relative_change",
+    "confirmation_count",
+    "stop_reason",
+    "stop reason",
+    "reference_error",
+    "reference error",
+    "n_max_reached",
+)
 
 
 def assert_sampling_preview_output(stdout: str, sampling_method: str) -> None:
@@ -27,6 +58,19 @@ def assert_sampling_preview_output(stdout: str, sampling_method: str) -> None:
     assert sampling_method in stdout
     for marker in SMOKE_SCENARIO_OUTPUT_MARKERS:
         assert marker not in stdout
+
+
+def assert_batch_execution_output(stdout: str, sampling_method: str) -> None:
+    assert "Sample results" in stdout
+    assert "Batch progress" in stdout
+    for header in BATCH_SAMPLE_RESULT_HEADERS:
+        assert header in stdout
+    for header in BATCH_PROGRESS_HEADERS:
+        assert header in stdout
+    assert sampling_method in stdout
+    lowercase_stdout = stdout.lower()
+    for marker in FORBIDDEN_BATCH_OUTPUT_MARKERS:
+        assert marker not in lowercase_stdout
 
 
 def test_cli_shows_version(capsys):
@@ -246,6 +290,275 @@ def test_cli_preview_sampling_plan_has_no_filesystem_or_scenario_side_effects(
     assert captured.err == ""
     assert_sampling_preview_output(captured.out, "lhs")
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("sampling_method", ["lhs", "mc"])
+def test_cli_run_batch_execution_accepts_valid_arguments_for_supported_methods(
+    sampling_method,
+    capsys,
+):
+    exit_code = main(
+        [
+            "run-batch-execution",
+            "--method",
+            sampling_method,
+            "--sample-count",
+            "5",
+            "--batch-size",
+            "2",
+            "--seed",
+            "2026",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert_batch_execution_output(captured.out, sampling_method)
+
+
+def test_cli_run_batch_execution_delegates_to_public_domain_apis(capsys, monkeypatch):
+    config_calls = []
+    range_calls = []
+    generated_configs = []
+    batch_config_calls = []
+    executed_calls = []
+    generated_plan = pd.DataFrame(
+        {
+            "sampling_method": ["lhs", "lhs"],
+            "sample_id": [1, 2],
+            "altitude_ft": [12_500.0, 15_000.0],
+            "speed_kt": [425.0, 450.0],
+            "seed": [123, 124],
+        }
+    )
+
+    def fake_sampling_range(lower, upper):
+        range_value = ("range", lower, upper)
+        range_calls.append(range_value)
+        return range_value
+
+    def fake_sampling_plan_config(**kwargs):
+        config_calls.append(kwargs)
+        return {"config": kwargs}
+
+    def fake_generate_sampling_plan(config):
+        generated_configs.append(config)
+        return generated_plan
+
+    def fake_batch_execution_config(**kwargs):
+        batch_config_calls.append(kwargs)
+        return {"batch_config": kwargs}
+
+    def fake_execute_sampling_plan_in_batches(plan, config):
+        executed_calls.append((plan, config))
+        return BatchExecutionEvidence(
+            sample_results=pd.DataFrame(
+                {
+                    "sampling_method": ["lhs", "lhs"],
+                    "batch_id": [1, 1],
+                    "sample_id": [1, 2],
+                    "seed": [123, 124],
+                    "altitude_ft": [12_500.0, 15_000.0],
+                    "speed_kt": [425.0, 450.0],
+                    "fuel_consumed": [1000.0, 1100.0],
+                    "time_of_flight": [1.5, 1.6],
+                }
+            ),
+            batch_progress=pd.DataFrame(
+                {
+                    "batch_id": [1],
+                    "planned_sample_count": [2],
+                    "executed_sample_count": [2],
+                    "cumulative_executed_sample_count": [2],
+                    "status": ["completed"],
+                }
+            ),
+        )
+
+    monkeypatch.setattr(cli, "SamplingRange", fake_sampling_range)
+    monkeypatch.setattr(cli, "SamplingPlanConfig", fake_sampling_plan_config)
+    monkeypatch.setattr(cli, "generate_sampling_plan", fake_generate_sampling_plan)
+    monkeypatch.setattr(cli, "BatchExecutionConfig", fake_batch_execution_config)
+    monkeypatch.setattr(
+        cli,
+        "execute_sampling_plan_in_batches",
+        fake_execute_sampling_plan_in_batches,
+    )
+
+    exit_code = main(
+        [
+            "run-batch-execution",
+            "--method",
+            "lhs",
+            "--sample-count",
+            "2",
+            "--batch-size",
+            "2",
+            "--seed",
+            "11",
+            "--altitude-min-ft",
+            "12000",
+            "--altitude-max-ft",
+            "18000",
+            "--speed-min-kt",
+            "400",
+            "--speed-max-kt",
+            "480",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert range_calls == [("range", 12_000.0, 18_000.0), ("range", 400.0, 480.0)]
+    assert config_calls == [
+        {
+            "sampling_method": "lhs",
+            "sample_count": 2,
+            "seed": 11,
+            "altitude_range": ("range", 12_000.0, 18_000.0),
+            "speed_range": ("range", 400.0, 480.0),
+        }
+    ]
+    assert generated_configs == [{"config": config_calls[0]}]
+    assert batch_config_calls == [{"batch_size": 2}]
+    assert len(executed_calls) == 1
+    assert executed_calls[0][0] is generated_plan
+    assert executed_calls[0][1] == {"batch_config": {"batch_size": 2}}
+    assert_batch_execution_output(captured.out, "lhs")
+
+
+def test_cli_run_batch_execution_converts_sampling_errors_to_parser_errors(
+    capsys,
+    monkeypatch,
+):
+    def fake_sampling_plan_config(**_kwargs):
+        raise ValueError("sampling rejected")
+
+    monkeypatch.setattr(cli, "SamplingPlanConfig", fake_sampling_plan_config)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "run-batch-execution",
+                "--method",
+                "lhs",
+                "--sample-count",
+                "3",
+                "--batch-size",
+                "2",
+                "--seed",
+                "2026",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "sampling rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_run_batch_execution_converts_batch_config_errors_to_parser_errors(
+    capsys,
+    monkeypatch,
+):
+    def fake_batch_execution_config(**_kwargs):
+        raise ValueError("batch rejected")
+
+    monkeypatch.setattr(cli, "BatchExecutionConfig", fake_batch_execution_config)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "run-batch-execution",
+                "--method",
+                "lhs",
+                "--sample-count",
+                "3",
+                "--batch-size",
+                "2",
+                "--seed",
+                "2026",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "batch rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_run_batch_execution_converts_execution_errors_to_parser_errors(
+    capsys,
+    monkeypatch,
+):
+    def fake_execute_sampling_plan_in_batches(*_args, **_kwargs):
+        raise ValueError("execution rejected")
+
+    monkeypatch.setattr(
+        cli,
+        "execute_sampling_plan_in_batches",
+        fake_execute_sampling_plan_in_batches,
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "run-batch-execution",
+                "--method",
+                "mc",
+                "--sample-count",
+                "3",
+                "--batch-size",
+                "2",
+                "--seed",
+                "2026",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "execution rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_run_batch_execution_has_no_filesystem_side_effects(
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.chdir(tmp_path)
+
+    exit_code = main(
+        [
+            "run-batch-execution",
+            "--method",
+            "lhs",
+            "--sample-count",
+            "5",
+            "--batch-size",
+            "2",
+            "--seed",
+            "2026",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert_batch_execution_output(captured.out, "lhs")
+    assert list(tmp_path.iterdir()) == []
+    assert not (tmp_path / "outputs").exists()
 
 
 def test_cli_preview_sampling_plan_rejects_zero_sample_count(capsys):

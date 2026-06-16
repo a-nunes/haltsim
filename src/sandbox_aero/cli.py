@@ -3,11 +3,59 @@
 from argparse import ArgumentParser, Namespace
 from collections.abc import Sequence
 
+import pandas as pd
+
 from sandbox_aero.config import AppConfig
+from sandbox_aero.experiments import BatchExecutionConfig, execute_sampling_plan_in_batches
 from sandbox_aero.sampling import SamplingPlanConfig, SamplingRange, generate_sampling_plan
 from sandbox_aero.scenarios import RouteScenarioInput, RouteScenarioResult, run_route_scenario
 
 SCENARIO_KIND = "simplified synthetic route-economic bench"
+
+
+def _add_sampling_plan_arguments(parser: ArgumentParser) -> None:
+    parser.add_argument(
+        "--method",
+        choices=("lhs", "mc"),
+        required=True,
+        help="Sampling method to use.",
+    )
+    parser.add_argument(
+        "--sample-count",
+        type=int,
+        required=True,
+        help="Number of sample points to generate.",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        required=True,
+        help="Deterministic campaign seed for plan generation.",
+    )
+    parser.add_argument(
+        "--altitude-min-ft",
+        type=float,
+        default=10_000.0,
+        help="Lower altitude bound in feet.",
+    )
+    parser.add_argument(
+        "--altitude-max-ft",
+        type=float,
+        default=35_000.0,
+        help="Upper altitude bound in feet.",
+    )
+    parser.add_argument(
+        "--speed-min-kt",
+        type=float,
+        default=350.0,
+        help="Lower speed bound in knots.",
+    )
+    parser.add_argument(
+        "--speed-max-kt",
+        type=float,
+        default=550.0,
+        help="Upper speed bound in knots.",
+    )
 
 
 def build_parser() -> ArgumentParser:
@@ -57,47 +105,18 @@ def build_parser() -> ArgumentParser:
         "preview-sampling-plan",
         help="Print a reproducible LHS or Monte Carlo sampling plan preview.",
     )
-    preview_parser.add_argument(
-        "--method",
-        choices=("lhs", "mc"),
-        required=True,
-        help="Sampling method to preview.",
+    _add_sampling_plan_arguments(preview_parser)
+
+    batch_parser = subparsers.add_parser(
+        "run-batch-execution",
+        help="Execute a sampling plan in batches and print in-memory evidence.",
     )
-    preview_parser.add_argument(
-        "--sample-count",
+    _add_sampling_plan_arguments(batch_parser)
+    batch_parser.add_argument(
+        "--batch-size",
         type=int,
         required=True,
-        help="Number of sample points to generate.",
-    )
-    preview_parser.add_argument(
-        "--seed",
-        type=int,
-        required=True,
-        help="Deterministic campaign seed for plan generation.",
-    )
-    preview_parser.add_argument(
-        "--altitude-min-ft",
-        type=float,
-        default=10_000.0,
-        help="Lower altitude bound in feet.",
-    )
-    preview_parser.add_argument(
-        "--altitude-max-ft",
-        type=float,
-        default=35_000.0,
-        help="Upper altitude bound in feet.",
-    )
-    preview_parser.add_argument(
-        "--speed-min-kt",
-        type=float,
-        default=350.0,
-        help="Lower speed bound in knots.",
-    )
-    preview_parser.add_argument(
-        "--speed-max-kt",
-        type=float,
-        default=550.0,
-        help="Upper speed bound in knots.",
+        help="Number of sample points to execute per batch.",
     )
     return parser
 
@@ -117,6 +136,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "preview-sampling-plan":
         return _run_preview_sampling_plan(args, parser)
+
+    if args.command == "run-batch-execution":
+        return _run_batch_execution(args, parser)
 
     print("Sandbox Aero inicializado. Comandos experimentais serão adicionados na v1.")
     print(f"Outputs esperados em: {config.paths.outputs_dir}")
@@ -141,19 +163,41 @@ def _run_smoke_scenario(args: Namespace, parser: ArgumentParser) -> int:
 
 def _run_preview_sampling_plan(args: Namespace, parser: ArgumentParser) -> int:
     try:
-        config = SamplingPlanConfig(
-            sampling_method=args.method,
-            sample_count=args.sample_count,
-            seed=args.seed,
-            altitude_range=SamplingRange(args.altitude_min_ft, args.altitude_max_ft),
-            speed_range=SamplingRange(args.speed_min_kt, args.speed_max_kt),
-        )
-        plan = generate_sampling_plan(config)
+        plan = _generate_sampling_plan_from_args(args)
     except ValueError as error:
         parser.error(str(error))
 
     print(plan.to_string(index=False))
     return 0
+
+
+def _run_batch_execution(args: Namespace, parser: ArgumentParser) -> int:
+    try:
+        plan = _generate_sampling_plan_from_args(args)
+        evidence = execute_sampling_plan_in_batches(
+            plan,
+            BatchExecutionConfig(batch_size=args.batch_size),
+        )
+    except ValueError as error:
+        parser.error(str(error))
+
+    print("Sample results")
+    print(evidence.sample_results.to_string(index=False))
+    print()
+    print("Batch progress")
+    print(evidence.batch_progress.to_string(index=False))
+    return 0
+
+
+def _generate_sampling_plan_from_args(args: Namespace) -> pd.DataFrame:
+    config = SamplingPlanConfig(
+        sampling_method=args.method,
+        sample_count=args.sample_count,
+        seed=args.seed,
+        altitude_range=SamplingRange(args.altitude_min_ft, args.altitude_max_ft),
+        speed_range=SamplingRange(args.speed_min_kt, args.speed_max_kt),
+    )
+    return generate_sampling_plan(config)
 
 
 def _print_smoke_scenario_result(result: RouteScenarioResult) -> None:
