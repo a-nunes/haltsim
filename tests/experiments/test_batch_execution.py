@@ -4,20 +4,42 @@ import pandas as pd
 import pytest
 
 import sandbox_aero.experiments.batch_execution as batch_execution
-from sandbox_aero.experiments.batch_execution import (
-    BATCH_PROGRESS_COLUMNS,
-    REQUIRED_SAMPLING_PLAN_COLUMNS,
-    SAMPLE_RESULT_COLUMNS,
+from sandbox_aero.experiments import (
     BatchExecutionConfig,
     BatchExecutionEvidence,
     execute_sampling_plan_in_batches,
 )
 from sandbox_aero.sampling import SamplingPlanConfig, generate_sampling_plan
 
+REQUIRED_PLAN_COLUMNS = [
+    "sampling_method",
+    "sample_id",
+    "altitude_ft",
+    "speed_kt",
+    "seed",
+]
+EXPECTED_SAMPLE_RESULT_COLUMNS = [
+    "sampling_method",
+    "batch_id",
+    "sample_id",
+    "seed",
+    "altitude_ft",
+    "speed_kt",
+    "fuel_consumed",
+    "time_of_flight",
+]
+EXPECTED_BATCH_PROGRESS_COLUMNS = [
+    "batch_id",
+    "planned_sample_count",
+    "executed_sample_count",
+    "cumulative_executed_sample_count",
+    "status",
+]
 STOPPING_OR_CONVERGENCE_COLUMNS = {
     "fwci",
     "confidence_interval",
     "relative_half_width",
+    "relative_change",
     "confirmation_count",
     "stop_reason",
     "reference_error",
@@ -34,7 +56,7 @@ def make_valid_plan() -> pd.DataFrame:
             "speed_kt": [380.0, 420.0, 450.0, 480.0, 520.0],
             "seed": [101, 102, 103, 104, 105],
         },
-        columns=list(REQUIRED_SAMPLING_PLAN_COLUMNS),
+        columns=REQUIRED_PLAN_COLUMNS,
     )
 
 
@@ -44,9 +66,10 @@ def test_batch_execution_config_rejects_non_positive_batch_size(batch_size):
         BatchExecutionConfig(batch_size=batch_size)
 
 
-def test_batch_execution_config_rejects_non_integer_batch_size():
+@pytest.mark.parametrize("batch_size", [1.5, "2", None])
+def test_batch_execution_config_rejects_non_integer_batch_size(batch_size):
     with pytest.raises(ValueError, match="integer"):
-        BatchExecutionConfig(batch_size=1.5)
+        BatchExecutionConfig(batch_size=batch_size)
 
 
 def test_batch_execution_config_rejects_boolean_batch_size():
@@ -59,13 +82,13 @@ def test_execute_sampling_plan_rejects_empty_plan_before_scenario_execution(monk
         raise AssertionError("scenario must not run for an empty sampling plan")
 
     monkeypatch.setattr(batch_execution, "run_route_scenario", fail_if_scenario_runs)
-    empty_plan = pd.DataFrame(columns=list(REQUIRED_SAMPLING_PLAN_COLUMNS))
+    empty_plan = pd.DataFrame(columns=REQUIRED_PLAN_COLUMNS)
 
     with pytest.raises(ValueError, match="sampling_plan must not be empty"):
         execute_sampling_plan_in_batches(empty_plan, BatchExecutionConfig(batch_size=2))
 
 
-@pytest.mark.parametrize("missing_column", REQUIRED_SAMPLING_PLAN_COLUMNS)
+@pytest.mark.parametrize("missing_column", REQUIRED_PLAN_COLUMNS)
 def test_execute_sampling_plan_rejects_missing_required_columns(missing_column):
     plan = make_valid_plan().drop(columns=[missing_column])
 
@@ -82,14 +105,25 @@ def test_execute_sampling_plan_propagates_invalid_scenario_values():
 
 
 def test_execute_sampling_plan_returns_evidence_with_ordered_schemas():
+    plan = make_valid_plan()
+    plan["future_input_metadata"] = "ignored-by-current-slice"
+
     evidence = execute_sampling_plan_in_batches(
-        make_valid_plan(),
+        plan,
         BatchExecutionConfig(batch_size=2),
     )
 
     assert isinstance(evidence, BatchExecutionEvidence)
-    assert list(evidence.sample_results.columns) == list(SAMPLE_RESULT_COLUMNS)
-    assert list(evidence.batch_progress.columns) == list(BATCH_PROGRESS_COLUMNS)
+    assert list(evidence.sample_results.columns) == EXPECTED_SAMPLE_RESULT_COLUMNS
+    assert list(evidence.batch_progress.columns) == EXPECTED_BATCH_PROGRESS_COLUMNS
+
+
+def test_valid_execution_returns_one_sample_result_row_per_plan_row():
+    plan = make_valid_plan()
+
+    evidence = execute_sampling_plan_in_batches(plan, BatchExecutionConfig(batch_size=2))
+
+    assert len(evidence.sample_results) == len(plan)
 
 
 def test_execute_sampling_plan_supports_full_batches_and_final_partial_batch():
@@ -166,19 +200,22 @@ def test_batch_evidence_excludes_stopping_and_convergence_columns():
     assert STOPPING_OR_CONVERGENCE_COLUMNS.isdisjoint(evidence.batch_progress.columns)
 
 
+@pytest.mark.parametrize("sampling_method", ["lhs", "mc"])
 def test_real_sampling_plan_execution_returns_one_row_per_plan_row_without_writing_files(
+    sampling_method,
     tmp_path,
     monkeypatch,
 ):
     monkeypatch.chdir(tmp_path)
     before_entries = set(os.listdir(tmp_path))
     plan = generate_sampling_plan(
-        SamplingPlanConfig(sampling_method="lhs", sample_count=5, seed=2026)
+        SamplingPlanConfig(sampling_method=sampling_method, sample_count=5, seed=2026)
     )
 
     evidence = execute_sampling_plan_in_batches(plan, BatchExecutionConfig(batch_size=2))
 
     after_entries = set(os.listdir(tmp_path))
     assert len(evidence.sample_results) == len(plan)
+    assert evidence.sample_results["sampling_method"].to_list() == [sampling_method] * len(plan)
     assert evidence.batch_progress["cumulative_executed_sample_count"].iloc[-1] == len(plan)
     assert after_entries == before_entries == set()
