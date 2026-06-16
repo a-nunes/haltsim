@@ -14,6 +14,19 @@ EXPECTED_SAMPLING_HEADERS = (
     "speed_kt",
     "seed",
 )
+SMOKE_SCENARIO_OUTPUT_MARKERS = (
+    "Sandbox Aero smoke scenario: SUCCESS",
+    "fuel_consumed",
+    "time_of_flight_hours",
+)
+
+
+def assert_sampling_preview_output(stdout: str, sampling_method: str) -> None:
+    for header in EXPECTED_SAMPLING_HEADERS:
+        assert header in stdout
+    assert sampling_method in stdout
+    for marker in SMOKE_SCENARIO_OUTPUT_MARKERS:
+        assert marker not in stdout
 
 
 def test_cli_shows_version(capsys):
@@ -200,9 +213,7 @@ def test_cli_preview_sampling_plan_prints_required_headers_for_supported_methods
 
     assert exit_code == 0
     assert captured.err == ""
-    for header in EXPECTED_SAMPLING_HEADERS:
-        assert header in captured.out
-    assert sampling_method in captured.out
+    assert_sampling_preview_output(captured.out, sampling_method)
 
 
 def test_cli_preview_sampling_plan_has_no_filesystem_or_scenario_side_effects(
@@ -233,7 +244,7 @@ def test_cli_preview_sampling_plan_has_no_filesystem_or_scenario_side_effects(
 
     assert exit_code == 0
     assert captured.err == ""
-    assert "sampling_method" in captured.out
+    assert_sampling_preview_output(captured.out, "lhs")
     assert list(tmp_path.iterdir()) == []
 
 
