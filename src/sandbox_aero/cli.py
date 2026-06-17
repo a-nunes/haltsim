@@ -9,8 +9,15 @@ import pandas as pd
 from sandbox_aero.config import AppConfig
 from sandbox_aero.experiments import (
     DEFAULT_BATCH_SIZE,
+    DEFAULT_COMPARISON_SAMPLING_METHODS,
     DEFAULT_COMPARISON_SEED,
+    DEFAULT_N_REF,
+    DEFAULT_REFERENCE_MODE,
+    DEFAULT_REFERENCE_SEED,
+    SUPPORTED_REFERENCE_MODES,
     BatchExecutionConfig,
+    ReferenceComparisonConfig,
+    build_reference_comparison,
     build_stopping_comparison,
     execute_sampling_plan_in_batches,
 )
@@ -79,6 +86,125 @@ def _add_sampling_plan_arguments(parser: ArgumentParser) -> None:
         type=float,
         default=DEFAULT_SPEED_RANGE.upper,
         help="Upper speed bound in knots.",
+    )
+
+
+def _add_reference_comparison_arguments(parser: ArgumentParser) -> None:
+    parser.add_argument(
+        "--sample-count",
+        type=int,
+        default=DEFAULT_N_MAX,
+        help="Maximum stopped-campaign sample budget for each sampling method.",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=DEFAULT_BATCH_SIZE,
+        help="Number of sample points per batch checkpoint.",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_COMPARISON_SEED,
+        help="Deterministic stopped-campaign seed for plan generation.",
+    )
+    parser.add_argument(
+        "--sampling-method",
+        dest="sampling_methods",
+        action="append",
+        choices=tuple(sorted(SUPPORTED_SAMPLING_METHODS)),
+        default=None,
+        help="Sampling method to include; repeat to compare multiple methods.",
+    )
+    parser.add_argument(
+        "--reference-sample-count",
+        type=int,
+        default=DEFAULT_N_REF,
+        help="Empirical reference sample count; full default is 5000.",
+    )
+    parser.add_argument(
+        "--reference-seed",
+        type=int,
+        default=DEFAULT_REFERENCE_SEED,
+        help="Deterministic base seed for empirical reference generation.",
+    )
+    parser.add_argument(
+        "--reference-mode",
+        choices=tuple(sorted(SUPPORTED_REFERENCE_MODES)),
+        default=DEFAULT_REFERENCE_MODE,
+        help="Reference evidence label; use smoke or development for reduced runs.",
+    )
+    parser.add_argument(
+        "--altitude-min-ft",
+        type=float,
+        default=DEFAULT_ALTITUDE_RANGE.lower,
+        help="Lower altitude bound shared by campaign and reference sampling.",
+    )
+    parser.add_argument(
+        "--altitude-max-ft",
+        type=float,
+        default=DEFAULT_ALTITUDE_RANGE.upper,
+        help="Upper altitude bound shared by campaign and reference sampling.",
+    )
+    parser.add_argument(
+        "--speed-min-kt",
+        type=float,
+        default=DEFAULT_SPEED_RANGE.lower,
+        help="Lower speed bound shared by campaign and reference sampling.",
+    )
+    parser.add_argument(
+        "--speed-max-kt",
+        type=float,
+        default=DEFAULT_SPEED_RANGE.upper,
+        help="Upper speed bound shared by campaign and reference sampling.",
+    )
+    parser.add_argument(
+        "--confidence-level",
+        type=float,
+        default=DEFAULT_CONFIDENCE_LEVEL,
+        help="Two-sided confidence level used for FWCI evidence.",
+    )
+    parser.add_argument(
+        "--relative-epsilon",
+        type=float,
+        default=DEFAULT_RELATIVE_EPSILON,
+        help="Relative half-width threshold for FWCI criteria.",
+    )
+    parser.add_argument(
+        "--n-min",
+        type=int,
+        default=None,
+        help="Minimum sample count before adaptive stopping is eligible.",
+    )
+    parser.add_argument(
+        "--k-confirm",
+        type=int,
+        default=DEFAULT_K_CONFIRM,
+        help="Consecutive FWCI confirmations required by confirmed FWCI.",
+    )
+    parser.add_argument(
+        "--asapy-threshold",
+        type=float,
+        default=DEFAULT_ASAPY_THRESHOLD,
+        help="Relative-change threshold for the AsaPy-inspired heuristic.",
+    )
+    parser.add_argument(
+        "--fixed-budget",
+        type=int,
+        default=None,
+        help="Optional fixed-budget stopping sample count; defaults to sample-count.",
+    )
+    parser.add_argument(
+        "--reference-summary-csv",
+        type=Path,
+        default=None,
+        help="Optional explicit CSV path for the reference summary table.",
+    )
+    parser.add_argument(
+        "--reference-comparison-csv",
+        type=Path,
+        default=None,
+        help="Optional explicit CSV path for the reference comparison table.",
     )
 
 
@@ -207,6 +333,12 @@ def build_parser() -> ArgumentParser:
         default=None,
         help="Optional path for writing only the final comparison table as CSV.",
     )
+
+    reference_parser = subparsers.add_parser(
+        "compare-reference",
+        help="Print empirical reference summary and stopped-campaign comparison evidence.",
+    )
+    _add_reference_comparison_arguments(reference_parser)
     return parser
 
 
@@ -231,6 +363,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "compare-stopping":
         return _run_compare_stopping(args, parser)
+
+    if args.command == "compare-reference":
+        return _run_compare_reference(args, parser)
 
     print("Sandbox Aero inicializado. Comandos experimentais serão adicionados na v1.")
     print(f"Outputs esperados em: {config.paths.outputs_dir}")
@@ -302,6 +437,53 @@ def _run_compare_stopping(args: Namespace, parser: ArgumentParser) -> int:
     if args.output_csv is not None:
         final_comparison.to_csv(args.output_csv, index=False)
     return 0
+
+
+def _run_compare_reference(args: Namespace, parser: ArgumentParser) -> int:
+    try:
+        config = ReferenceComparisonConfig(
+            sample_count=args.sample_count,
+            batch_size=args.batch_size,
+            campaign_seed=args.seed,
+            reference_sample_count=args.reference_sample_count,
+            reference_seed=args.reference_seed,
+            reference_mode=args.reference_mode,
+            sampling_methods=_reference_sampling_methods_from_args(args),
+            confidence_level=args.confidence_level,
+            relative_epsilon=args.relative_epsilon,
+            n_min=_reference_n_min_from_args(args),
+            k_confirm=args.k_confirm,
+            asapy_threshold=args.asapy_threshold,
+            fixed_budget=args.fixed_budget,
+            altitude_range=SamplingRange(args.altitude_min_ft, args.altitude_max_ft),
+            speed_range=SamplingRange(args.speed_min_kt, args.speed_max_kt),
+        )
+        result = build_reference_comparison(config)
+    except ValueError as error:
+        parser.error(str(error))
+
+    print("Reference summary")
+    print(result.reference_summary.to_string(index=False))
+    print()
+    print("Reference comparison")
+    print(result.reference_comparison.to_string(index=False))
+    if args.reference_summary_csv is not None:
+        result.reference_summary.to_csv(args.reference_summary_csv, index=False)
+    if args.reference_comparison_csv is not None:
+        result.reference_comparison.to_csv(args.reference_comparison_csv, index=False)
+    return 0
+
+
+def _reference_sampling_methods_from_args(args: Namespace) -> tuple[str, ...]:
+    if args.sampling_methods is None:
+        return DEFAULT_COMPARISON_SAMPLING_METHODS
+    return tuple(args.sampling_methods)
+
+
+def _reference_n_min_from_args(args: Namespace) -> int:
+    if args.n_min is None:
+        return min(DEFAULT_N_MIN, args.sample_count)
+    return args.n_min
 
 
 def _generate_sampling_plan_from_args(args: Namespace) -> pd.DataFrame:

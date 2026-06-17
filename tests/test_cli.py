@@ -10,8 +10,11 @@ from sandbox_aero.cli import main
 from sandbox_aero.experiments import (
     BATCH_PROGRESS_COLUMNS,
     FINAL_COMPARISON_COLUMNS,
+    REFERENCE_COMPARISON_COLUMNS,
+    REFERENCE_SUMMARY_COLUMNS,
     SAMPLE_RESULT_COLUMNS,
     BatchExecutionEvidence,
+    ReferenceComparisonResult,
     StoppingComparisonResult,
 )
 from sandbox_aero.experiments.stopping_comparison import (
@@ -66,6 +69,30 @@ COMPARISON_FORBIDDEN_CLAIMS = (
     "reference accuracy",
     "reference-based accuracy",
 )
+REFERENCE_OUTPUT_REQUIRED_HEADERS = (
+    "reference_id",
+    "reference_mode",
+    "reference_kind",
+    "reference_sampling_method",
+    "n_ref",
+    "reference_mean_fuel_consumed",
+    "reference_error",
+    "cost_reduction",
+)
+REFERENCE_FORBIDDEN_CLAIMS = (
+    "winner",
+    "winning",
+    "best method",
+    "recommended method",
+    "composite score",
+    "ground truth",
+    "ground_truth",
+    "true optimum",
+    "true_optimum",
+    "validated aircraft",
+    "asa claim",
+    "real asapy",
+)
 
 
 def make_final_comparison_table() -> pd.DataFrame:
@@ -95,6 +122,61 @@ def make_final_comparison_table() -> pd.DataFrame:
         }
     ]
     return pd.DataFrame(rows, columns=FINAL_COMPARISON_COLUMNS)
+
+
+def make_reference_comparison_result() -> ReferenceComparisonResult:
+    reference_summary = pd.DataFrame(
+        [
+            {
+                "reference_id": "empirical_lhs_n12_seed3026",
+                "reference_mode": "smoke",
+                "reference_kind": "empirical_high_sampling_approximation",
+                "reference_sampling_method": "lhs",
+                "n_ref": 12,
+                "reference_seed": 3026,
+                "altitude_min_ft": 10_000.0,
+                "altitude_max_ft": 35_000.0,
+                "speed_min_kt": 350.0,
+                "speed_max_kt": 550.0,
+                "reference_mean_fuel_consumed": 99.0,
+                "reference_min_fuel_consumed": 88.0,
+                "reference_best_sample_id": 4,
+                "reference_best_altitude_ft": 24_000.0,
+                "reference_best_speed_kt": 430.0,
+            }
+        ],
+        columns=REFERENCE_SUMMARY_COLUMNS,
+    )
+    comparison_row = {
+        **make_final_comparison_table().iloc[0].to_dict(),
+        "reference_id": "empirical_lhs_n12_seed3026",
+        "reference_mode": "smoke",
+        "reference_kind": "empirical_high_sampling_approximation",
+        "reference_sampling_method": "lhs",
+        "n_ref": 12,
+        "campaign_mean_fuel_consumed": 100.0,
+        "reference_mean_fuel_consumed": 99.0,
+        "reference_error": 1.0,
+        "reference_absolute_error": 1.0,
+        "campaign_min_fuel_consumed": 89.0,
+        "reference_min_fuel_consumed": 88.0,
+        "minimum_fuel_error": 1.0,
+        "minimum_fuel_absolute_error": 1.0,
+        "campaign_best_altitude_ft": 25_000.0,
+        "campaign_best_speed_kt": 425.0,
+        "reference_best_altitude_ft": 24_000.0,
+        "reference_best_speed_kt": 430.0,
+        "best_region_distance": 0.1,
+        "cost_reduction": 0.5,
+    }
+    reference_comparison = pd.DataFrame(
+        [comparison_row],
+        columns=REFERENCE_COMPARISON_COLUMNS,
+    )
+    return ReferenceComparisonResult(
+        reference_summary=reference_summary,
+        reference_comparison=reference_comparison,
+    )
 
 
 def assert_sampling_preview_output(stdout: str, sampling_method: str) -> None:
@@ -630,6 +712,358 @@ def test_cli_run_batch_execution_has_no_filesystem_side_effects(
     assert captured.err == ""
     assert_batch_execution_output(captured.out, "lhs")
     assert list(tmp_path.iterdir()) == []
+    assert not (tmp_path / "outputs").exists()
+
+
+def test_cli_compare_reference_delegates_to_public_api_with_expected_config(
+    capsys,
+    monkeypatch,
+):
+    config_calls = []
+    comparison_calls = []
+
+    def fake_reference_comparison_config(**kwargs):
+        config_calls.append(kwargs)
+        return {"reference_config": kwargs}
+
+    def fake_build_reference_comparison(config):
+        comparison_calls.append(config)
+        return make_reference_comparison_result()
+
+    monkeypatch.setattr(cli, "ReferenceComparisonConfig", fake_reference_comparison_config)
+    monkeypatch.setattr(cli, "build_reference_comparison", fake_build_reference_comparison)
+
+    exit_code = main(
+        [
+            "compare-reference",
+            "--sample-count",
+            "120",
+            "--batch-size",
+            "20",
+            "--seed",
+            "7",
+            "--reference-sample-count",
+            "5000",
+            "--reference-seed",
+            "3026",
+            "--reference-mode",
+            "full",
+            "--confidence-level",
+            "0.9",
+            "--relative-epsilon",
+            "0.03",
+            "--n-min",
+            "40",
+            "--k-confirm",
+            "3",
+            "--asapy-threshold",
+            "0.04",
+            "--fixed-budget",
+            "80",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert len(config_calls) == 1
+    config_call = config_calls[0]
+    assert config_call == {
+        "sample_count": 120,
+        "batch_size": 20,
+        "campaign_seed": 7,
+        "reference_sample_count": 5000,
+        "reference_seed": 3026,
+        "reference_mode": "full",
+        "sampling_methods": ("lhs", "mc"),
+        "confidence_level": 0.9,
+        "relative_epsilon": 0.03,
+        "n_min": 40,
+        "k_confirm": 3,
+        "asapy_threshold": 0.04,
+        "fixed_budget": 80,
+        "altitude_range": cli.SamplingRange(10_000.0, 35_000.0),
+        "speed_range": cli.SamplingRange(350.0, 550.0),
+    }
+    assert comparison_calls == [{"reference_config": config_call}]
+    assert "Reference summary" in captured.out
+    assert "Reference comparison" in captured.out
+
+
+def test_cli_compare_reference_accepts_explicit_smoke_values_and_sampling_methods(
+    capsys,
+    monkeypatch,
+):
+    config_calls = []
+
+    def fake_reference_comparison_config(**kwargs):
+        config_calls.append(kwargs)
+        return {"reference_config": kwargs}
+
+    def fake_build_reference_comparison(_config):
+        return make_reference_comparison_result()
+
+    monkeypatch.setattr(cli, "ReferenceComparisonConfig", fake_reference_comparison_config)
+    monkeypatch.setattr(cli, "build_reference_comparison", fake_build_reference_comparison)
+
+    exit_code = main(
+        [
+            "compare-reference",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--reference-mode",
+            "smoke",
+            "--seed",
+            "2026",
+            "--reference-seed",
+            "3026",
+            "--sampling-method",
+            "lhs",
+            "--sampling-method",
+            "mc",
+            "--altitude-min-ft",
+            "12000",
+            "--altitude-max-ft",
+            "18000",
+            "--speed-min-kt",
+            "400",
+            "--speed-max-kt",
+            "480",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert config_calls[0]["sample_count"] == 6
+    assert config_calls[0]["batch_size"] == 3
+    assert config_calls[0]["campaign_seed"] == 2026
+    assert config_calls[0]["reference_sample_count"] == 12
+    assert config_calls[0]["reference_mode"] == "smoke"
+    assert config_calls[0]["reference_seed"] == 3026
+    assert config_calls[0]["sampling_methods"] == ("lhs", "mc")
+    assert config_calls[0]["n_min"] == 6
+    assert config_calls[0]["altitude_range"] == cli.SamplingRange(12_000.0, 18_000.0)
+    assert config_calls[0]["speed_range"] == cli.SamplingRange(400.0, 480.0)
+
+
+def test_cli_compare_reference_converts_config_errors_to_parser_errors(capsys, monkeypatch):
+    def fake_reference_comparison_config(**_kwargs):
+        raise ValueError("reference config rejected")
+
+    monkeypatch.setattr(cli, "ReferenceComparisonConfig", fake_reference_comparison_config)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "compare-reference",
+                "--sample-count",
+                "6",
+                "--batch-size",
+                "3",
+                "--reference-sample-count",
+                "12",
+                "--reference-mode",
+                "smoke",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "reference config rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_compare_reference_converts_builder_errors_to_parser_errors(capsys, monkeypatch):
+    def fake_build_reference_comparison(_config):
+        raise ValueError("reference comparison rejected")
+
+    monkeypatch.setattr(cli, "build_reference_comparison", fake_build_reference_comparison)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "compare-reference",
+                "--sample-count",
+                "6",
+                "--batch-size",
+                "3",
+                "--reference-sample-count",
+                "12",
+                "--reference-mode",
+                "smoke",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "reference comparison rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_compare_reference_prints_summary_before_comparison(capsys, monkeypatch):
+    def fake_build_reference_comparison(_config):
+        return make_reference_comparison_result()
+
+    monkeypatch.setattr(cli, "build_reference_comparison", fake_build_reference_comparison)
+
+    exit_code = main(
+        [
+            "compare-reference",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--reference-mode",
+            "smoke",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert captured.out.index("Reference summary") < captured.out.index("Reference comparison")
+    for header in REFERENCE_OUTPUT_REQUIRED_HEADERS:
+        assert header in captured.out
+    assert "empirical_high_sampling_approximation" in captured.out
+
+
+def test_cli_compare_reference_output_preserves_conservative_wording(capsys, monkeypatch):
+    def fake_build_reference_comparison(_config):
+        return make_reference_comparison_result()
+
+    monkeypatch.setattr(cli, "build_reference_comparison", fake_build_reference_comparison)
+
+    exit_code = main(
+        [
+            "compare-reference",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--reference-mode",
+            "smoke",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    lowercase_stdout = captured.out.lower()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    for forbidden_claim in REFERENCE_FORBIDDEN_CLAIMS:
+        assert forbidden_claim not in lowercase_stdout
+
+
+def test_cli_compare_reference_reduced_real_command_runs_successfully(capsys):
+    exit_code = main(
+        [
+            "compare-reference",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--reference-mode",
+            "smoke",
+            "--seed",
+            "2026",
+            "--reference-seed",
+            "3026",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert captured.out.index("Reference summary") < captured.out.index("Reference comparison")
+    for sampling_method in ("lhs", "mc"):
+        assert sampling_method in captured.out
+    for header in REFERENCE_OUTPUT_REQUIRED_HEADERS:
+        assert header in captured.out
+
+
+def test_cli_compare_reference_has_no_filesystem_side_effects(capsys, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    exit_code = main(
+        [
+            "compare-reference",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--reference-mode",
+            "smoke",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert list(tmp_path.iterdir()) == []
+    assert not (tmp_path / "outputs").exists()
+
+
+def test_cli_compare_reference_writes_only_explicit_csv_outputs(
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.chdir(tmp_path)
+    summary_path = tmp_path / "reference_summary.csv"
+    comparison_path = tmp_path / "reference_comparison.csv"
+
+    exit_code = main(
+        [
+            "compare-reference",
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--reference-mode",
+            "smoke",
+            "--reference-summary-csv",
+            str(summary_path),
+            "--reference-comparison-csv",
+            str(comparison_path),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    summary_frame = pd.read_csv(summary_path)
+    comparison_frame = pd.read_csv(comparison_path)
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "reference_comparison.csv",
+        "reference_summary.csv",
+    ]
+    assert list(summary_frame.columns) == list(REFERENCE_SUMMARY_COLUMNS)
+    assert list(comparison_frame.columns) == list(REFERENCE_COMPARISON_COLUMNS)
     assert not (tmp_path / "outputs").exists()
 
 
