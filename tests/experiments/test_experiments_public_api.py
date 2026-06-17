@@ -4,6 +4,10 @@ import sys
 import sandbox_aero.experiments.batch_execution as batch_execution
 import sandbox_aero.experiments.stopping_comparison as stopping_comparison
 from sandbox_aero.experiments import (
+    BATCH_PROGRESS_COLUMNS,
+    SAMPLE_RESULT_COLUMNS,
+    SAMPLE_RESULT_CORE_COLUMNS,
+    SAMPLE_RESULT_DIAGNOSTIC_COLUMNS,
     BatchExecutionConfig,
     BatchExecutionEvidence,
     StoppingComparisonResult,
@@ -15,6 +19,10 @@ EXPECTED_BATCH_EXECUTION_API = (
     "BatchExecutionConfig",
     "BatchExecutionEvidence",
     "execute_sampling_plan_in_batches",
+    "BATCH_PROGRESS_COLUMNS",
+    "SAMPLE_RESULT_COLUMNS",
+    "SAMPLE_RESULT_CORE_COLUMNS",
+    "SAMPLE_RESULT_DIAGNOSTIC_COLUMNS",
 )
 EXPECTED_STOPPING_COMPARISON_API = (
     "BATCH_HISTORY_COLUMNS",
@@ -41,6 +49,10 @@ def test_public_experiments_imports_succeed():
     assert BatchExecutionConfig is batch_execution.BatchExecutionConfig
     assert BatchExecutionEvidence is batch_execution.BatchExecutionEvidence
     assert execute_sampling_plan_in_batches is batch_execution.execute_sampling_plan_in_batches
+    assert BATCH_PROGRESS_COLUMNS is batch_execution.BATCH_PROGRESS_COLUMNS
+    assert SAMPLE_RESULT_COLUMNS is batch_execution.SAMPLE_RESULT_COLUMNS
+    assert SAMPLE_RESULT_CORE_COLUMNS is batch_execution.SAMPLE_RESULT_CORE_COLUMNS
+    assert SAMPLE_RESULT_DIAGNOSTIC_COLUMNS is batch_execution.SAMPLE_RESULT_DIAGNOSTIC_COLUMNS
     assert StoppingComparisonResult is stopping_comparison.StoppingComparisonResult
     assert build_stopping_comparison is stopping_comparison.build_stopping_comparison
 

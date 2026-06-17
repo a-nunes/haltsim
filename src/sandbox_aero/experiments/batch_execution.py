@@ -13,7 +13,7 @@ REQUIRED_SAMPLING_PLAN_COLUMNS = (
     "speed_kt",
     "seed",
 )
-SAMPLE_RESULT_COLUMNS = (
+SAMPLE_RESULT_CORE_COLUMNS = (
     "sampling_method",
     "batch_id",
     "sample_id",
@@ -23,6 +23,14 @@ SAMPLE_RESULT_COLUMNS = (
     "fuel_consumed",
     "time_of_flight",
 )
+SAMPLE_RESULT_DIAGNOSTIC_COLUMNS = (
+    "wind_component_kt",
+    "noise_factor",
+    "base_fuel_consumed",
+    "ground_speed_kt",
+    "lift_drag_ratio",
+)
+SAMPLE_RESULT_COLUMNS = SAMPLE_RESULT_CORE_COLUMNS + SAMPLE_RESULT_DIAGNOSTIC_COLUMNS
 BATCH_PROGRESS_COLUMNS = (
     "batch_id",
     "planned_sample_count",
@@ -128,6 +136,11 @@ def _execute_plan_row(plan_row: pd.Series, *, batch_id: int) -> dict[str, object
         "speed_kt": float(plan_row["speed_kt"]),
         "fuel_consumed": scenario_result.fuel_consumed,
         "time_of_flight": scenario_result.time_of_flight_hours,
+        "wind_component_kt": scenario_result.wind_component_kt,
+        "noise_factor": scenario_result.noise_factor,
+        "base_fuel_consumed": scenario_result.base_fuel_consumed,
+        "ground_speed_kt": scenario_result.ground_speed_kt,
+        "lift_drag_ratio": scenario_result.lift_drag_ratio,
     }
 
 
@@ -137,5 +150,7 @@ __all__ = (
     "BatchExecutionEvidence",
     "REQUIRED_SAMPLING_PLAN_COLUMNS",
     "SAMPLE_RESULT_COLUMNS",
+    "SAMPLE_RESULT_CORE_COLUMNS",
+    "SAMPLE_RESULT_DIAGNOSTIC_COLUMNS",
     "execute_sampling_plan_in_batches",
 )

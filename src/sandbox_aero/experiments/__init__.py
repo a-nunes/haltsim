@@ -1,6 +1,10 @@
 """Experiment orchestration for the Sandbox Aero campaigns."""
 
 from sandbox_aero.experiments.batch_execution import (
+    BATCH_PROGRESS_COLUMNS,
+    SAMPLE_RESULT_COLUMNS,
+    SAMPLE_RESULT_CORE_COLUMNS,
+    SAMPLE_RESULT_DIAGNOSTIC_COLUMNS,
     BatchExecutionConfig,
     BatchExecutionEvidence,
     execute_sampling_plan_in_batches,
@@ -28,6 +32,10 @@ __all__ = (
     "BatchExecutionConfig",
     "BatchExecutionEvidence",
     "execute_sampling_plan_in_batches",
+    "BATCH_PROGRESS_COLUMNS",
+    "SAMPLE_RESULT_COLUMNS",
+    "SAMPLE_RESULT_CORE_COLUMNS",
+    "SAMPLE_RESULT_DIAGNOSTIC_COLUMNS",
     "BATCH_HISTORY_COLUMNS",
     "DEFAULT_BATCH_SIZE",
     "DEFAULT_COMPARISON_SAMPLING_METHODS",

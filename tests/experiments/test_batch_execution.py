@@ -1,10 +1,16 @@
 import os
+from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 import pytest
 
 import sandbox_aero.experiments.batch_execution as batch_execution
 from sandbox_aero.experiments import (
+    BATCH_PROGRESS_COLUMNS,
+    SAMPLE_RESULT_COLUMNS,
+    SAMPLE_RESULT_CORE_COLUMNS,
+    SAMPLE_RESULT_DIAGNOSTIC_COLUMNS,
     BatchExecutionConfig,
     BatchExecutionEvidence,
     execute_sampling_plan_in_batches,
@@ -18,7 +24,7 @@ REQUIRED_PLAN_COLUMNS = [
     "speed_kt",
     "seed",
 ]
-EXPECTED_SAMPLE_RESULT_COLUMNS = [
+EXPECTED_SAMPLE_RESULT_CORE_COLUMNS = [
     "sampling_method",
     "batch_id",
     "sample_id",
@@ -28,6 +34,16 @@ EXPECTED_SAMPLE_RESULT_COLUMNS = [
     "fuel_consumed",
     "time_of_flight",
 ]
+EXPECTED_SAMPLE_RESULT_DIAGNOSTIC_COLUMNS = [
+    "wind_component_kt",
+    "noise_factor",
+    "base_fuel_consumed",
+    "ground_speed_kt",
+    "lift_drag_ratio",
+]
+EXPECTED_SAMPLE_RESULT_COLUMNS = (
+    EXPECTED_SAMPLE_RESULT_CORE_COLUMNS + EXPECTED_SAMPLE_RESULT_DIAGNOSTIC_COLUMNS
+)
 EXPECTED_BATCH_PROGRESS_COLUMNS = [
     "batch_id",
     "planned_sample_count",
@@ -89,7 +105,14 @@ def test_execute_sampling_plan_rejects_empty_plan_before_scenario_execution(monk
 
 
 @pytest.mark.parametrize("missing_column", REQUIRED_PLAN_COLUMNS)
-def test_execute_sampling_plan_rejects_missing_required_columns(missing_column):
+def test_execute_sampling_plan_rejects_missing_required_columns_before_scenario_execution(
+    missing_column,
+    monkeypatch,
+):
+    def fail_if_scenario_runs(*_args, **_kwargs):
+        raise AssertionError("scenario must not run when required plan columns are missing")
+
+    monkeypatch.setattr(batch_execution, "run_route_scenario", fail_if_scenario_runs)
     plan = make_valid_plan().drop(columns=[missing_column])
 
     with pytest.raises(ValueError, match=f"sampling_plan.*{missing_column}"):
@@ -114,6 +137,10 @@ def test_execute_sampling_plan_returns_evidence_with_ordered_schemas():
     )
 
     assert isinstance(evidence, BatchExecutionEvidence)
+    assert list(SAMPLE_RESULT_CORE_COLUMNS) == EXPECTED_SAMPLE_RESULT_CORE_COLUMNS
+    assert list(SAMPLE_RESULT_DIAGNOSTIC_COLUMNS) == EXPECTED_SAMPLE_RESULT_DIAGNOSTIC_COLUMNS
+    assert list(SAMPLE_RESULT_COLUMNS) == EXPECTED_SAMPLE_RESULT_COLUMNS
+    assert list(BATCH_PROGRESS_COLUMNS) == EXPECTED_BATCH_PROGRESS_COLUMNS
     assert list(evidence.sample_results.columns) == EXPECTED_SAMPLE_RESULT_COLUMNS
     assert list(evidence.batch_progress.columns) == EXPECTED_BATCH_PROGRESS_COLUMNS
 
@@ -177,6 +204,58 @@ def test_sample_results_include_route_scenario_outputs_with_prd_time_of_flight_c
     assert (evidence.sample_results["fuel_consumed"] > 0).all()
     assert (evidence.sample_results["time_of_flight"] > 0).all()
     assert "time_of_flight_hours" not in evidence.sample_results.columns
+
+
+def test_sample_result_diagnostics_are_finite_and_appended_after_core_columns():
+    evidence = execute_sampling_plan_in_batches(
+        make_valid_plan(),
+        BatchExecutionConfig(batch_size=2),
+    )
+
+    assert list(evidence.sample_results.columns[: len(EXPECTED_SAMPLE_RESULT_CORE_COLUMNS)]) == (
+        EXPECTED_SAMPLE_RESULT_CORE_COLUMNS
+    )
+    assert list(evidence.sample_results.columns[len(EXPECTED_SAMPLE_RESULT_CORE_COLUMNS) :]) == (
+        EXPECTED_SAMPLE_RESULT_DIAGNOSTIC_COLUMNS
+    )
+    diagnostic_values = evidence.sample_results[EXPECTED_SAMPLE_RESULT_DIAGNOSTIC_COLUMNS]
+    assert np.isfinite(diagnostic_values).all().all()
+    assert (evidence.sample_results["noise_factor"] > 0).all()
+    assert (evidence.sample_results["base_fuel_consumed"] > 0).all()
+    assert (evidence.sample_results["ground_speed_kt"] > 0).all()
+    assert (evidence.sample_results["lift_drag_ratio"] > 0).all()
+
+
+def test_sample_result_diagnostics_are_mapped_from_scenario_result(monkeypatch):
+    scenario_result = SimpleNamespace(
+        fuel_consumed=123.0,
+        time_of_flight_hours=0.5,
+        wind_component_kt=-12.5,
+        noise_factor=1.03,
+        base_fuel_consumed=120.0,
+        ground_speed_kt=420.0,
+        lift_drag_ratio=15.5,
+    )
+
+    monkeypatch.setattr(
+        batch_execution,
+        "run_route_scenario",
+        lambda _scenario_input: scenario_result,
+    )
+
+    evidence = execute_sampling_plan_in_batches(
+        make_valid_plan().head(1),
+        BatchExecutionConfig(batch_size=1),
+    )
+    row = evidence.sample_results.iloc[0]
+
+    assert row["fuel_consumed"] == scenario_result.fuel_consumed
+    assert row["time_of_flight"] == scenario_result.time_of_flight_hours
+    assert row["wind_component_kt"] == scenario_result.wind_component_kt
+    assert row["noise_factor"] == scenario_result.noise_factor
+    assert row["base_fuel_consumed"] == scenario_result.base_fuel_consumed
+    assert row["ground_speed_kt"] == scenario_result.ground_speed_kt
+    assert row["lift_drag_ratio"] == scenario_result.lift_drag_ratio
 
 
 def test_repeated_execution_is_deterministic_for_same_plan_and_config():
