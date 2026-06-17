@@ -22,17 +22,32 @@ EXPECTED_CSV_ARGS = [
     "--output-csv",
     "outputs/stopping_comparison.csv",
 ]
+EXPECTED_SMOKE_ARGS = ["smoke-scenario"]
+MODEL_DIAGNOSTIC_FIELDS = (
+    "wind_component_kt",
+    "noise_factor",
+    "base_fuel_consumed",
+    "ground_speed_kt",
+    "lift_drag_ratio",
+)
+SMOKE_DIAGNOSTIC_FIELDS = (
+    "wind_component_kt",
+    "noise_factor",
+    "ground_speed_kt",
+    "lift_drag_ratio",
+)
 
 
 def read_readme() -> str:
     return README_PATH.read_text(encoding="utf-8")
 
 
-def documented_compare_stopping_args() -> list[list[str]]:
+def documented_cli_args(command_name: str) -> list[list[str]]:
     commands = []
+    command_prefix = f"rtk uv run sandbox-aero {command_name}"
     for line in read_readme().splitlines():
         stripped_line = line.strip()
-        if not stripped_line.startswith("rtk uv run sandbox-aero compare-stopping"):
+        if not stripped_line.startswith(command_prefix):
             continue
 
         tokens = shlex.split(stripped_line)
@@ -42,6 +57,14 @@ def documented_compare_stopping_args() -> list[list[str]]:
     return commands
 
 
+def documented_compare_stopping_args() -> list[list[str]]:
+    return documented_cli_args("compare-stopping")
+
+
+def documented_smoke_scenario_args() -> list[list[str]]:
+    return documented_cli_args("smoke-scenario")
+
+
 def assert_compare_stopping_output(stdout: str) -> None:
     for marker in (
         "sampling_method",
@@ -49,6 +72,21 @@ def assert_compare_stopping_output(stdout: str) -> None:
         "stopping_method",
         "final_state",
         "stop_reason",
+    ):
+        assert marker in stdout
+
+
+def assert_smoke_scenario_output(stdout: str) -> None:
+    for marker in (
+        "Sandbox Aero reduced route-model smoke: SUCCESS",
+        "synthetic-route-model-v1",
+        "fuel_consumed",
+        "time_of_flight_hours",
+        "Diagnostics:",
+        *SMOKE_DIAGNOSTIC_FIELDS,
+        "not ASA",
+        "not real AsaPy",
+        "not a high-fidelity aeronautical simulator",
     ):
         assert marker in stdout
 
@@ -93,6 +131,51 @@ def test_readme_documents_safe_scope_and_interpretation_boundaries():
         "distância da melhor região, figuras, manifestos, relatórios prontos para artigo" in readme
     )
     assert "integração ASA/AsaPy real nem simulação aeronáutica de alta fidelidade" in readme
+
+
+def test_readme_documents_hardened_model_wording_and_diagnostics():
+    readme = read_readme()
+
+    assert "modelo reduzido, normalizado, sintético e inspirado em Breguet" in readme
+    assert "sem reivindicar fidelidade aeronáutica validada" in readme
+    assert documented_smoke_scenario_args() == [EXPECTED_SMOKE_ARGS]
+    assert "synthetic-route-model-v1" in readme
+    assert "não é validação de um simulador aeronáutico" in readme
+    for field in MODEL_DIAGNOSTIC_FIELDS:
+        assert field in readme
+
+
+def test_readme_avoids_positive_high_fidelity_and_integration_claims():
+    lowercase_readme = read_readme().lower()
+
+    for forbidden_claim in (
+        "simulador aeronáutico validado",
+        "simulador de aeronave validado",
+        "modelo físico realista de aeronave",
+        "validated aircraft simulator",
+        "realistic physical aircraft model",
+        "bada implementation",
+        "integração com asa implementada",
+        "integração com asapy real implementada",
+        "asa integration",
+        "real asapy integration",
+    ):
+        assert forbidden_claim not in lowercase_readme
+
+
+def test_readme_documented_smoke_scenario_command_runs(capsys, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    smoke_args = documented_smoke_scenario_args()[0]
+
+    exit_code = main(smoke_args)
+
+    captured = capsys.readouterr()
+
+    assert smoke_args == EXPECTED_SMOKE_ARGS
+    assert exit_code == 0
+    assert captured.err == ""
+    assert_smoke_scenario_output(captured.out)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_readme_documented_compare_stopping_command_runs_without_csv(

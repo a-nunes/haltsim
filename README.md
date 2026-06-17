@@ -13,7 +13,7 @@ Este projeto é uma bancada experimental intermediária para estudar, de forma l
 
 ## Escopo da v1
 
-A v1 **não** integra ASA nem AsaPy real. Ela implementa um cenário autoral e simplificado de rota econômica estocástica, suficiente para comparar critérios de parada e apoiar a narrativa metodológica do SIGE.
+A v1 **não** integra ASA nem AsaPy real. Ela implementa um cenário autoral de rota econômica estocástica com modelo reduzido, normalizado, sintético e inspirado em Breguet, suficiente para comparar critérios de parada e apoiar a narrativa metodológica do SIGE sem reivindicar fidelidade aeronáutica validada.
 
 Documentos centrais:
 
@@ -111,7 +111,7 @@ Exemplo LHS pequeno:
 rtk uv run sandbox-aero run-batch-execution --method lhs --sample-count 5 --batch-size 2 --seed 2026
 ```
 
-O comando gera o plano amostral em memória, executa os pontos em batches e imprime duas evidências no terminal: `Sample results`, com resultados por amostra executada, e `Batch progress`, com progresso simples por batch. Ele não escreve arquivos, não cria outputs prontos para artigo e não implementa critérios de parada.
+O comando gera o plano amostral em memória, executa os pontos em batches e imprime duas evidências no terminal: `Sample results`, com resultados por amostra executada, e `Batch progress`, com progresso simples por batch. Os resultados por amostra preservam os campos centrais (`sampling_method`, `batch_id`, `sample_id`, `seed`, `altitude_ft`, `speed_kt`, `fuel_consumed`, `time_of_flight`) e acrescentam diagnósticos sintéticos do modelo (`wind_component_kt`, `noise_factor`, `base_fuel_consumed`, `ground_speed_kt`, `lift_drag_ratio`). Ele não escreve arquivos, não cria outputs prontos para artigo e não implementa critérios de parada.
 
 Comparar critérios de parada no nível de campanha:
 
@@ -143,7 +143,7 @@ Executar a prova rápida do cenário smoke:
 rtk uv run sandbox-aero smoke-scenario
 ```
 
-Esse comando avalia um único ponto de cenário sintético simplificado de rota e imprime no terminal os inputs usados (`route_distance_nm`, `altitude_ft`, `speed_kt`, `seed`), os outputs amostrais (`fuel_consumed`, `time_of_flight_hours`) e o sinal `SUCCESS`. Ele não exige leitura de arquivos gerados.
+Esse comando avalia um único ponto da bancada de rota sintética com modelo reduzido, normalizado e inspirado em Breguet. Ele imprime no terminal o rótulo `synthetic-route-model-v1`, os inputs usados (`route_distance_nm`, `altitude_ft`, `speed_kt`, `seed`), os outputs amostrais (`fuel_consumed`, `time_of_flight_hours`), diagnósticos concisos (`wind_component_kt`, `noise_factor`, `ground_speed_kt`, `lift_drag_ratio`) e o sinal `SUCCESS`. Ele não exige leitura de arquivos gerados e não é validação de um simulador aeronáutico.
 
 Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória, comparação inicial de critérios de stopping e um smoke de cenário. Eles ainda não executam o workflow final de campanha com referência empírica, geração de artefatos do artigo, integração ASA/AsaPy real, nem simulador aeronáutico de alta fidelidade. Comandos de campanha v1 e geração de outputs serão documentados quando forem implementados.
 
