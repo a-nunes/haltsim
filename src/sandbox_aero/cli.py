@@ -15,6 +15,11 @@ from sandbox_aero.experiments import (
     execute_sampling_plan_in_batches,
 )
 from sandbox_aero.sampling import SamplingPlanConfig, SamplingRange, generate_sampling_plan
+from sandbox_aero.sampling.plans import (
+    DEFAULT_ALTITUDE_RANGE,
+    DEFAULT_SPEED_RANGE,
+    SUPPORTED_SAMPLING_METHODS,
+)
 from sandbox_aero.scenarios import RouteScenarioInput, RouteScenarioResult, run_route_scenario
 from sandbox_aero.stopping import (
     DEFAULT_ASAPY_THRESHOLD,
@@ -25,13 +30,17 @@ from sandbox_aero.stopping import (
     DEFAULT_RELATIVE_EPSILON,
 )
 
-SCENARIO_KIND = "simplified synthetic route-economic bench"
+SCENARIO_KIND = "reduced synthetic route model bench"
+SMOKE_SAFE_LANGUAGE_NOTE = (
+    "Note: reduced synthetic route-model metric for a local experimental bench; "
+    "not ASA, not real AsaPy, not a high-fidelity aeronautical simulator."
+)
 
 
 def _add_sampling_plan_arguments(parser: ArgumentParser) -> None:
     parser.add_argument(
         "--method",
-        choices=("lhs", "mc"),
+        choices=tuple(sorted(SUPPORTED_SAMPLING_METHODS)),
         required=True,
         help="Sampling method to use.",
     )
@@ -50,25 +59,25 @@ def _add_sampling_plan_arguments(parser: ArgumentParser) -> None:
     parser.add_argument(
         "--altitude-min-ft",
         type=float,
-        default=10_000.0,
+        default=DEFAULT_ALTITUDE_RANGE.lower,
         help="Lower altitude bound in feet.",
     )
     parser.add_argument(
         "--altitude-max-ft",
         type=float,
-        default=35_000.0,
+        default=DEFAULT_ALTITUDE_RANGE.upper,
         help="Upper altitude bound in feet.",
     )
     parser.add_argument(
         "--speed-min-kt",
         type=float,
-        default=350.0,
+        default=DEFAULT_SPEED_RANGE.lower,
         help="Lower speed bound in knots.",
     )
     parser.add_argument(
         "--speed-max-kt",
         type=float,
-        default=550.0,
+        default=DEFAULT_SPEED_RANGE.upper,
         help="Upper speed bound in knots.",
     )
 
@@ -88,7 +97,7 @@ def build_parser() -> ArgumentParser:
     subparsers = parser.add_subparsers(dest="command")
     smoke_parser = subparsers.add_parser(
         "smoke-scenario",
-        help="Run one smoke-level synthetic route scenario point.",
+        help="Run one reduced synthetic route-model bench point.",
     )
     default_input = RouteScenarioInput()
     smoke_parser.add_argument(
@@ -113,7 +122,7 @@ def build_parser() -> ArgumentParser:
         "--seed",
         type=int,
         default=default_input.seed,
-        help="Deterministic seed for smoke-level variability.",
+        help="Deterministic seed for reduced route-model variability.",
     )
 
     preview_parser = subparsers.add_parser(
@@ -236,10 +245,10 @@ def _run_smoke_scenario(args: Namespace, parser: ArgumentParser) -> int:
             speed_kt=args.speed_kt,
             seed=args.seed,
         )
+        result = run_route_scenario(scenario_input)
     except ValueError as error:
         parser.error(str(error))
 
-    result = run_route_scenario(scenario_input)
     _print_smoke_scenario_result(result)
     return 0
 
@@ -309,7 +318,7 @@ def _generate_sampling_plan_from_args(args: Namespace) -> pd.DataFrame:
 def _print_smoke_scenario_result(result: RouteScenarioResult) -> None:
     scenario_input = result.scenario_input
 
-    print("Sandbox Aero smoke scenario: SUCCESS")
+    print("Sandbox Aero reduced route-model smoke: SUCCESS")
     print()
     print("Scenario:")
     print(f"  label: {scenario_input.scenario_label}")
@@ -325,10 +334,13 @@ def _print_smoke_scenario_result(result: RouteScenarioResult) -> None:
     print(f"  fuel_consumed: {result.fuel_consumed:.3f} synthetic_units")
     print(f"  time_of_flight_hours: {result.time_of_flight_hours:.3f}")
     print()
-    print(
-        "Note: smoke-level synthetic metric; not ASA, not AsaPy, "
-        "not a high-fidelity aeronautical simulator."
-    )
+    print("Diagnostics:")
+    print(f"  wind_component_kt: {result.wind_component_kt:.3f}")
+    print(f"  noise_factor: {result.noise_factor:.6f}")
+    print(f"  ground_speed_kt: {result.ground_speed_kt:.3f}")
+    print(f"  lift_drag_ratio: {result.lift_drag_ratio:.3f}")
+    print()
+    print(SMOKE_SAFE_LANGUAGE_NOTE)
 
 
 if __name__ == "__main__":

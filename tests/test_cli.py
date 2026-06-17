@@ -1,5 +1,6 @@
 import importlib
 import sys
+from math import isfinite
 
 import pandas as pd
 import pytest
@@ -7,8 +8,10 @@ import pytest
 import sandbox_aero.cli as cli
 from sandbox_aero.cli import main
 from sandbox_aero.experiments import (
+    BATCH_PROGRESS_COLUMNS,
     FINAL_COMPARISON_COLUMNS,
     REFERENCE_COMPARISON_COLUMNS,
+    SAMPLE_RESULT_COLUMNS,
     BatchExecutionEvidence,
     StoppingComparisonResult,
 )
@@ -21,27 +24,16 @@ EXPECTED_SAMPLING_HEADERS = (
     "seed",
 )
 SMOKE_SCENARIO_OUTPUT_MARKERS = (
-    "Sandbox Aero smoke scenario: SUCCESS",
+    "Sandbox Aero reduced route-model smoke: SUCCESS",
     "fuel_consumed",
     "time_of_flight_hours",
+    "wind_component_kt",
+    "noise_factor",
+    "ground_speed_kt",
+    "lift_drag_ratio",
 )
-BATCH_SAMPLE_RESULT_HEADERS = (
-    "sampling_method",
-    "batch_id",
-    "sample_id",
-    "seed",
-    "altitude_ft",
-    "speed_kt",
-    "fuel_consumed",
-    "time_of_flight",
-)
-BATCH_PROGRESS_HEADERS = (
-    "batch_id",
-    "planned_sample_count",
-    "executed_sample_count",
-    "cumulative_executed_sample_count",
-    "status",
-)
+BATCH_SAMPLE_RESULT_HEADERS = tuple(SAMPLE_RESULT_COLUMNS)
+BATCH_PROGRESS_HEADERS = tuple(BATCH_PROGRESS_COLUMNS)
 FORBIDDEN_BATCH_OUTPUT_MARKERS = (
     "fwci",
     "confidence_interval",
@@ -118,10 +110,31 @@ def assert_batch_execution_output(stdout: str, sampling_method: str) -> None:
         assert header in stdout
     for header in BATCH_PROGRESS_HEADERS:
         assert header in stdout
+    for diagnostic_header in (
+        "wind_component_kt",
+        "noise_factor",
+        "base_fuel_consumed",
+        "ground_speed_kt",
+        "lift_drag_ratio",
+    ):
+        assert diagnostic_header in stdout
     assert sampling_method in stdout
     lowercase_stdout = stdout.lower()
     for marker in FORBIDDEN_BATCH_OUTPUT_MARKERS:
         assert marker not in lowercase_stdout
+
+
+def _parse_cli_key_values(stdout: str) -> dict[str, float]:
+    values: dict[str, float] = {}
+    for line in stdout.splitlines():
+        key_text, separator, value_text = line.strip().partition(":")
+        if not separator:
+            continue
+        try:
+            values[key_text] = float(value_text.strip().split()[0])
+        except (IndexError, ValueError):
+            continue
+    return values
 
 
 def test_cli_shows_version(capsys):
@@ -415,7 +428,13 @@ def test_cli_run_batch_execution_delegates_to_public_domain_apis(capsys, monkeyp
                     "speed_kt": [425.0, 450.0],
                     "fuel_consumed": [1000.0, 1100.0],
                     "time_of_flight": [1.5, 1.6],
-                }
+                    "wind_component_kt": [10.0, -5.0],
+                    "noise_factor": [1.01, 0.99],
+                    "base_fuel_consumed": [990.0, 1115.0],
+                    "ground_speed_kt": [435.0, 445.0],
+                    "lift_drag_ratio": [14.5, 15.0],
+                },
+                columns=SAMPLE_RESULT_COLUMNS,
             ),
             batch_progress=pd.DataFrame(
                 {
@@ -986,9 +1005,9 @@ def test_cli_runs_smoke_scenario(capsys, tmp_path, monkeypatch):
     assert exit_code == 0
     assert captured.err == ""
     assert list(tmp_path.iterdir()) == []
-    assert "Sandbox Aero smoke scenario: SUCCESS" in captured.out
+    assert "Sandbox Aero reduced route-model smoke: SUCCESS" in captured.out
     assert "label: synthetic-route-model-v1" in captured.out
-    assert "kind: simplified synthetic route-economic bench" in captured.out
+    assert "kind: reduced synthetic route model bench" in captured.out
     assert "route_distance_nm" in captured.out
     assert "altitude_ft" in captured.out
     assert "speed_kt" in captured.out
@@ -996,9 +1015,14 @@ def test_cli_runs_smoke_scenario(capsys, tmp_path, monkeypatch):
     assert "fuel_consumed" in captured.out
     assert "time_of_flight_hours" in captured.out
     assert "synthetic_units" in captured.out
-    assert "smoke-level synthetic metric" in captured.out
+    assert "Diagnostics:" in captured.out
+    assert "wind_component_kt" in captured.out
+    assert "noise_factor" in captured.out
+    assert "ground_speed_kt" in captured.out
+    assert "lift_drag_ratio" in captured.out
+    assert "reduced synthetic route-model metric" in captured.out
     assert "not ASA" in captured.out
-    assert "not AsaPy" in captured.out
+    assert "not real AsaPy" in captured.out
     assert "not a high-fidelity aeronautical simulator" in captured.out
 
 
@@ -1023,6 +1047,34 @@ def test_cli_smoke_scenario_accepts_overrides(capsys):
     assert "seed: 7" in captured.out
 
 
+def test_cli_smoke_scenario_outputs_parseable_diagnostics(capsys):
+    exit_code = main(["smoke-scenario"])
+
+    captured = capsys.readouterr()
+    output_values = _parse_cli_key_values(captured.out)
+
+    assert exit_code == 0
+    assert isfinite(output_values["wind_component_kt"])
+    assert output_values["noise_factor"] > 0.0
+    assert output_values["ground_speed_kt"] > 0.0
+    assert output_values["lift_drag_ratio"] > 0.0
+
+
+def test_cli_smoke_scenario_preserves_safe_language(capsys):
+    exit_code = main(["smoke-scenario"])
+
+    captured = capsys.readouterr()
+    lowercase_stdout = captured.out.lower()
+
+    assert exit_code == 0
+    assert "not asa" in lowercase_stdout
+    assert "not real asapy" in lowercase_stdout
+    assert "not a high-fidelity aeronautical simulator" in lowercase_stdout
+    assert "validated aircraft simulator" not in lowercase_stdout
+    assert "realistic physical aircraft model" not in lowercase_stdout
+    assert "bada implementation" not in lowercase_stdout
+
+
 @pytest.mark.parametrize(
     ("argument_name", "field_name"),
     [
@@ -1040,4 +1092,21 @@ def test_cli_smoke_scenario_rejects_non_positive_inputs(argument_name, field_nam
     assert exc_info.value.code == 2
     assert captured.out == ""
     assert f"{field_name} must be positive" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_smoke_scenario_converts_domain_errors_to_parser_errors(capsys, monkeypatch):
+    def fake_run_route_scenario(_scenario_input):
+        raise ValueError("scenario rejected")
+
+    monkeypatch.setattr(cli, "run_route_scenario", fake_run_route_scenario)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(["smoke-scenario"])
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "scenario rejected" in captured.err
     assert "usage: sandbox-aero" in captured.err
