@@ -1,4 +1,4 @@
-"""Contracts for empirical reference comparison experiments."""
+"""Contracts and builders for empirical reference comparison experiments."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -7,6 +7,11 @@ from typing import Final
 
 import pandas as pd
 
+from sandbox_aero.experiments.batch_execution import (
+    BatchExecutionConfig,
+    BatchExecutionEvidence,
+    execute_sampling_plan_in_batches,
+)
 from sandbox_aero.experiments.stopping_comparison import (
     DEFAULT_BATCH_SIZE,
     DEFAULT_COMPARISON_SAMPLING_METHODS,
@@ -17,7 +22,9 @@ from sandbox_aero.sampling.plans import (
     DEFAULT_ALTITUDE_RANGE,
     DEFAULT_SPEED_RANGE,
     SUPPORTED_SAMPLING_METHODS,
+    SamplingPlanConfig,
     SamplingRange,
+    generate_sampling_plan,
 )
 from sandbox_aero.stopping.contracts import (
     DEFAULT_ASAPY_THRESHOLD,
@@ -86,6 +93,17 @@ _REFERENCE_COMPARISON_APPEND_COLUMNS: Final = (
 REFERENCE_COMPARISON_COLUMNS: Final = (
     FINAL_COMPARISON_COLUMNS + _REFERENCE_COMPARISON_APPEND_COLUMNS
 )
+_REQUIRED_REFERENCE_SAMPLE_RESULT_COLUMNS: Final = (
+    "sampling_method",
+    "sample_id",
+    "altitude_ft",
+    "speed_kt",
+    "fuel_consumed",
+)
+_REFERENCE_SEED_OFFSETS: Final = {
+    "lhs": 0,
+    "mc": 1,
+}
 
 
 @dataclass(frozen=True)
@@ -152,6 +170,159 @@ class ReferenceComparisonResult:
             raise ValueError("reference_summary must be a pandas DataFrame")
         if not isinstance(self.reference_comparison, pd.DataFrame):
             raise ValueError("reference_comparison must be a pandas DataFrame")
+
+
+def build_reference_summary(config: ReferenceComparisonConfig) -> pd.DataFrame:
+    """Generate one empirical reference summary row for each sampling method."""
+    if not isinstance(config, ReferenceComparisonConfig):
+        raise ValueError("config must be a ReferenceComparisonConfig")
+
+    rows = [
+        _build_reference_summary_row(config, sampling_method=sampling_method)
+        for sampling_method in config.sampling_methods
+    ]
+    return pd.DataFrame(rows, columns=REFERENCE_SUMMARY_COLUMNS)
+
+
+def _build_reference_summary_row(
+    config: ReferenceComparisonConfig,
+    *,
+    sampling_method: str,
+) -> dict[str, object]:
+    reference_seed = _reference_seed_for_method(config.reference_seed, sampling_method)
+    evidence = _execute_reference_sampling_method(
+        sampling_method,
+        sample_count=config.reference_sample_count,
+        batch_size=config.batch_size,
+        seed=reference_seed,
+        altitude_range=config.altitude_range,
+        speed_range=config.speed_range,
+    )
+    return _summarize_reference_evidence(
+        evidence,
+        config=config,
+        sampling_method=sampling_method,
+        reference_seed=reference_seed,
+    )
+
+
+def _execute_reference_sampling_method(
+    sampling_method: str,
+    *,
+    sample_count: int,
+    batch_size: int,
+    seed: int,
+    altitude_range: SamplingRange,
+    speed_range: SamplingRange,
+) -> BatchExecutionEvidence:
+    plan = generate_sampling_plan(
+        SamplingPlanConfig(
+            sampling_method=sampling_method,
+            sample_count=sample_count,
+            seed=seed,
+            altitude_range=altitude_range,
+            speed_range=speed_range,
+        )
+    )
+    return execute_sampling_plan_in_batches(plan, BatchExecutionConfig(batch_size=batch_size))
+
+
+def _summarize_reference_evidence(
+    evidence: BatchExecutionEvidence,
+    *,
+    config: ReferenceComparisonConfig,
+    sampling_method: str,
+    reference_seed: int,
+) -> dict[str, object]:
+    sample_results = evidence.sample_results
+    _validate_reference_sample_results(sample_results, sampling_method=sampling_method)
+    method_results = sample_results.loc[sample_results["sampling_method"] == sampling_method].copy()
+    fuel_values = _numeric_series(
+        method_results,
+        "fuel_consumed",
+        frame_name="sample_results",
+    )
+    best_index = fuel_values.idxmin()
+    best_row = method_results.loc[best_index]
+
+    return {
+        "reference_id": _reference_id(
+            sampling_method=sampling_method,
+            n_ref=len(method_results),
+            reference_seed=reference_seed,
+        ),
+        "reference_mode": config.reference_mode,
+        "reference_kind": REFERENCE_KIND_EMPIRICAL_HIGH_SAMPLING_APPROXIMATION,
+        "reference_sampling_method": sampling_method,
+        "n_ref": len(method_results),
+        "reference_seed": reference_seed,
+        "altitude_min_ft": float(config.altitude_range.lower),
+        "altitude_max_ft": float(config.altitude_range.upper),
+        "speed_min_kt": float(config.speed_range.lower),
+        "speed_max_kt": float(config.speed_range.upper),
+        "reference_mean_fuel_consumed": float(fuel_values.mean()),
+        "reference_min_fuel_consumed": float(fuel_values.min()),
+        "reference_best_sample_id": _sample_id_value(best_row["sample_id"]),
+        "reference_best_altitude_ft": float(best_row["altitude_ft"]),
+        "reference_best_speed_kt": float(best_row["speed_kt"]),
+    }
+
+
+def _reference_seed_for_method(reference_seed: int, sampling_method: str) -> int:
+    if sampling_method not in _REFERENCE_SEED_OFFSETS:
+        supported_methods = ", ".join(sorted(_REFERENCE_SEED_OFFSETS))
+        raise ValueError(f"reference sampling method must be one of: {supported_methods}")
+    return reference_seed + _REFERENCE_SEED_OFFSETS[sampling_method]
+
+
+def _reference_id(*, sampling_method: str, n_ref: int, reference_seed: int) -> str:
+    return f"empirical_{sampling_method}_n{n_ref}_seed{reference_seed}"
+
+
+def _validate_reference_sample_results(
+    sample_results: pd.DataFrame,
+    *,
+    sampling_method: str,
+) -> None:
+    missing_columns = [
+        column
+        for column in _REQUIRED_REFERENCE_SAMPLE_RESULT_COLUMNS
+        if column not in sample_results.columns
+    ]
+    if missing_columns:
+        missing_columns_text = ", ".join(missing_columns)
+        raise ValueError(
+            f"sample_results missing required reference columns: {missing_columns_text}"
+        )
+    if sample_results.empty:
+        raise ValueError("sample_results must not be empty")
+
+    method_results = sample_results.loc[sample_results["sampling_method"] == sampling_method]
+    if method_results.empty:
+        raise ValueError(
+            f"sample_results must include rows for reference_sampling_method={sampling_method!r}"
+        )
+
+
+def _numeric_series(
+    frame: pd.DataFrame,
+    column: str,
+    *,
+    frame_name: str,
+) -> pd.Series:
+    try:
+        values = pd.to_numeric(frame[column], errors="raise")
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{frame_name}.{column} must be numeric") from exc
+    if values.isna().any():
+        raise ValueError(f"{frame_name}.{column} must not contain missing values")
+    return values.astype(float)
+
+
+def _sample_id_value(value: object) -> object:
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
 
 
 def _validate_reference_mode(reference_mode: str, reference_sample_count: int) -> None:
@@ -229,4 +400,5 @@ __all__ = (
     "SUPPORTED_REFERENCE_MODES",
     "ReferenceComparisonConfig",
     "ReferenceComparisonResult",
+    "build_reference_summary",
 )

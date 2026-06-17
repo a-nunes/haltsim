@@ -7,13 +7,17 @@ import pandas as pd
 import pytest
 
 import sandbox_aero.experiments.batch_execution as batch_execution
+import sandbox_aero.experiments.reference_comparison as reference_comparison
 import sandbox_aero.experiments.stopping_comparison as stopping_comparison
+from sandbox_aero.experiments.batch_execution import BatchExecutionEvidence
 from sandbox_aero.experiments.reference_comparison import (
     DEFAULT_N_REF,
     REFERENCE_COMPARISON_COLUMNS,
+    REFERENCE_KIND_EMPIRICAL_HIGH_SAMPLING_APPROXIMATION,
     REFERENCE_SUMMARY_COLUMNS,
     ReferenceComparisonConfig,
     ReferenceComparisonResult,
+    build_reference_summary,
 )
 from sandbox_aero.experiments.stopping_comparison import (
     FINAL_COMPARISON_COLUMNS,
@@ -70,6 +74,50 @@ REFERENCE_ONLY_COLUMNS = {
     "cost_reduction",
     "best_region_distance",
 }
+
+
+def make_reference_config(**overrides) -> ReferenceComparisonConfig:
+    kwargs = {
+        "sample_count": 6,
+        "batch_size": 3,
+        "campaign_seed": 2026,
+        "reference_sample_count": 12,
+        "reference_seed": 3026,
+        "reference_mode": "smoke",
+        "sampling_methods": ("lhs", "mc"),
+        "n_min": 3,
+        "fixed_budget": 6,
+    }
+    kwargs.update(overrides)
+    return ReferenceComparisonConfig(**kwargs)
+
+
+def make_reference_evidence(
+    sampling_method: str,
+    *,
+    fuels: tuple[float, ...] = (105.0, 95.0, 100.0),
+) -> BatchExecutionEvidence:
+    sample_results = pd.DataFrame(
+        {
+            "sampling_method": [sampling_method] * len(fuels),
+            "batch_id": [1] * len(fuels),
+            "sample_id": list(range(1, len(fuels) + 1)),
+            "seed": [11 + index for index in range(len(fuels))],
+            "altitude_ft": [12_000.0, 24_000.0, 30_000.0][: len(fuels)],
+            "speed_kt": [380.0, 450.0, 520.0][: len(fuels)],
+            "fuel_consumed": list(fuels),
+        }
+    )
+    batch_progress = pd.DataFrame(
+        {
+            "batch_id": [1],
+            "planned_sample_count": [len(fuels)],
+            "executed_sample_count": [len(fuels)],
+            "cumulative_executed_sample_count": [len(fuels)],
+            "status": ["completed"],
+        }
+    )
+    return BatchExecutionEvidence(sample_results=sample_results, batch_progress=batch_progress)
 
 
 def test_config_accepts_valid_smoke_configuration_with_explicit_seeds_and_methods():
@@ -266,6 +314,181 @@ def test_result_rejects_non_dataframe_outputs(field_name, value, message):
         ReferenceComparisonResult(**kwargs)
 
 
+def test_reference_summary_produces_one_row_per_configured_sampling_method():
+    summary = build_reference_summary(make_reference_config())
+
+    assert list(summary.columns) == list(REFERENCE_SUMMARY_COLUMNS)
+    assert summary["reference_sampling_method"].to_list() == ["lhs", "mc"]
+    assert summary["reference_id"].to_list() == [
+        "empirical_lhs_n12_seed3026",
+        "empirical_mc_n12_seed3027",
+    ]
+    assert summary["n_ref"].to_list() == [12, 12]
+    assert summary["reference_seed"].to_list() == [3026, 3027]
+
+
+def test_reference_summary_preserves_empirical_labels_mode_ranges_and_effective_seed():
+    config = make_reference_config(reference_sample_count=6, sampling_methods=("mc",))
+
+    summary = build_reference_summary(config)
+    row = summary.iloc[0]
+
+    assert row["reference_id"] == "empirical_mc_n6_seed3027"
+    assert row["reference_mode"] == "smoke"
+    assert row["reference_kind"] == REFERENCE_KIND_EMPIRICAL_HIGH_SAMPLING_APPROXIMATION
+    assert row["reference_sampling_method"] == "mc"
+    assert row["n_ref"] == 6
+    assert row["reference_seed"] == 3027
+    assert row["altitude_min_ft"] == pytest.approx(DEFAULT_ALTITUDE_RANGE.lower)
+    assert row["altitude_max_ft"] == pytest.approx(DEFAULT_ALTITUDE_RANGE.upper)
+    assert row["speed_min_kt"] == pytest.approx(DEFAULT_SPEED_RANGE.lower)
+    assert row["speed_max_kt"] == pytest.approx(DEFAULT_SPEED_RANGE.upper)
+    label_text = " ".join(str(value) for value in row.to_dict().values())
+    assert "ground_truth" not in label_text
+    assert "true_optimum" not in label_text
+    assert "validated_aircraft" not in label_text
+
+
+def test_reference_summary_calculates_mean_minimum_and_best_point_from_executed_samples(
+    monkeypatch,
+):
+    def fake_execute_reference_sampling_method(sampling_method, **_kwargs):
+        return make_reference_evidence(sampling_method, fuels=(105.0, 95.0, 100.0))
+
+    monkeypatch.setattr(
+        reference_comparison,
+        "_execute_reference_sampling_method",
+        fake_execute_reference_sampling_method,
+    )
+
+    summary = build_reference_summary(make_reference_config(sampling_methods=("lhs",)))
+    row = summary.iloc[0]
+
+    assert row["reference_mean_fuel_consumed"] == pytest.approx(100.0)
+    assert row["reference_min_fuel_consumed"] == pytest.approx(95.0)
+    assert row["reference_best_sample_id"] == 2
+    assert row["reference_best_altitude_ft"] == pytest.approx(24_000.0)
+    assert row["reference_best_speed_kt"] == pytest.approx(450.0)
+
+
+def test_reduced_smoke_reference_uses_reduced_n_ref_without_full_label(monkeypatch):
+    def fake_execute_reference_sampling_method(sampling_method, **_kwargs):
+        return make_reference_evidence(sampling_method, fuels=(105.0, 95.0, 100.0))
+
+    monkeypatch.setattr(
+        reference_comparison,
+        "_execute_reference_sampling_method",
+        fake_execute_reference_sampling_method,
+    )
+
+    summary = build_reference_summary(
+        make_reference_config(reference_sample_count=3, sampling_methods=("lhs",))
+    )
+    row = summary.iloc[0]
+
+    assert row["n_ref"] == 3
+    assert row["reference_mode"] == "smoke"
+    assert row["reference_id"] == "empirical_lhs_n3_seed3026"
+
+
+@pytest.mark.parametrize(
+    ("missing_column", "message"),
+    [
+        ("fuel_consumed", "sample_results.*fuel_consumed"),
+        ("sample_id", "sample_results.*sample_id"),
+        ("altitude_ft", "sample_results.*altitude_ft"),
+        ("speed_kt", "sample_results.*speed_kt"),
+    ],
+)
+def test_reference_summary_rejects_missing_required_sample_result_columns(
+    missing_column,
+    message,
+    monkeypatch,
+):
+    def fake_execute_reference_sampling_method(sampling_method, **_kwargs):
+        evidence = make_reference_evidence(sampling_method)
+        return BatchExecutionEvidence(
+            sample_results=evidence.sample_results.drop(columns=[missing_column]),
+            batch_progress=evidence.batch_progress,
+        )
+
+    monkeypatch.setattr(
+        reference_comparison,
+        "_execute_reference_sampling_method",
+        fake_execute_reference_sampling_method,
+    )
+
+    with pytest.raises(ValueError, match=message):
+        build_reference_summary(make_reference_config(sampling_methods=("lhs",)))
+
+
+def test_reference_summary_rejects_empty_reference_evidence(monkeypatch):
+    def fake_execute_reference_sampling_method(_sampling_method, **_kwargs):
+        evidence = make_reference_evidence("lhs")
+        return BatchExecutionEvidence(
+            sample_results=evidence.sample_results.iloc[0:0],
+            batch_progress=evidence.batch_progress,
+        )
+
+    monkeypatch.setattr(
+        reference_comparison,
+        "_execute_reference_sampling_method",
+        fake_execute_reference_sampling_method,
+    )
+
+    with pytest.raises(ValueError, match="sample_results must not be empty"):
+        build_reference_summary(make_reference_config(sampling_methods=("lhs",)))
+
+
+def test_real_reference_summary_generation_is_deterministic_for_same_config():
+    config = make_reference_config(reference_sample_count=8, batch_size=4)
+
+    first = build_reference_summary(config)
+    second = build_reference_summary(config)
+
+    pd.testing.assert_frame_equal(first, second)
+
+
+def test_real_reference_summary_uses_matching_methods_and_configured_ranges():
+    config = make_reference_config(reference_sample_count=8, batch_size=4)
+
+    summary = build_reference_summary(config)
+
+    assert summary["reference_sampling_method"].to_list() == ["lhs", "mc"]
+    assert (
+        summary["reference_best_altitude_ft"]
+        .between(
+            config.altitude_range.lower,
+            config.altitude_range.upper,
+        )
+        .all()
+    )
+    assert (
+        summary["reference_best_speed_kt"]
+        .between(
+            config.speed_range.lower,
+            config.speed_range.upper,
+        )
+        .all()
+    )
+    assert summary["altitude_min_ft"].to_list() == pytest.approx([config.altitude_range.lower] * 2)
+    assert summary["altitude_max_ft"].to_list() == pytest.approx([config.altitude_range.upper] * 2)
+    assert summary["speed_min_kt"].to_list() == pytest.approx([config.speed_range.lower] * 2)
+    assert summary["speed_max_kt"].to_list() == pytest.approx([config.speed_range.upper] * 2)
+
+
+def test_reference_summary_library_path_writes_no_files(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    before_entries = set(os.listdir(tmp_path))
+
+    summary = build_reference_summary(make_reference_config(reference_sample_count=6))
+
+    after_entries = set(os.listdir(tmp_path))
+    assert after_entries == before_entries == set()
+    assert not (tmp_path / "outputs").exists()
+    assert isinstance(summary, pd.DataFrame)
+
+
 def test_importing_reference_comparison_module_is_side_effect_free(capsys, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     calls = []
@@ -305,6 +528,7 @@ def test_importing_reference_comparison_module_is_side_effect_free(capsys, tmp_p
         "SUPPORTED_REFERENCE_MODES",
         "ReferenceComparisonConfig",
         "ReferenceComparisonResult",
+        "build_reference_summary",
     )
     assert "sandbox_aero.cli" not in sys.modules
     assert calls == []
