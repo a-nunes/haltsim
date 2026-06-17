@@ -37,6 +37,17 @@ EXPECTED_EXISTING_PUBLIC_IMPORTS = {
         "main",
     ),
 }
+EXPECTED_MODULE_PUBLIC_API = {
+    "sandbox_aero.models.aerodynamics": (),
+    "sandbox_aero.models.atmosphere": (),
+    "sandbox_aero.models.route_fuel": (),
+    "sandbox_aero.models.stochastic": (
+        "ResidualNoiseConfig",
+        "WindModelConfig",
+        "calculate_lognormal_noise_factor",
+        "sample_wind_component_kt",
+    ),
+}
 
 
 def clear_model_modules() -> None:
@@ -75,7 +86,9 @@ def test_focused_model_modules_import_without_filesystem_writes(capsys, tmp_path
     captured = capsys.readouterr()
 
     assert [module.__name__ for module in imported_modules] == list(FOCUSED_MODEL_MODULES)
-    assert all(module.__all__ == () for module in imported_modules)
+    assert {
+        module.__name__: module.__all__ for module in imported_modules
+    } == EXPECTED_MODULE_PUBLIC_API
     assert captured.out == ""
     assert captured.err == ""
     assert list(tmp_path.iterdir()) == []
