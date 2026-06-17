@@ -4,7 +4,10 @@ from pathlib import Path
 import pandas as pd
 
 from sandbox_aero.cli import main
-from sandbox_aero.experiments import FINAL_COMPARISON_COLUMNS, REFERENCE_COMPARISON_COLUMNS
+from sandbox_aero.experiments import FINAL_COMPARISON_COLUMNS
+from sandbox_aero.experiments.stopping_comparison import (
+    REFERENCE_COMPARISON_COLUMNS as STOPPING_REFERENCE_COMPARISON_COLUMNS,
+)
 
 README_PATH = Path(__file__).resolve().parents[1] / "README.md"
 DOCUMENTED_COMMAND_PREFIX = ["rtk", "uv", "run", "sandbox-aero"]
@@ -219,5 +222,5 @@ def test_readme_documented_compare_stopping_csv_command_runs_with_temporary_outp
     assert_compare_stopping_output(captured.out)
     assert sorted(path.name for path in outputs_dir.iterdir()) == ["stopping_comparison.csv"]
     assert list(csv_frame.columns) == list(FINAL_COMPARISON_COLUMNS)
-    assert REFERENCE_COMPARISON_COLUMNS.isdisjoint(csv_frame.columns)
+    assert STOPPING_REFERENCE_COMPARISON_COLUMNS.isdisjoint(csv_frame.columns)
     assert "batch_id" not in csv_frame.columns

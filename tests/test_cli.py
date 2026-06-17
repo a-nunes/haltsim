@@ -10,10 +10,12 @@ from sandbox_aero.cli import main
 from sandbox_aero.experiments import (
     BATCH_PROGRESS_COLUMNS,
     FINAL_COMPARISON_COLUMNS,
-    REFERENCE_COMPARISON_COLUMNS,
     SAMPLE_RESULT_COLUMNS,
     BatchExecutionEvidence,
     StoppingComparisonResult,
+)
+from sandbox_aero.experiments.stopping_comparison import (
+    REFERENCE_COMPARISON_COLUMNS as STOPPING_REFERENCE_COMPARISON_COLUMNS,
 )
 
 EXPECTED_SAMPLING_HEADERS = (
@@ -890,7 +892,7 @@ def test_cli_compare_stopping_writes_only_final_comparison_csv(
     assert captured.err == ""
     assert sorted(path.name for path in tmp_path.iterdir()) == ["stopping.csv"]
     assert list(csv_frame.columns) == list(FINAL_COMPARISON_COLUMNS)
-    assert REFERENCE_COMPARISON_COLUMNS.isdisjoint(csv_frame.columns)
+    assert STOPPING_REFERENCE_COMPARISON_COLUMNS.isdisjoint(csv_frame.columns)
     assert "batch_id" not in csv_frame.columns
     assert len(csv_frame) == 2 * 4 * 2
 
@@ -917,7 +919,7 @@ def test_cli_compare_stopping_output_preserves_safe_methodological_language(caps
     assert captured.err == ""
     for forbidden_claim in COMPARISON_FORBIDDEN_CLAIMS:
         assert forbidden_claim not in lowercase_stdout
-    for reference_column in REFERENCE_COMPARISON_COLUMNS:
+    for reference_column in STOPPING_REFERENCE_COMPARISON_COLUMNS:
         assert reference_column not in captured.out
 
 
