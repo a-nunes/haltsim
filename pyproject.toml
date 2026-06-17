@@ -5,6 +5,7 @@ description = "Sandbox experimental mínimo para critérios de parada no SIGE 20
 readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [
+    "matplotlib>=3.11.0",
     "numpy",
     "pandas",
     "scipy",
