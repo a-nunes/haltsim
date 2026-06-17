@@ -2,7 +2,8 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from math import isfinite
+from math import isfinite, sqrt
+from numbers import Real
 from typing import Final
 
 import pandas as pd
@@ -16,7 +17,11 @@ from sandbox_aero.experiments.stopping_comparison import (
     DEFAULT_BATCH_SIZE,
     DEFAULT_COMPARISON_SAMPLING_METHODS,
     DEFAULT_COMPARISON_SEED,
+    DEFAULT_EVALUATION_MODES,
     FINAL_COMPARISON_COLUMNS,
+    build_batch_history,
+    build_default_stopping_configs,
+    build_final_comparison_table,
 )
 from sandbox_aero.sampling.plans import (
     DEFAULT_ALTITUDE_RANGE,
@@ -33,6 +38,7 @@ from sandbox_aero.stopping.contracts import (
     DEFAULT_N_MAX,
     DEFAULT_N_MIN,
     DEFAULT_RELATIVE_EPSILON,
+    StoppingConfig,
 )
 
 DEFAULT_N_REF: Final = 5_000
@@ -99,6 +105,28 @@ _REQUIRED_REFERENCE_SAMPLE_RESULT_COLUMNS: Final = (
     "altitude_ft",
     "speed_kt",
     "fuel_consumed",
+)
+_REQUIRED_REFERENCE_COMPARISON_SAMPLE_RESULT_COLUMNS: Final = (
+    "sampling_method",
+    "sample_id",
+    "altitude_ft",
+    "speed_kt",
+    "fuel_consumed",
+)
+_REQUIRED_REFERENCE_SUMMARY_COMPARISON_COLUMNS: Final = (
+    "reference_id",
+    "reference_mode",
+    "reference_kind",
+    "reference_sampling_method",
+    "n_ref",
+    "altitude_min_ft",
+    "altitude_max_ft",
+    "speed_min_kt",
+    "speed_max_kt",
+    "reference_mean_fuel_consumed",
+    "reference_min_fuel_consumed",
+    "reference_best_altitude_ft",
+    "reference_best_speed_kt",
 )
 _REFERENCE_SEED_OFFSETS: Final = {
     "lhs": 0,
@@ -172,6 +200,47 @@ class ReferenceComparisonResult:
             raise ValueError("reference_comparison must be a pandas DataFrame")
 
 
+def build_reference_comparison(
+    config: ReferenceComparisonConfig,
+    *,
+    stopping_configs: Iterable[StoppingConfig] | None = None,
+    evaluation_modes: Iterable[str] = DEFAULT_EVALUATION_MODES,
+) -> ReferenceComparisonResult:
+    """Build stopped-campaign rows enriched with empirical reference metrics."""
+    if not isinstance(config, ReferenceComparisonConfig):
+        raise ValueError("config must be a ReferenceComparisonConfig")
+
+    campaign_sample_results, batch_history = _build_campaign_tables(config)
+    configs = (
+        tuple(stopping_configs)
+        if stopping_configs is not None
+        else build_default_stopping_configs(
+            confidence_level=config.confidence_level,
+            relative_epsilon=config.relative_epsilon,
+            n_min=config.n_min,
+            n_max=config.sample_count,
+            k_confirm=config.k_confirm,
+            asapy_threshold=config.asapy_threshold,
+            fixed_budget=config.fixed_budget,
+        )
+    )
+    final_comparison = build_final_comparison_table(
+        batch_history,
+        stopping_configs=configs,
+        evaluation_modes=evaluation_modes,
+    )
+    reference_summary = build_reference_summary(config)
+    reference_comparison = _build_reference_comparison_table(
+        final_comparison,
+        campaign_sample_results,
+        reference_summary,
+    )
+    return ReferenceComparisonResult(
+        reference_summary=reference_summary,
+        reference_comparison=reference_comparison,
+    )
+
+
 def build_reference_summary(config: ReferenceComparisonConfig) -> pd.DataFrame:
     """Generate one empirical reference summary row for each sampling method."""
     if not isinstance(config, ReferenceComparisonConfig):
@@ -182,6 +251,262 @@ def build_reference_summary(config: ReferenceComparisonConfig) -> pd.DataFrame:
         for sampling_method in config.sampling_methods
     ]
     return pd.DataFrame(rows, columns=REFERENCE_SUMMARY_COLUMNS)
+
+
+def _build_campaign_tables(config: ReferenceComparisonConfig) -> tuple[pd.DataFrame, pd.DataFrame]:
+    sample_results_frames: list[pd.DataFrame] = []
+    batch_history_frames: list[pd.DataFrame] = []
+    for sampling_method in config.sampling_methods:
+        evidence = _execute_campaign_sampling_method(
+            sampling_method,
+            sample_count=config.sample_count,
+            batch_size=config.batch_size,
+            seed=config.campaign_seed,
+            altitude_range=config.altitude_range,
+            speed_range=config.speed_range,
+        )
+        sample_results_frames.append(evidence.sample_results)
+        batch_history_frames.append(
+            build_batch_history(evidence, confidence_level=config.confidence_level)
+        )
+
+    return (
+        pd.concat(sample_results_frames, ignore_index=True),
+        pd.concat(batch_history_frames, ignore_index=True),
+    )
+
+
+def _execute_campaign_sampling_method(
+    sampling_method: str,
+    *,
+    sample_count: int,
+    batch_size: int,
+    seed: int,
+    altitude_range: SamplingRange,
+    speed_range: SamplingRange,
+) -> BatchExecutionEvidence:
+    plan = generate_sampling_plan(
+        SamplingPlanConfig(
+            sampling_method=sampling_method,
+            sample_count=sample_count,
+            seed=seed,
+            altitude_range=altitude_range,
+            speed_range=speed_range,
+        )
+    )
+    return execute_sampling_plan_in_batches(plan, BatchExecutionConfig(batch_size=batch_size))
+
+
+def _build_reference_comparison_table(
+    final_comparison: pd.DataFrame,
+    campaign_sample_results: pd.DataFrame,
+    reference_summary: pd.DataFrame,
+) -> pd.DataFrame:
+    _validate_final_comparison(final_comparison)
+    _validate_campaign_sample_results(campaign_sample_results)
+    _validate_reference_summary_for_comparison(reference_summary)
+
+    rows = []
+    for _, final_row in final_comparison.iterrows():
+        reference_row = _matching_reference_row(reference_summary, final_row["sampling_method"])
+        comparison_row = {column: final_row[column] for column in FINAL_COMPARISON_COLUMNS}
+        comparison_row.update(
+            _build_reference_metric_values(
+                final_row,
+                campaign_sample_results,
+                reference_row,
+            )
+        )
+        rows.append(comparison_row)
+
+    return pd.DataFrame(rows, columns=REFERENCE_COMPARISON_COLUMNS)
+
+
+def _build_reference_metric_values(
+    final_row: pd.Series,
+    campaign_sample_results: pd.DataFrame,
+    reference_row: pd.Series,
+) -> dict[str, object]:
+    sampling_method = final_row["sampling_method"]
+    samples_used = _read_positive_integer(
+        final_row,
+        "samples_used",
+        frame_name="final_comparison",
+    )
+    campaign_mean = _read_float(
+        final_row,
+        "final_mean_estimate",
+        frame_name="final_comparison",
+    )
+    campaign_best_row = _campaign_best_sample_through_count(
+        campaign_sample_results,
+        sampling_method=sampling_method,
+        samples_used=samples_used,
+    )
+
+    campaign_min = _read_float(campaign_best_row, "fuel_consumed", frame_name="sample_results")
+    reference_mean = _read_float(
+        reference_row,
+        "reference_mean_fuel_consumed",
+        frame_name="reference_summary",
+    )
+    reference_min = _read_float(
+        reference_row,
+        "reference_min_fuel_consumed",
+        frame_name="reference_summary",
+    )
+    n_ref = _read_positive_integer(reference_row, "n_ref", frame_name="reference_summary")
+    reference_error = campaign_mean - reference_mean
+    minimum_fuel_error = campaign_min - reference_min
+
+    return {
+        **_reference_identity_values(reference_row, n_ref=n_ref),
+        "campaign_mean_fuel_consumed": campaign_mean,
+        "reference_mean_fuel_consumed": reference_mean,
+        "reference_error": reference_error,
+        "reference_absolute_error": abs(reference_error),
+        "campaign_min_fuel_consumed": campaign_min,
+        "reference_min_fuel_consumed": reference_min,
+        "minimum_fuel_error": minimum_fuel_error,
+        "minimum_fuel_absolute_error": abs(minimum_fuel_error),
+        **_campaign_best_point_values(campaign_best_row),
+        **_reference_best_point_values(reference_row),
+        "best_region_distance": _calculate_best_region_distance(
+            campaign_best_row,
+            reference_row,
+        ),
+        "cost_reduction": 1.0 - (samples_used / n_ref),
+    }
+
+
+def _reference_identity_values(reference_row: pd.Series, *, n_ref: int) -> dict[str, object]:
+    return {
+        "reference_id": reference_row["reference_id"],
+        "reference_mode": reference_row["reference_mode"],
+        "reference_kind": reference_row["reference_kind"],
+        "reference_sampling_method": reference_row["reference_sampling_method"],
+        "n_ref": n_ref,
+    }
+
+
+def _campaign_best_point_values(campaign_best_row: pd.Series) -> dict[str, float]:
+    return {
+        "campaign_best_altitude_ft": _read_float(
+            campaign_best_row,
+            "altitude_ft",
+            frame_name="sample_results",
+        ),
+        "campaign_best_speed_kt": _read_float(
+            campaign_best_row,
+            "speed_kt",
+            frame_name="sample_results",
+        ),
+    }
+
+
+def _reference_best_point_values(reference_row: pd.Series) -> dict[str, float]:
+    return {
+        "reference_best_altitude_ft": _read_float(
+            reference_row,
+            "reference_best_altitude_ft",
+            frame_name="reference_summary",
+        ),
+        "reference_best_speed_kt": _read_float(
+            reference_row,
+            "reference_best_speed_kt",
+            frame_name="reference_summary",
+        ),
+    }
+
+
+def _campaign_best_sample_through_count(
+    sample_results: pd.DataFrame,
+    *,
+    sampling_method: object,
+    samples_used: int,
+) -> pd.Series:
+    method_samples = sample_results.loc[
+        sample_results["sampling_method"] == sampling_method
+    ].sort_values("sample_id", kind="stable")
+    selected_samples = method_samples.head(samples_used)
+    if len(selected_samples) < samples_used:
+        raise ValueError(
+            "sample_results must include at least samples_used rows for "
+            f"sampling_method={sampling_method!r}"
+        )
+
+    fuel_values = _numeric_series(
+        selected_samples,
+        "fuel_consumed",
+        frame_name="sample_results",
+    )
+    return selected_samples.loc[fuel_values.idxmin()]
+
+
+def _calculate_best_region_distance(
+    campaign_best_row: pd.Series,
+    reference_row: pd.Series,
+) -> float:
+    altitude_width = _range_width(
+        reference_row,
+        lower_column="altitude_min_ft",
+        upper_column="altitude_max_ft",
+    )
+    speed_width = _range_width(
+        reference_row,
+        lower_column="speed_min_kt",
+        upper_column="speed_max_kt",
+    )
+    normalized_altitude_delta = (
+        _read_float(campaign_best_row, "altitude_ft", frame_name="sample_results")
+        - _read_float(
+            reference_row,
+            "reference_best_altitude_ft",
+            frame_name="reference_summary",
+        )
+    ) / altitude_width
+    normalized_speed_delta = (
+        _read_float(campaign_best_row, "speed_kt", frame_name="sample_results")
+        - _read_float(
+            reference_row,
+            "reference_best_speed_kt",
+            frame_name="reference_summary",
+        )
+    ) / speed_width
+    return sqrt(normalized_altitude_delta**2 + normalized_speed_delta**2)
+
+
+def _range_width(
+    row: pd.Series,
+    *,
+    lower_column: str,
+    upper_column: str,
+) -> float:
+    lower = _read_float(row, lower_column, frame_name="reference_summary")
+    upper = _read_float(row, upper_column, frame_name="reference_summary")
+    width = upper - lower
+    if width <= 0:
+        raise ValueError(
+            f"reference_summary range width must be positive for {lower_column}/{upper_column}"
+        )
+    return width
+
+
+def _matching_reference_row(reference_summary: pd.DataFrame, sampling_method: object) -> pd.Series:
+    matching_rows = reference_summary.loc[
+        reference_summary["reference_sampling_method"] == sampling_method
+    ]
+    if matching_rows.empty:
+        raise ValueError(
+            "No matching reference row for "
+            f"sampling_method={sampling_method!r}; expected reference_sampling_method to match"
+        )
+    if len(matching_rows) > 1:
+        raise ValueError(
+            "reference_summary must contain exactly one matching row for "
+            f"sampling_method={sampling_method!r}"
+        )
+    return matching_rows.iloc[0]
 
 
 def _build_reference_summary_row(
@@ -279,6 +604,37 @@ def _reference_id(*, sampling_method: str, n_ref: int, reference_seed: int) -> s
     return f"empirical_{sampling_method}_n{n_ref}_seed{reference_seed}"
 
 
+def _validate_final_comparison(final_comparison: pd.DataFrame) -> None:
+    _validate_required_columns(
+        final_comparison,
+        FINAL_COMPARISON_COLUMNS,
+        frame_name="final_comparison",
+    )
+    if final_comparison.empty:
+        raise ValueError("final_comparison must not be empty")
+
+
+def _validate_campaign_sample_results(sample_results: pd.DataFrame) -> None:
+    _validate_required_columns(
+        sample_results,
+        _REQUIRED_REFERENCE_COMPARISON_SAMPLE_RESULT_COLUMNS,
+        frame_name="sample_results",
+        context="reference comparison",
+    )
+    if sample_results.empty:
+        raise ValueError("sample_results must not be empty")
+
+
+def _validate_reference_summary_for_comparison(reference_summary: pd.DataFrame) -> None:
+    _validate_required_columns(
+        reference_summary,
+        _REQUIRED_REFERENCE_SUMMARY_COMPARISON_COLUMNS,
+        frame_name="reference_summary",
+    )
+    if reference_summary.empty:
+        raise ValueError("reference_summary must not be empty")
+
+
 def _validate_reference_sample_results(
     sample_results: pd.DataFrame,
     *,
@@ -304,6 +660,23 @@ def _validate_reference_sample_results(
         )
 
 
+def _validate_required_columns(
+    frame: pd.DataFrame,
+    required_columns: tuple[str, ...],
+    *,
+    frame_name: str,
+    context: str | None = None,
+) -> None:
+    missing_columns = [column for column in required_columns if column not in frame.columns]
+    if not missing_columns:
+        return
+
+    missing_columns_text = ", ".join(missing_columns)
+    if context is None:
+        raise ValueError(f"{frame_name} missing required columns: {missing_columns_text}")
+    raise ValueError(f"{frame_name} missing required {context} columns: {missing_columns_text}")
+
+
 def _numeric_series(
     frame: pd.DataFrame,
     column: str,
@@ -317,6 +690,24 @@ def _numeric_series(
     if values.isna().any():
         raise ValueError(f"{frame_name}.{column} must not contain missing values")
     return values.astype(float)
+
+
+def _read_float(row: pd.Series, column: str, *, frame_name: str) -> float:
+    value = row[column]
+    if isinstance(value, bool) or not isinstance(value, Real) or pd.isna(value):
+        raise ValueError(f"{frame_name}.{column} must be a number")
+    return float(value)
+
+
+def _read_positive_integer(row: pd.Series, column: str, *, frame_name: str) -> int:
+    value = row[column]
+    if isinstance(value, bool) or not isinstance(value, Real) or pd.isna(value):
+        raise ValueError(f"{frame_name}.{column} must be an integer")
+    if int(value) != value:
+        raise ValueError(f"{frame_name}.{column} must be an integer")
+    if value <= 0:
+        raise ValueError(f"{frame_name}.{column} must be positive")
+    return int(value)
 
 
 def _sample_id_value(value: object) -> object:
@@ -400,5 +791,6 @@ __all__ = (
     "SUPPORTED_REFERENCE_MODES",
     "ReferenceComparisonConfig",
     "ReferenceComparisonResult",
+    "build_reference_comparison",
     "build_reference_summary",
 )

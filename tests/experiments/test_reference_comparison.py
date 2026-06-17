@@ -17,6 +17,7 @@ from sandbox_aero.experiments.reference_comparison import (
     REFERENCE_SUMMARY_COLUMNS,
     ReferenceComparisonConfig,
     ReferenceComparisonResult,
+    build_reference_comparison,
     build_reference_summary,
 )
 from sandbox_aero.experiments.stopping_comparison import (
@@ -24,6 +25,7 @@ from sandbox_aero.experiments.stopping_comparison import (
     build_stopping_comparison,
 )
 from sandbox_aero.sampling.plans import DEFAULT_ALTITUDE_RANGE, DEFAULT_SPEED_RANGE
+from sandbox_aero.stopping import FINAL_STATE_N_MAX_REACHED, STOP_REASON_N_MAX_REACHED
 
 EXPECTED_REFERENCE_SUMMARY_COLUMNS = (
     "reference_id",
@@ -118,6 +120,73 @@ def make_reference_evidence(
         }
     )
     return BatchExecutionEvidence(sample_results=sample_results, batch_progress=batch_progress)
+
+
+def make_final_comparison_row(**overrides) -> dict[str, object]:
+    row = {
+        "sampling_method": "lhs",
+        "evaluation_mode": "replay",
+        "stopping_method": "fixed_budget",
+        "method_role": "baseline",
+        "final_state": "stopped",
+        "stop_reason": "fixed_budget_consumed",
+        "samples_used": 3,
+        "batches_used": 1,
+        "final_mean_estimate": 110.0,
+        "ci_lower": None,
+        "ci_upper": None,
+        "ci_half_width": None,
+        "relative_half_width": None,
+        "relative_change": None,
+        "confirmation_count": 0,
+        "confidence_level": 0.95,
+        "relative_epsilon": 0.02,
+        "asapy_threshold": 0.02,
+        "n_min": 2,
+        "n_max": 4,
+        "k_confirm": 2,
+    }
+    row.update(overrides)
+    return row
+
+
+def make_reference_metric_inputs():
+    final_comparison = pd.DataFrame(
+        [make_final_comparison_row()],
+        columns=FINAL_COMPARISON_COLUMNS,
+    )
+    sample_results = pd.DataFrame(
+        {
+            "sampling_method": ["lhs", "lhs", "lhs", "lhs", "mc"],
+            "sample_id": [1, 2, 3, 4, 1],
+            "altitude_ft": [10_000.0, 20_000.0, 35_000.0, 25_000.0, 15_000.0],
+            "speed_kt": [350.0, 450.0, 550.0, 400.0, 380.0],
+            "fuel_consumed": [120.0, 90.0, 80.0, 70.0, 10.0],
+        }
+    )
+    reference_summary = pd.DataFrame(
+        [
+            {
+                "reference_id": "empirical_lhs_n12_seed3026",
+                "reference_mode": "smoke",
+                "reference_kind": REFERENCE_KIND_EMPIRICAL_HIGH_SAMPLING_APPROXIMATION,
+                "reference_sampling_method": "lhs",
+                "n_ref": 12,
+                "reference_seed": 3026,
+                "altitude_min_ft": 10_000.0,
+                "altitude_max_ft": 35_000.0,
+                "speed_min_kt": 350.0,
+                "speed_max_kt": 550.0,
+                "reference_mean_fuel_consumed": 100.0,
+                "reference_min_fuel_consumed": 75.0,
+                "reference_best_sample_id": 9,
+                "reference_best_altitude_ft": 10_000.0,
+                "reference_best_speed_kt": 350.0,
+            }
+        ],
+        columns=REFERENCE_SUMMARY_COLUMNS,
+    )
+    return final_comparison, sample_results, reference_summary
 
 
 def test_config_accepts_valid_smoke_configuration_with_explicit_seeds_and_methods():
@@ -277,6 +346,90 @@ def test_reference_comparison_columns_extend_final_comparison_without_duplicate_
     )
     assert REFERENCE_COMPARISON_COLUMNS.count("samples_used") == 1
     assert len(REFERENCE_COMPARISON_COLUMNS) == len(set(REFERENCE_COMPARISON_COLUMNS))
+
+
+def test_reference_metric_table_calculates_mean_errors_absolute_errors_and_cost():
+    final_comparison, sample_results, reference_summary = make_reference_metric_inputs()
+
+    comparison = reference_comparison._build_reference_comparison_table(
+        final_comparison,
+        sample_results,
+        reference_summary,
+    )
+    row = comparison.iloc[0]
+
+    assert list(comparison.columns) == list(REFERENCE_COMPARISON_COLUMNS)
+    assert row["samples_used"] == 3
+    assert row["campaign_mean_fuel_consumed"] == pytest.approx(110.0)
+    assert row["reference_mean_fuel_consumed"] == pytest.approx(100.0)
+    assert row["reference_error"] == pytest.approx(10.0)
+    assert row["reference_absolute_error"] == pytest.approx(10.0)
+    assert row["minimum_fuel_error"] == pytest.approx(5.0)
+    assert row["minimum_fuel_absolute_error"] == pytest.approx(5.0)
+    assert row["cost_reduction"] == pytest.approx(1.0 - (3 / 12))
+    assert comparison.columns.to_list().count("samples_used") == 1
+
+
+def test_campaign_minimum_and_best_point_use_method_samples_through_samples_used():
+    final_comparison, sample_results, reference_summary = make_reference_metric_inputs()
+
+    comparison = reference_comparison._build_reference_comparison_table(
+        final_comparison,
+        sample_results,
+        reference_summary,
+    )
+    row = comparison.iloc[0]
+
+    assert row["campaign_min_fuel_consumed"] == pytest.approx(80.0)
+    assert row["campaign_best_altitude_ft"] == pytest.approx(35_000.0)
+    assert row["campaign_best_speed_kt"] == pytest.approx(550.0)
+
+
+def test_best_region_distance_uses_normalized_altitude_and_speed_ranges():
+    final_comparison, sample_results, reference_summary = make_reference_metric_inputs()
+
+    comparison = reference_comparison._build_reference_comparison_table(
+        final_comparison,
+        sample_results,
+        reference_summary,
+    )
+
+    assert comparison.loc[0, "best_region_distance"] == pytest.approx(2**0.5)
+
+
+def test_reference_metric_table_raises_when_reference_row_is_missing():
+    final_comparison, sample_results, reference_summary = make_reference_metric_inputs()
+    reference_summary = reference_summary.assign(reference_sampling_method="mc")
+
+    with pytest.raises(ValueError, match="No matching reference row.*sampling_method='lhs'"):
+        reference_comparison._build_reference_comparison_table(
+            final_comparison,
+            sample_results,
+            reference_summary,
+        )
+
+
+@pytest.mark.parametrize(
+    ("missing_column", "message"),
+    [
+        ("fuel_consumed", "sample_results.*fuel_consumed"),
+        ("sample_id", "sample_results.*sample_id"),
+        ("altitude_ft", "sample_results.*altitude_ft"),
+        ("speed_kt", "sample_results.*speed_kt"),
+    ],
+)
+def test_reference_metric_table_rejects_missing_required_sample_result_columns(
+    missing_column,
+    message,
+):
+    final_comparison, sample_results, reference_summary = make_reference_metric_inputs()
+
+    with pytest.raises(ValueError, match=message):
+        reference_comparison._build_reference_comparison_table(
+            final_comparison,
+            sample_results.drop(columns=[missing_column]),
+            reference_summary,
+        )
 
 
 def test_result_stores_dataframes_without_writing_files(tmp_path, monkeypatch):
@@ -489,6 +642,68 @@ def test_reference_summary_library_path_writes_no_files(tmp_path, monkeypatch):
     assert isinstance(summary, pd.DataFrame)
 
 
+def test_reduced_reference_comparison_build_is_deterministic_and_returns_two_dataframes():
+    config = make_reference_config(reference_sample_count=8, batch_size=4)
+
+    first = build_reference_comparison(config)
+    second = build_reference_comparison(config)
+
+    assert isinstance(first.reference_summary, pd.DataFrame)
+    assert isinstance(first.reference_comparison, pd.DataFrame)
+    pd.testing.assert_frame_equal(first.reference_summary, second.reference_summary)
+    pd.testing.assert_frame_equal(first.reference_comparison, second.reference_comparison)
+
+
+def test_reference_comparison_joins_lhs_and_mc_rows_to_matching_references_only():
+    result = build_reference_comparison(
+        make_reference_config(reference_sample_count=8, batch_size=4)
+    )
+    comparison = result.reference_comparison
+
+    assert set(comparison["sampling_method"]) == {"lhs", "mc"}
+    assert (comparison["sampling_method"] == comparison["reference_sampling_method"]).all()
+    assert (
+        comparison.loc[comparison["sampling_method"] == "lhs", "reference_id"]
+        .str.contains("empirical_lhs_")
+        .all()
+    )
+    assert (
+        comparison.loc[comparison["sampling_method"] == "mc", "reference_id"]
+        .str.contains("empirical_mc_")
+        .all()
+    )
+
+
+def test_reference_comparison_preserves_n_max_reached_context():
+    config = make_reference_config(
+        reference_sample_count=8,
+        batch_size=4,
+        relative_epsilon=0.000001,
+    )
+
+    comparison = build_reference_comparison(config).reference_comparison
+
+    n_max_rows = comparison.loc[
+        (comparison["final_state"] == FINAL_STATE_N_MAX_REACHED)
+        | (comparison["stop_reason"] == STOP_REASON_N_MAX_REACHED)
+    ]
+    assert not n_max_rows.empty
+    assert (n_max_rows["samples_used"] == n_max_rows["n_max"]).all()
+
+
+def test_reference_comparison_library_api_writes_no_files(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    before_entries = set(os.listdir(tmp_path))
+
+    result = build_reference_comparison(make_reference_config(reference_sample_count=6))
+
+    after_entries = set(os.listdir(tmp_path))
+    assert after_entries == before_entries == set()
+    assert not (tmp_path / "outputs").exists()
+    assert isinstance(result.reference_summary, pd.DataFrame)
+    assert isinstance(result.reference_comparison, pd.DataFrame)
+
+
 def test_importing_reference_comparison_module_is_side_effect_free(capsys, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     calls = []
@@ -528,6 +743,7 @@ def test_importing_reference_comparison_module_is_side_effect_free(capsys, tmp_p
         "SUPPORTED_REFERENCE_MODES",
         "ReferenceComparisonConfig",
         "ReferenceComparisonResult",
+        "build_reference_comparison",
         "build_reference_summary",
     )
     assert "sandbox_aero.cli" not in sys.modules
