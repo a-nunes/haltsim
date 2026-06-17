@@ -987,7 +987,7 @@ def test_cli_runs_smoke_scenario(capsys, tmp_path, monkeypatch):
     assert captured.err == ""
     assert list(tmp_path.iterdir()) == []
     assert "Sandbox Aero smoke scenario: SUCCESS" in captured.out
-    assert "label: synthetic-route-smoke" in captured.out
+    assert "label: synthetic-route-model-v1" in captured.out
     assert "kind: simplified synthetic route-economic bench" in captured.out
     assert "route_distance_nm" in captured.out
     assert "altitude_ft" in captured.out
