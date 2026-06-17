@@ -52,7 +52,15 @@ EXPECTED_MODULE_PUBLIC_API = {
         "DEFAULT_DENSITY_SCALE_HEIGHT_FT",
         "calculate_density_ratio",
     ),
-    "sandbox_aero.models.route_fuel": (),
+    "sandbox_aero.models.route_fuel": (
+        "DEFAULT_SYNTHETIC_THRUST_SPECIFIC_FACTOR",
+        "RouteFuelConfig",
+        "RouteFuelResult",
+        "calculate_base_fuel_consumed",
+        "calculate_ground_speed_kt",
+        "calculate_route_fuel",
+        "calculate_wind_factor",
+    ),
     "sandbox_aero.models.stochastic": (
         "ResidualNoiseConfig",
         "WindModelConfig",
