@@ -127,7 +127,7 @@ A escrita de CSV é opt-in explícito por `--output-csv` e grava somente a tabel
 rtk uv run sandbox-aero compare-stopping --sample-count 1000 --batch-size 50 --seed 2026 --output-csv outputs/stopping_comparison.csv
 ```
 
-Interpretação segura desta slice:
+Interpretação segura do `compare-stopping`:
 
 - `fixed_budget` é baseline de custo, não critério adaptativo de convergência.
 - `naive_fwci` é baseline first-hit por largura relativa de intervalo de confiança e deve ser interpretado com cautela; não é garantia de cobertura sequencial.
@@ -135,7 +135,31 @@ Interpretação segura desta slice:
 - `asapy_relative_change` é uma heurística baseline inspirada em AsaPy; não integra AsaPy real e `asapy_threshold` não mede a mesma coisa que `relative_epsilon`.
 - `n_max_reached` significa que o orçamento máximo configurado foi atingido antes da condição do critério; isso não é convergência.
 
-Esta slice compara comportamento de stopping. Ela não calcula referência empírica, `N_ref`, erro contra referência, redução de custo, distância da melhor região, figuras, manifestos, relatórios prontos para artigo, integração ASA/AsaPy real nem simulação aeronáutica de alta fidelidade.
+O comando `compare-stopping` compara comportamento de stopping. Ele não calcula referência empírica, `N_ref`, erro contra referência, redução de custo, distância da melhor região, figuras, manifestos, relatórios prontos para artigo, integração ASA/AsaPy real nem simulação aeronáutica de alta fidelidade.
+
+Comparar campanhas paradas com referência empírica:
+
+```bash
+rtk uv run sandbox-aero compare-reference --sample-count 6 --batch-size 3 --reference-sample-count 12 --reference-mode smoke --seed 2026 --reference-seed 3026
+```
+
+Esse comando smoke usa contagens reduzidas para revisão rápida e deve ser tratado como evidência preliminar. Para evidência full, preserve `N_ref = 5000` com `--reference-sample-count 5000` e `--reference-mode full`:
+
+```bash
+rtk uv run sandbox-aero compare-reference --sample-count 1000 --batch-size 50 --reference-sample-count 5000 --reference-mode full --seed 2026 --reference-seed 3026
+```
+
+A CLI imprime primeiro o bloco `Reference summary` (tabela `reference_summary`) e depois o bloco `Reference comparison` (tabela `reference_comparison`); em termos do contrato, `reference_summary` aparece antes de `reference_comparison`. A `reference_summary` identifica a referência empírica usada por método, incluindo campos como `reference_id`, `reference_mode`, `reference_kind`, `reference_sampling_method`, `n_ref`, `reference_seed`, `reference_mean_fuel_consumed`, `reference_min_fuel_consumed`, `reference_best_altitude_ft` e `reference_best_speed_kt`. A `reference_comparison` reaproveita o contexto de stopping e acrescenta métricas como `reference_error`, `minimum_fuel_error`, `best_region_distance` e `cost_reduction`.
+
+Interpretação segura do `compare-reference`:
+
+- A referência empírica é uma aproximação de alta amostragem no domínio da bancada; não é `ground truth`, não é verdade de referência, não é ótimo verdadeiro, não é resultado validado de aeronave, não é saída ASA, não é saída de AsaPy real nem simulação aeronáutica de alta fidelidade.
+- As referências são específicas por método de amostragem: linhas LHS são comparadas com referências LHS e linhas MC são comparadas com referências MC. Não há uma única referência global misturando métodos.
+- `reference_error` é o sinal primário de comparação desta slice, pois mede o erro da média de `fuel_consumed` da campanha parada contra a média da referência do mesmo método.
+- `minimum_fuel_error`, `best_region_distance` e `cost_reduction` são contexto de apoio para entender mínimo amostrado, proximidade sintética da melhor região e economia de amostras contra `n_ref`; eles não formam ranking.
+- Esta slice não declara vencedor, não calcula score composto e não produz figuras, tabelas, legendas, conclusões ou recomendações prontas para artigo.
+
+A escrita de CSV também é opt-in explícito: use `--reference-summary-csv <path>` para a tabela `reference_summary` e `--reference-comparison-csv <path>` para a tabela `reference_comparison`.
 
 Executar a prova rápida do cenário smoke:
 
@@ -145,7 +169,7 @@ rtk uv run sandbox-aero smoke-scenario
 
 Esse comando avalia um único ponto da bancada de rota sintética com modelo reduzido, normalizado e inspirado em Breguet. Ele imprime no terminal o rótulo `synthetic-route-model-v1`, os inputs usados (`route_distance_nm`, `altitude_ft`, `speed_kt`, `seed`), os outputs amostrais (`fuel_consumed`, `time_of_flight_hours`), diagnósticos concisos (`wind_component_kt`, `noise_factor`, `ground_speed_kt`, `lift_drag_ratio`) e o sinal `SUCCESS`. Ele não exige leitura de arquivos gerados e não é validação de um simulador aeronáutico.
 
-Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória, comparação inicial de critérios de stopping e um smoke de cenário. Eles ainda não executam o workflow final de campanha com referência empírica, geração de artefatos do artigo, integração ASA/AsaPy real, nem simulador aeronáutico de alta fidelidade. Comandos de campanha v1 e geração de outputs serão documentados quando forem implementados.
+Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória, comparação inicial de critérios de stopping, comparação com referência empírica e um smoke de cenário. Eles ainda não executam geração final de artefatos do artigo, integração ASA/AsaPy real nem simulador aeronáutico de alta fidelidade. Comandos de campanha v1 e geração de outputs finais serão documentados quando forem implementados.
 
 ## Compozy e Skeeper
 

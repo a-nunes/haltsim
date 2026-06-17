@@ -4,7 +4,11 @@ from pathlib import Path
 import pandas as pd
 
 from sandbox_aero.cli import main
-from sandbox_aero.experiments import FINAL_COMPARISON_COLUMNS
+from sandbox_aero.experiments import (
+    FINAL_COMPARISON_COLUMNS,
+    REFERENCE_COMPARISON_COLUMNS,
+    REFERENCE_SUMMARY_COLUMNS,
+)
 from sandbox_aero.experiments.stopping_comparison import (
     REFERENCE_COMPARISON_COLUMNS as STOPPING_REFERENCE_COMPARISON_COLUMNS,
 )
@@ -25,7 +29,66 @@ EXPECTED_CSV_ARGS = [
     "--output-csv",
     "outputs/stopping_comparison.csv",
 ]
+EXPECTED_REFERENCE_SMOKE_ARGS = [
+    "compare-reference",
+    "--sample-count",
+    "6",
+    "--batch-size",
+    "3",
+    "--reference-sample-count",
+    "12",
+    "--reference-mode",
+    "smoke",
+    "--seed",
+    "2026",
+    "--reference-seed",
+    "3026",
+]
+EXPECTED_REFERENCE_FULL_ARGS = [
+    "compare-reference",
+    "--sample-count",
+    "1000",
+    "--batch-size",
+    "50",
+    "--reference-sample-count",
+    "5000",
+    "--reference-mode",
+    "full",
+    "--seed",
+    "2026",
+    "--reference-seed",
+    "3026",
+]
 EXPECTED_SMOKE_ARGS = ["smoke-scenario"]
+REFERENCE_SUMMARY_REQUIRED_FIELDS = (
+    "reference_id",
+    "reference_mode",
+    "reference_kind",
+    "reference_sampling_method",
+    "n_ref",
+    "reference_seed",
+    "reference_mean_fuel_consumed",
+    "reference_min_fuel_consumed",
+    "reference_best_altitude_ft",
+    "reference_best_speed_kt",
+)
+REFERENCE_COMPARISON_REQUIRED_FIELDS = (
+    "reference_error",
+    "minimum_fuel_error",
+    "best_region_distance",
+    "cost_reduction",
+)
+REFERENCE_FORBIDDEN_CLAIMS = (
+    "ranking final",
+    "composite score",
+    "método recomendado",
+    "best method",
+    "asa implementada",
+    "asapy real implementada",
+    "validated aircraft result",
+    "simulação aeronáutica de alta fidelidade implementada",
+    "simulador aeronáutico de alta fidelidade implementado",
+)
 MODEL_DIAGNOSTIC_FIELDS = (
     "wind_component_kt",
     "noise_factor",
@@ -64,6 +127,10 @@ def documented_compare_stopping_args() -> list[list[str]]:
     return documented_cli_args("compare-stopping")
 
 
+def documented_compare_reference_args() -> list[list[str]]:
+    return documented_cli_args("compare-reference")
+
+
 def documented_smoke_scenario_args() -> list[list[str]]:
     return documented_cli_args("smoke-scenario")
 
@@ -75,6 +142,18 @@ def assert_compare_stopping_output(stdout: str) -> None:
         "stopping_method",
         "final_state",
         "stop_reason",
+    ):
+        assert marker in stdout
+
+
+def assert_compare_reference_output(stdout: str) -> None:
+    assert stdout.index("Reference summary") < stdout.index("Reference comparison")
+    for marker in (
+        *REFERENCE_SUMMARY_REQUIRED_FIELDS,
+        *REFERENCE_COMPARISON_REQUIRED_FIELDS,
+        "empirical_high_sampling_approximation",
+        "lhs",
+        "mc",
     ):
         assert marker in stdout
 
@@ -125,15 +204,94 @@ def test_readme_documents_safe_scope_and_interpretation_boundaries():
     assert "`asapy_threshold` não mede a mesma coisa que `relative_epsilon`" in readme
     assert "`n_max_reached` significa que o orçamento máximo configurado foi atingido" in readme
     assert "isso não é convergência" in readme
-    assert "Esta slice compara comportamento de stopping" in readme
+    assert "O comando `compare-stopping` compara comportamento de stopping" in readme
     assert (
-        "não calcula referência empírica, `N_ref`, erro contra referência, redução de custo"
+        "Ele não calcula referência empírica, `N_ref`, erro contra referência, redução de custo"
         in readme
     )
     assert (
         "distância da melhor região, figuras, manifestos, relatórios prontos para artigo" in readme
     )
     assert "integração ASA/AsaPy real nem simulação aeronáutica de alta fidelidade" in readme
+
+
+def test_readme_documents_compare_reference_commands_smoke_and_full_evidence():
+    readme = read_readme()
+
+    assert documented_compare_reference_args() == [
+        EXPECTED_REFERENCE_SMOKE_ARGS,
+        EXPECTED_REFERENCE_FULL_ARGS,
+    ]
+    assert "contagens reduzidas para revisão rápida" in readme
+    assert "evidência preliminar" in readme
+    assert "Para evidência full, preserve `N_ref = 5000`" in readme
+    assert "--reference-sample-count 5000" in readme
+    assert "--reference-mode full" in readme
+    assert "--reference-summary-csv <path>" in readme
+    assert "--reference-comparison-csv <path>" in readme
+
+
+def test_readme_documents_reference_output_order_and_key_fields():
+    readme = read_readme()
+
+    assert set(REFERENCE_SUMMARY_REQUIRED_FIELDS).issubset(REFERENCE_SUMMARY_COLUMNS)
+    assert set(REFERENCE_COMPARISON_REQUIRED_FIELDS).issubset(REFERENCE_COMPARISON_COLUMNS)
+    assert "`reference_summary` aparece antes de `reference_comparison`" in readme
+    assert readme.index("`reference_summary`") < readme.index("`reference_comparison`")
+    for field in (*REFERENCE_SUMMARY_REQUIRED_FIELDS, *REFERENCE_COMPARISON_REQUIRED_FIELDS):
+        assert f"`{field}`" in readme
+    assert "A `reference_summary` identifica a referência empírica usada por método" in readme
+    assert "A `reference_comparison` reaproveita o contexto de stopping" in readme
+
+
+def test_readme_documents_method_specific_references_and_metric_roles():
+    readme = read_readme()
+
+    assert "linhas LHS são comparadas com referências LHS" in readme
+    assert "linhas MC são comparadas com referências MC" in readme
+    assert "Não há uma única referência global misturando métodos" in readme
+    assert "`reference_error` é o sinal primário" in readme
+    assert "média de `fuel_consumed` da campanha parada" in readme
+    assert "`minimum_fuel_error`, `best_region_distance` e `cost_reduction`" in readme
+    assert "contexto de apoio" in readme
+    assert "eles não formam ranking" in readme
+
+
+def test_readme_documents_conservative_reference_guardrails():
+    readme = read_readme()
+    lowercase_readme = readme.lower()
+
+    assert "não é `ground truth`" in readme
+    assert "aproximação de alta amostragem" in readme
+    assert "não é verdade de referência" in readme
+    assert "ótimo verdadeiro" in readme
+    assert "resultado validado de aeronave" in readme
+    assert "saída ASA" in readme
+    assert "saída de AsaPy real" in readme
+    assert "Esta slice não declara vencedor" in readme
+    assert "não calcula score composto" in readme
+    assert "não produz figuras, tabelas, legendas, conclusões ou recomendações" in readme
+    for forbidden_claim in REFERENCE_FORBIDDEN_CLAIMS:
+        assert forbidden_claim not in lowercase_readme
+
+
+def test_readme_documented_compare_reference_smoke_command_runs_without_files(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    monkeypatch.chdir(tmp_path)
+    smoke_args = documented_compare_reference_args()[0]
+
+    exit_code = main(smoke_args)
+
+    captured = capsys.readouterr()
+
+    assert smoke_args == EXPECTED_REFERENCE_SMOKE_ARGS
+    assert exit_code == 0
+    assert captured.err == ""
+    assert_compare_reference_output(captured.out)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_readme_documents_hardened_model_wording_and_diagnostics():
