@@ -31,6 +31,12 @@ from sandbox_aero.reporting.contracts import (
     ArticlePackageConfig,
     ArticlePackageResult,
 )
+from sandbox_aero.reporting.tables import (
+    EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS,
+    METHOD_COMPARISON_TABLE_COLUMNS,
+    build_experimental_configuration_table,
+    build_method_comparison_table,
+)
 
 __all__ = (
     "ArticlePackageConfig",
@@ -39,10 +45,12 @@ __all__ = (
     "CROSSWALK_FILENAME",
     "DATA_DIRECTORY_NAME",
     "DEFAULT_ARTICLE_PACKAGE_OUTPUT_ROOT",
+    "EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS",
     "EXPERIMENTAL_CONFIGURATION_TABLE_FILENAME",
     "EXPERIMENTAL_CYCLE_FIGURE_FILENAME",
     "FIGURES_DIRECTORY_NAME",
     "MANIFEST_FILENAME",
+    "METHOD_COMPARISON_TABLE_COLUMNS",
     "METHOD_COMPARISON_TABLE_FILENAME",
     "PACKAGE_MODE_FULL",
     "PACKAGE_MODE_SMOKE",
@@ -62,4 +70,6 @@ __all__ = (
     "SUPPORTED_PACKAGE_MODES",
     "SUPPORTED_PRIMARY_FIGURE_VARIANTS",
     "TABLES_DIRECTORY_NAME",
+    "build_experimental_configuration_table",
+    "build_method_comparison_table",
 )

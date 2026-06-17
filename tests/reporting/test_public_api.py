@@ -4,6 +4,7 @@ import sys
 import sandbox_aero.experiments.reference_comparison as reference_comparison
 import sandbox_aero.experiments.stopping_comparison as stopping_comparison
 import sandbox_aero.reporting.contracts as contracts
+import sandbox_aero.reporting.tables as tables
 from sandbox_aero.reporting import ArticlePackageConfig, ArticlePackageResult
 
 EXPECTED_PUBLIC_API = (
@@ -13,10 +14,12 @@ EXPECTED_PUBLIC_API = (
     "CROSSWALK_FILENAME",
     "DATA_DIRECTORY_NAME",
     "DEFAULT_ARTICLE_PACKAGE_OUTPUT_ROOT",
+    "EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS",
     "EXPERIMENTAL_CONFIGURATION_TABLE_FILENAME",
     "EXPERIMENTAL_CYCLE_FIGURE_FILENAME",
     "FIGURES_DIRECTORY_NAME",
     "MANIFEST_FILENAME",
+    "METHOD_COMPARISON_TABLE_COLUMNS",
     "METHOD_COMPARISON_TABLE_FILENAME",
     "PACKAGE_MODE_FULL",
     "PACKAGE_MODE_SMOKE",
@@ -36,6 +39,8 @@ EXPECTED_PUBLIC_API = (
     "SUPPORTED_PACKAGE_MODES",
     "SUPPORTED_PRIMARY_FIGURE_VARIANTS",
     "TABLES_DIRECTORY_NAME",
+    "build_experimental_configuration_table",
+    "build_method_comparison_table",
 )
 PRIVATE_HELPERS = (
     "_validate_run_id",
@@ -65,11 +70,18 @@ def test_reporting_all_exposes_only_stable_contracts_and_constants():
         assert symbol not in reporting_package.__all__
 
 
-def test_reexported_symbols_match_contract_definitions():
+def test_reexported_symbols_match_defining_modules():
     reporting_package = importlib.import_module("sandbox_aero.reporting")
+    defining_modules = {
+        "EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS": tables,
+        "METHOD_COMPARISON_TABLE_COLUMNS": tables,
+        "build_experimental_configuration_table": tables,
+        "build_method_comparison_table": tables,
+    }
 
     for symbol in EXPECTED_PUBLIC_API:
-        assert getattr(reporting_package, symbol) is getattr(contracts, symbol)
+        defining_module = defining_modules.get(symbol, contracts)
+        assert getattr(reporting_package, symbol) is getattr(defining_module, symbol)
 
 
 def test_importing_reporting_package_is_side_effect_free(capsys, tmp_path, monkeypatch):
