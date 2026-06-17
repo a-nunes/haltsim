@@ -38,8 +38,20 @@ EXPECTED_EXISTING_PUBLIC_IMPORTS = {
     ),
 }
 EXPECTED_MODULE_PUBLIC_API = {
-    "sandbox_aero.models.aerodynamics": (),
-    "sandbox_aero.models.atmosphere": (),
+    "sandbox_aero.models.aerodynamics": (
+        "DEFAULT_REFERENCE_ALTITUDE_FT",
+        "DEFAULT_REFERENCE_SPEED_KT",
+        "DragPolarConfig",
+        "calculate_drag_coefficient",
+        "calculate_lift_coefficient",
+        "calculate_lift_coefficient_from_density_ratio",
+        "calculate_lift_drag_ratio",
+        "calculate_lift_drag_ratio_from_coefficients",
+    ),
+    "sandbox_aero.models.atmosphere": (
+        "DEFAULT_DENSITY_SCALE_HEIGHT_FT",
+        "calculate_density_ratio",
+    ),
     "sandbox_aero.models.route_fuel": (),
     "sandbox_aero.models.stochastic": (
         "ResidualNoiseConfig",
