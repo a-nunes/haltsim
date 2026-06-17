@@ -5,6 +5,7 @@ import sandbox_aero.experiments.reference_comparison as reference_comparison
 import sandbox_aero.experiments.stopping_comparison as stopping_comparison
 import sandbox_aero.reporting.contracts as contracts
 import sandbox_aero.reporting.crosswalk as crosswalk
+import sandbox_aero.reporting.figures as figures
 import sandbox_aero.reporting.manifest as manifest
 import sandbox_aero.reporting.tables as tables
 from sandbox_aero.reporting import ArticlePackageConfig, ArticlePackageResult
@@ -36,6 +37,11 @@ EXPECTED_PUBLIC_API = (
     "EXPERIMENTAL_CONFIGURATION_TABLE_FILENAME",
     "EXPERIMENTAL_CYCLE_FIGURE_FILENAME",
     "FIGURES_DIRECTORY_NAME",
+    "FIGURE_ID_CONCEPTUAL_SCENARIO",
+    "FIGURE_ID_EXPERIMENTAL_CYCLE",
+    "FIGURE_ID_PRIMARY_RESULT",
+    "FIGURE_TEXT_LABELS_BY_ID",
+    "FigureBuildResult",
     "MANIFEST_FIELDS",
     "MANIFEST_FILENAME",
     "METHOD_COMPARISON_TABLE_COLUMNS",
@@ -44,6 +50,7 @@ EXPECTED_PUBLIC_API = (
     "PACKAGE_MODE_SMOKE",
     "PRIMARY_FIGURE_VARIANT_METHOD_COST_ERROR_COMPARISON",
     "PRIMARY_FIGURE_VARIANT_RELATIVE_HALF_WIDTH_CONVERGENCE",
+    "PRIMARY_RESULT_FIELDS_BY_VARIANT",
     "PRIMARY_RESULT_FIGURE_FILENAME",
     "REFERENCE_COMPARISON_DATA_FILENAME",
     "REFERENCE_SUMMARY_DATA_FILENAME",
@@ -59,11 +66,16 @@ EXPECTED_PUBLIC_API = (
     "SUPPORTED_PACKAGE_MODES",
     "SUPPORTED_PRIMARY_FIGURE_VARIANTS",
     "TABLES_DIRECTORY_NAME",
+    "build_conceptual_scenario_figure",
     "build_default_artifact_path_map",
     "build_exhibit_crosswalk",
     "build_experimental_configuration_table",
+    "build_experimental_cycle_figure",
     "build_method_comparison_table",
     "build_package_manifest",
+    "build_primary_result_figure",
+    "build_required_article_figures",
+    "primary_result_fields_for_variant",
 )
 PRIVATE_HELPERS = (
     "_validate_run_id",
@@ -113,14 +125,25 @@ def test_reexported_symbols_match_defining_modules():
         "EXHIBIT_ID_TABLE_1": crosswalk,
         "EXHIBIT_ID_TABLE_2": crosswalk,
         "EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS": tables,
+        "FIGURE_ID_CONCEPTUAL_SCENARIO": figures,
+        "FIGURE_ID_EXPERIMENTAL_CYCLE": figures,
+        "FIGURE_ID_PRIMARY_RESULT": figures,
+        "FIGURE_TEXT_LABELS_BY_ID": figures,
+        "FigureBuildResult": figures,
         "MANIFEST_FIELDS": manifest,
         "METHOD_COMPARISON_TABLE_COLUMNS": tables,
+        "PRIMARY_RESULT_FIELDS_BY_VARIANT": figures,
         "REQUIRED_EXHIBIT_IDS": crosswalk,
+        "build_conceptual_scenario_figure": figures,
         "build_default_artifact_path_map": crosswalk,
         "build_exhibit_crosswalk": crosswalk,
         "build_experimental_configuration_table": tables,
+        "build_experimental_cycle_figure": figures,
         "build_method_comparison_table": tables,
         "build_package_manifest": manifest,
+        "build_primary_result_figure": figures,
+        "build_required_article_figures": figures,
+        "primary_result_fields_for_variant": figures,
     }
 
     for symbol in EXPECTED_PUBLIC_API:

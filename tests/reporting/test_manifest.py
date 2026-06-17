@@ -164,6 +164,7 @@ def test_manifest_includes_required_schema_and_run_context(tmp_path):
     assert manifest["fixed_budget"] == config.fixed_budget
     assert manifest["primary_metric"] == "fuel_consumed"
     assert "best_region_distance" in manifest["auxiliary_metric"]
+    assert manifest["primary_figure_variant"] == config.primary_figure_variant
     assert manifest["missing_artifacts"] == []
     assert [row["exhibit_id"] for row in manifest["required_exhibits"]] == [
         "table_1",
