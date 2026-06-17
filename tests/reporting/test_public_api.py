@@ -7,6 +7,7 @@ import sandbox_aero.reporting.contracts as contracts
 import sandbox_aero.reporting.crosswalk as crosswalk
 import sandbox_aero.reporting.figures as figures
 import sandbox_aero.reporting.manifest as manifest
+import sandbox_aero.reporting.package as package
 import sandbox_aero.reporting.tables as tables
 from sandbox_aero.reporting import ArticlePackageConfig, ArticlePackageResult
 
@@ -66,6 +67,7 @@ EXPECTED_PUBLIC_API = (
     "SUPPORTED_PACKAGE_MODES",
     "SUPPORTED_PRIMARY_FIGURE_VARIANTS",
     "TABLES_DIRECTORY_NAME",
+    "build_article_package",
     "build_conceptual_scenario_figure",
     "build_default_artifact_path_map",
     "build_exhibit_crosswalk",
@@ -140,6 +142,7 @@ def test_reexported_symbols_match_defining_modules():
         "build_experimental_configuration_table": tables,
         "build_experimental_cycle_figure": figures,
         "build_method_comparison_table": tables,
+        "build_article_package": package,
         "build_package_manifest": manifest,
         "build_primary_result_figure": figures,
         "build_required_article_figures": figures,

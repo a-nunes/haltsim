@@ -69,6 +69,7 @@ from sandbox_aero.reporting.manifest import (
     MANIFEST_FIELDS,
     build_package_manifest,
 )
+from sandbox_aero.reporting.package import build_article_package
 from sandbox_aero.reporting.tables import (
     EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS,
     METHOD_COMPARISON_TABLE_COLUMNS,
@@ -132,6 +133,7 @@ __all__ = (
     "SUPPORTED_PACKAGE_MODES",
     "SUPPORTED_PRIMARY_FIGURE_VARIANTS",
     "TABLES_DIRECTORY_NAME",
+    "build_article_package",
     "build_conceptual_scenario_figure",
     "build_default_artifact_path_map",
     "build_exhibit_crosswalk",
