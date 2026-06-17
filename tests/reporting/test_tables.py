@@ -263,9 +263,7 @@ def test_method_comparison_table_rejects_missing_required_columns_and_empty_inpu
         build_method_comparison_table(source)
 
     with pytest.raises(ValueError, match="reference_comparison must not be empty"):
-        build_method_comparison_table(
-            make_reference_comparison_frame().iloc[0:0].copy()
-        )
+        build_method_comparison_table(make_reference_comparison_frame().iloc[0:0].copy())
 
 
 def test_method_comparison_table_rejects_non_dataframe_input():

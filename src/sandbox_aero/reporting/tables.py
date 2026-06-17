@@ -215,9 +215,7 @@ def _validate_reference_comparison(reference_comparison: pd.DataFrame) -> None:
     ]
     if missing_columns:
         missing_columns_text = ", ".join(missing_columns)
-        raise ValueError(
-            "reference_comparison missing required columns: " f"{missing_columns_text}"
-        )
+        raise ValueError(f"reference_comparison missing required columns: {missing_columns_text}")
     if reference_comparison.empty:
         raise ValueError("reference_comparison must not be empty")
 

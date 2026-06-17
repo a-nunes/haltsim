@@ -4,20 +4,39 @@ import sys
 import sandbox_aero.experiments.reference_comparison as reference_comparison
 import sandbox_aero.experiments.stopping_comparison as stopping_comparison
 import sandbox_aero.reporting.contracts as contracts
+import sandbox_aero.reporting.crosswalk as crosswalk
+import sandbox_aero.reporting.manifest as manifest
 import sandbox_aero.reporting.tables as tables
 from sandbox_aero.reporting import ArticlePackageConfig, ArticlePackageResult
 
 EXPECTED_PUBLIC_API = (
+    "ARTIFACT_KEY_CROSSWALK",
+    "ARTIFACT_KEY_FIGURE_1",
+    "ARTIFACT_KEY_FIGURE_2",
+    "ARTIFACT_KEY_FIGURE_3",
+    "ARTIFACT_KEY_MANIFEST",
+    "ARTIFACT_KEY_REFERENCE_COMPARISON",
+    "ARTIFACT_KEY_REFERENCE_SUMMARY",
+    "ARTIFACT_KEY_TABLE_1",
+    "ARTIFACT_KEY_TABLE_2",
     "ArticlePackageConfig",
     "ArticlePackageResult",
     "CONCEPTUAL_SCENARIO_FIGURE_FILENAME",
+    "CROSSWALK_COLUMNS",
     "CROSSWALK_FILENAME",
     "DATA_DIRECTORY_NAME",
     "DEFAULT_ARTICLE_PACKAGE_OUTPUT_ROOT",
+    "DEFAULT_METHODOLOGY_CAVEATS",
+    "EXHIBIT_ID_FIGURE_1",
+    "EXHIBIT_ID_FIGURE_2",
+    "EXHIBIT_ID_FIGURE_3",
+    "EXHIBIT_ID_TABLE_1",
+    "EXHIBIT_ID_TABLE_2",
     "EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS",
     "EXPERIMENTAL_CONFIGURATION_TABLE_FILENAME",
     "EXPERIMENTAL_CYCLE_FIGURE_FILENAME",
     "FIGURES_DIRECTORY_NAME",
+    "MANIFEST_FIELDS",
     "MANIFEST_FILENAME",
     "METHOD_COMPARISON_TABLE_COLUMNS",
     "METHOD_COMPARISON_TABLE_FILENAME",
@@ -31,6 +50,7 @@ EXPECTED_PUBLIC_API = (
     "REQUIRED_ARTIFACT_RELATIVE_PATHS",
     "REQUIRED_DATA_FILENAMES",
     "REQUIRED_DATA_RELATIVE_PATHS",
+    "REQUIRED_EXHIBIT_IDS",
     "REQUIRED_FIGURE_FILENAMES",
     "REQUIRED_FIGURE_RELATIVE_PATHS",
     "REQUIRED_ROOT_FILENAMES",
@@ -39,8 +59,11 @@ EXPECTED_PUBLIC_API = (
     "SUPPORTED_PACKAGE_MODES",
     "SUPPORTED_PRIMARY_FIGURE_VARIANTS",
     "TABLES_DIRECTORY_NAME",
+    "build_default_artifact_path_map",
+    "build_exhibit_crosswalk",
     "build_experimental_configuration_table",
     "build_method_comparison_table",
+    "build_package_manifest",
 )
 PRIVATE_HELPERS = (
     "_validate_run_id",
@@ -73,10 +96,31 @@ def test_reporting_all_exposes_only_stable_contracts_and_constants():
 def test_reexported_symbols_match_defining_modules():
     reporting_package = importlib.import_module("sandbox_aero.reporting")
     defining_modules = {
+        "ARTIFACT_KEY_CROSSWALK": crosswalk,
+        "ARTIFACT_KEY_FIGURE_1": crosswalk,
+        "ARTIFACT_KEY_FIGURE_2": crosswalk,
+        "ARTIFACT_KEY_FIGURE_3": crosswalk,
+        "ARTIFACT_KEY_MANIFEST": crosswalk,
+        "ARTIFACT_KEY_REFERENCE_COMPARISON": crosswalk,
+        "ARTIFACT_KEY_REFERENCE_SUMMARY": crosswalk,
+        "ARTIFACT_KEY_TABLE_1": crosswalk,
+        "ARTIFACT_KEY_TABLE_2": crosswalk,
+        "CROSSWALK_COLUMNS": crosswalk,
+        "DEFAULT_METHODOLOGY_CAVEATS": manifest,
+        "EXHIBIT_ID_FIGURE_1": crosswalk,
+        "EXHIBIT_ID_FIGURE_2": crosswalk,
+        "EXHIBIT_ID_FIGURE_3": crosswalk,
+        "EXHIBIT_ID_TABLE_1": crosswalk,
+        "EXHIBIT_ID_TABLE_2": crosswalk,
         "EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS": tables,
+        "MANIFEST_FIELDS": manifest,
         "METHOD_COMPARISON_TABLE_COLUMNS": tables,
+        "REQUIRED_EXHIBIT_IDS": crosswalk,
+        "build_default_artifact_path_map": crosswalk,
+        "build_exhibit_crosswalk": crosswalk,
         "build_experimental_configuration_table": tables,
         "build_method_comparison_table": tables,
+        "build_package_manifest": manifest,
     }
 
     for symbol in EXPECTED_PUBLIC_API:
