@@ -691,15 +691,24 @@ def test_reference_comparison_preserves_n_max_reached_context():
     assert (n_max_rows["samples_used"] == n_max_rows["n_max"]).all()
 
 
-def test_reference_comparison_library_api_writes_no_files(tmp_path, monkeypatch):
+def test_reference_comparison_library_api_is_quiet_file_free_and_cli_free(
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
     monkeypatch.chdir(tmp_path)
+    sys.modules.pop("sandbox_aero.cli", None)
     before_entries = set(os.listdir(tmp_path))
 
     result = build_reference_comparison(make_reference_config(reference_sample_count=6))
+    captured = capsys.readouterr()
 
     after_entries = set(os.listdir(tmp_path))
     assert after_entries == before_entries == set()
     assert not (tmp_path / "outputs").exists()
+    assert "sandbox_aero.cli" not in sys.modules
+    assert captured.out == ""
+    assert captured.err == ""
     assert isinstance(result.reference_summary, pd.DataFrame)
     assert isinstance(result.reference_comparison, pd.DataFrame)
 
