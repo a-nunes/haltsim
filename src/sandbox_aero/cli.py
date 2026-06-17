@@ -21,6 +21,14 @@ from sandbox_aero.experiments import (
     build_stopping_comparison,
     execute_sampling_plan_in_batches,
 )
+from sandbox_aero.reporting import (
+    DEFAULT_ARTICLE_PACKAGE_OUTPUT_ROOT,
+    PACKAGE_MODE_SMOKE,
+    SUPPORTED_PACKAGE_MODES,
+    ArticlePackageConfig,
+    ArticlePackageResult,
+    build_article_package,
+)
 from sandbox_aero.sampling import SamplingPlanConfig, SamplingRange, generate_sampling_plan
 from sandbox_aero.sampling.plans import (
     DEFAULT_ALTITUDE_RANGE,
@@ -89,7 +97,11 @@ def _add_sampling_plan_arguments(parser: ArgumentParser) -> None:
     )
 
 
-def _add_reference_comparison_arguments(parser: ArgumentParser) -> None:
+def _add_reference_campaign_arguments(
+    parser: ArgumentParser,
+    *,
+    include_reference_mode: bool = True,
+) -> None:
     parser.add_argument(
         "--sample-count",
         type=int,
@@ -128,12 +140,13 @@ def _add_reference_comparison_arguments(parser: ArgumentParser) -> None:
         default=DEFAULT_REFERENCE_SEED,
         help="Deterministic base seed for empirical reference generation.",
     )
-    parser.add_argument(
-        "--reference-mode",
-        choices=tuple(sorted(SUPPORTED_REFERENCE_MODES)),
-        default=DEFAULT_REFERENCE_MODE,
-        help="Reference evidence label; use smoke or development for reduced runs.",
-    )
+    if include_reference_mode:
+        parser.add_argument(
+            "--reference-mode",
+            choices=tuple(sorted(SUPPORTED_REFERENCE_MODES)),
+            default=DEFAULT_REFERENCE_MODE,
+            help="Reference evidence label; use smoke or development for reduced runs.",
+        )
     parser.add_argument(
         "--altitude-min-ft",
         type=float,
@@ -194,6 +207,9 @@ def _add_reference_comparison_arguments(parser: ArgumentParser) -> None:
         default=None,
         help="Optional fixed-budget stopping sample count; defaults to sample-count.",
     )
+
+
+def _add_reference_output_arguments(parser: ArgumentParser) -> None:
     parser.add_argument(
         "--reference-summary-csv",
         type=Path,
@@ -205,6 +221,33 @@ def _add_reference_comparison_arguments(parser: ArgumentParser) -> None:
         type=Path,
         default=None,
         help="Optional explicit CSV path for the reference comparison table.",
+    )
+
+
+def _add_article_package_arguments(parser: ArgumentParser) -> None:
+    parser.add_argument(
+        "--run-id",
+        required=True,
+        help="Filesystem-safe run identifier used as the package directory name.",
+    )
+    parser.add_argument(
+        "--package-mode",
+        choices=tuple(sorted(SUPPORTED_PACKAGE_MODES)),
+        required=True,
+        help="Evidence level label for the article package.",
+    )
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        default=DEFAULT_ARTICLE_PACKAGE_OUTPUT_ROOT,
+        help="Root directory for article packages; the run directory is created below it.",
+    )
+    _add_reference_campaign_arguments(parser, include_reference_mode=False)
+    parser.add_argument(
+        "--reference-mode",
+        choices=tuple(sorted(SUPPORTED_REFERENCE_MODES)),
+        default=None,
+        help="Optional reference evidence label; when provided, it must match package-mode.",
     )
 
 
@@ -338,7 +381,14 @@ def build_parser() -> ArgumentParser:
         "compare-reference",
         help="Print empirical reference summary and stopped-campaign comparison evidence.",
     )
-    _add_reference_comparison_arguments(reference_parser)
+    _add_reference_campaign_arguments(reference_parser)
+    _add_reference_output_arguments(reference_parser)
+
+    article_package_parser = subparsers.add_parser(
+        "build-article-package",
+        help="Build a local run-scoped article-ready output package.",
+    )
+    _add_article_package_arguments(article_package_parser)
     return parser
 
 
@@ -366,6 +416,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "compare-reference":
         return _run_compare_reference(args, parser)
+
+    if args.command == "build-article-package":
+        return _run_build_article_package(args, parser)
 
     print("Sandbox Aero inicializado. Comandos experimentais serão adicionados na v1.")
     print(f"Outputs esperados em: {config.paths.outputs_dir}")
@@ -474,6 +527,38 @@ def _run_compare_reference(args: Namespace, parser: ArgumentParser) -> int:
     return 0
 
 
+def _run_build_article_package(args: Namespace, parser: ArgumentParser) -> int:
+    if args.reference_mode is not None and args.reference_mode != args.package_mode:
+        parser.error("reference_mode must match package_mode for article packages")
+
+    try:
+        config = ArticlePackageConfig(
+            run_id=args.run_id,
+            package_mode=args.package_mode,
+            output_root=args.output_root,
+            sample_count=args.sample_count,
+            batch_size=args.batch_size,
+            campaign_seed=args.seed,
+            reference_sample_count=args.reference_sample_count,
+            reference_seed=args.reference_seed,
+            sampling_methods=_reference_sampling_methods_from_args(args),
+            confidence_level=args.confidence_level,
+            relative_epsilon=args.relative_epsilon,
+            n_min=_reference_n_min_from_args(args),
+            k_confirm=args.k_confirm,
+            asapy_threshold=args.asapy_threshold,
+            fixed_budget=args.fixed_budget,
+            altitude_range=SamplingRange(args.altitude_min_ft, args.altitude_max_ft),
+            speed_range=SamplingRange(args.speed_min_kt, args.speed_max_kt),
+        )
+        result = build_article_package(config)
+    except ValueError as error:
+        parser.error(str(error))
+
+    _print_article_package_result(result, package_mode=args.package_mode)
+    return 0
+
+
 def _reference_sampling_methods_from_args(args: Namespace) -> tuple[str, ...]:
     if args.sampling_methods is None:
         return DEFAULT_COMPARISON_SAMPLING_METHODS
@@ -495,6 +580,32 @@ def _generate_sampling_plan_from_args(args: Namespace) -> pd.DataFrame:
         speed_range=SamplingRange(args.speed_min_kt, args.speed_max_kt),
     )
     return generate_sampling_plan(config)
+
+
+def _print_article_package_result(
+    result: ArticlePackageResult,
+    *,
+    package_mode: str,
+) -> None:
+    print("Article package built")
+    print(f"Package directory: {result.package_dir}")
+    print(f"Manifest: {result.manifest_path}")
+    print(f"Crosswalk: {result.crosswalk_path}")
+    print("Data artifacts:")
+    for path in result.data_paths:
+        print(f"  - {path}")
+    print("Table artifacts:")
+    for path in result.table_paths:
+        print(f"  - {path}")
+    print("Figure artifacts:")
+    for path in result.figure_paths:
+        print(f"  - {path}")
+    if package_mode == PACKAGE_MODE_SMOKE:
+        print()
+        print(
+            "WARNING: smoke package uses reduced local evidence for workflow checks; "
+            "do not treat it as article-candidate evidence."
+        )
 
 
 def _print_smoke_scenario_result(result: RouteScenarioResult) -> None:

@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 from math import isfinite
 
@@ -20,6 +21,7 @@ from sandbox_aero.experiments import (
 from sandbox_aero.experiments.stopping_comparison import (
     REFERENCE_COMPARISON_COLUMNS as STOPPING_REFERENCE_COMPARISON_COLUMNS,
 )
+from sandbox_aero.reporting import REQUIRED_ARTIFACT_RELATIVE_PATHS, ArticlePackageResult
 
 EXPECTED_SAMPLING_HEADERS = (
     "sampling_method",
@@ -92,6 +94,20 @@ REFERENCE_FORBIDDEN_CLAIMS = (
     "validated aircraft",
     "asa claim",
     "real asapy",
+)
+ARTICLE_PACKAGE_FORBIDDEN_CLAIMS = (
+    "winner",
+    "best-method",
+    "best method",
+    "ground-truth",
+    "ground truth",
+    "validated-aircraft",
+    "validated aircraft",
+    "high-fidelity",
+    "real-asapy",
+    "real asapy",
+    "external-publication",
+    "external publication",
 )
 
 
@@ -176,6 +192,28 @@ def make_reference_comparison_result() -> ReferenceComparisonResult:
     return ReferenceComparisonResult(
         reference_summary=reference_summary,
         reference_comparison=reference_comparison,
+    )
+
+
+def make_article_package_result(output_root, *, run_id="cli_smoke") -> ArticlePackageResult:
+    package_dir = output_root / run_id
+    return ArticlePackageResult(
+        package_dir=package_dir,
+        manifest_path=package_dir / "manifest.json",
+        crosswalk_path=package_dir / "crosswalk.csv",
+        data_paths=(
+            package_dir / "data" / "reference_summary.csv",
+            package_dir / "data" / "reference_comparison.csv",
+        ),
+        table_paths=(
+            package_dir / "tables" / "table_1_experimental_configuration.csv",
+            package_dir / "tables" / "table_2_method_comparison.csv",
+        ),
+        figure_paths=(
+            package_dir / "figures" / "figure_1_conceptual_scenario.pdf",
+            package_dir / "figures" / "figure_2_experimental_cycle.pdf",
+            package_dir / "figures" / "figure_3_primary_result.pdf",
+        ),
     )
 
 
@@ -1065,6 +1103,501 @@ def test_cli_compare_reference_writes_only_explicit_csv_outputs(
     assert list(summary_frame.columns) == list(REFERENCE_SUMMARY_COLUMNS)
     assert list(comparison_frame.columns) == list(REFERENCE_COMPARISON_COLUMNS)
     assert not (tmp_path / "outputs").exists()
+
+
+def test_cli_build_article_package_delegates_to_public_api_with_expected_config(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    config_calls = []
+    package_calls = []
+
+    def fake_article_package_config(**kwargs):
+        config_calls.append(kwargs)
+        return {"article_config": kwargs}
+
+    def fake_build_article_package(config):
+        package_calls.append(config)
+        return make_article_package_result(tmp_path / "article_ready", run_id="article_run")
+
+    monkeypatch.setattr(cli, "ArticlePackageConfig", fake_article_package_config)
+    monkeypatch.setattr(cli, "build_article_package", fake_build_article_package)
+
+    exit_code = main(
+        [
+            "build-article-package",
+            "--run-id",
+            "article_run",
+            "--package-mode",
+            "smoke",
+            "--output-root",
+            str(tmp_path / "article_ready"),
+            "--sample-count",
+            "120",
+            "--batch-size",
+            "20",
+            "--seed",
+            "7",
+            "--reference-sample-count",
+            "5000",
+            "--reference-seed",
+            "3026",
+            "--confidence-level",
+            "0.9",
+            "--relative-epsilon",
+            "0.03",
+            "--n-min",
+            "40",
+            "--k-confirm",
+            "3",
+            "--asapy-threshold",
+            "0.04",
+            "--fixed-budget",
+            "80",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert len(config_calls) == 1
+    config_call = config_calls[0]
+    assert config_call == {
+        "run_id": "article_run",
+        "package_mode": "smoke",
+        "output_root": tmp_path / "article_ready",
+        "sample_count": 120,
+        "batch_size": 20,
+        "campaign_seed": 7,
+        "reference_sample_count": 5000,
+        "reference_seed": 3026,
+        "sampling_methods": ("lhs", "mc"),
+        "confidence_level": 0.9,
+        "relative_epsilon": 0.03,
+        "n_min": 40,
+        "k_confirm": 3,
+        "asapy_threshold": 0.04,
+        "fixed_budget": 80,
+        "altitude_range": cli.SamplingRange(10_000.0, 35_000.0),
+        "speed_range": cli.SamplingRange(350.0, 550.0),
+    }
+    assert package_calls == [{"article_config": config_call}]
+    assert "Article package built" in captured.out
+    assert "Package directory:" in captured.out
+    assert "Manifest:" in captured.out
+    assert "Crosswalk:" in captured.out
+
+
+def test_cli_build_article_package_accepts_explicit_smoke_values_and_sampling_methods(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    config_calls = []
+
+    def fake_article_package_config(**kwargs):
+        config_calls.append(kwargs)
+        return {"article_config": kwargs}
+
+    def fake_build_article_package(_config):
+        return make_article_package_result(tmp_path / "article_ready", run_id="cli_smoke")
+
+    monkeypatch.setattr(cli, "ArticlePackageConfig", fake_article_package_config)
+    monkeypatch.setattr(cli, "build_article_package", fake_build_article_package)
+
+    exit_code = main(
+        [
+            "build-article-package",
+            "--run-id",
+            "cli_smoke",
+            "--package-mode",
+            "smoke",
+            "--reference-mode",
+            "smoke",
+            "--output-root",
+            str(tmp_path / "article_ready"),
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--seed",
+            "2026",
+            "--reference-seed",
+            "3026",
+            "--sampling-method",
+            "lhs",
+            "--sampling-method",
+            "mc",
+            "--altitude-min-ft",
+            "12000",
+            "--altitude-max-ft",
+            "18000",
+            "--speed-min-kt",
+            "400",
+            "--speed-max-kt",
+            "480",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert config_calls[0]["run_id"] == "cli_smoke"
+    assert config_calls[0]["package_mode"] == "smoke"
+    assert config_calls[0]["output_root"] == tmp_path / "article_ready"
+    assert config_calls[0]["sample_count"] == 6
+    assert config_calls[0]["batch_size"] == 3
+    assert config_calls[0]["campaign_seed"] == 2026
+    assert config_calls[0]["reference_sample_count"] == 12
+    assert config_calls[0]["reference_seed"] == 3026
+    assert config_calls[0]["sampling_methods"] == ("lhs", "mc")
+    assert config_calls[0]["n_min"] == 6
+    assert config_calls[0]["altitude_range"] == cli.SamplingRange(12_000.0, 18_000.0)
+    assert config_calls[0]["speed_range"] == cli.SamplingRange(400.0, 480.0)
+    assert "WARNING: smoke package" in captured.out
+
+
+def test_cli_build_article_package_uses_default_sampling_methods_when_omitted(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    config_calls = []
+
+    def fake_article_package_config(**kwargs):
+        config_calls.append(kwargs)
+        return {"article_config": kwargs}
+
+    def fake_build_article_package(_config):
+        return make_article_package_result(tmp_path / "article_ready", run_id="cli_defaults")
+
+    monkeypatch.setattr(cli, "ArticlePackageConfig", fake_article_package_config)
+    monkeypatch.setattr(cli, "build_article_package", fake_build_article_package)
+
+    exit_code = main(
+        [
+            "build-article-package",
+            "--run-id",
+            "cli_defaults",
+            "--package-mode",
+            "smoke",
+            "--output-root",
+            str(tmp_path / "article_ready"),
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+        ]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert config_calls[0]["sampling_methods"] == ("lhs", "mc")
+
+
+def test_cli_build_article_package_converts_config_errors_to_parser_errors(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    def fake_article_package_config(**_kwargs):
+        raise ValueError("article config rejected")
+
+    monkeypatch.setattr(cli, "ArticlePackageConfig", fake_article_package_config)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "build-article-package",
+                "--run-id",
+                "cli_smoke",
+                "--package-mode",
+                "smoke",
+                "--output-root",
+                str(tmp_path / "article_ready"),
+                "--sample-count",
+                "6",
+                "--batch-size",
+                "3",
+                "--reference-sample-count",
+                "12",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "article config rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_build_article_package_converts_builder_errors_to_parser_errors(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    def fake_build_article_package(_config):
+        raise ValueError("article package rejected")
+
+    monkeypatch.setattr(cli, "build_article_package", fake_build_article_package)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "build-article-package",
+                "--run-id",
+                "cli_smoke",
+                "--package-mode",
+                "smoke",
+                "--output-root",
+                str(tmp_path / "article_ready"),
+                "--sample-count",
+                "6",
+                "--batch-size",
+                "3",
+                "--reference-sample-count",
+                "12",
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert "article package rejected" in captured.err
+    assert "usage: sandbox-aero" in captured.err
+
+
+def test_cli_build_article_package_prints_stable_artifact_paths_and_smoke_warning(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    def fake_build_article_package(_config):
+        return make_article_package_result(tmp_path / "article_ready", run_id="cli_smoke")
+
+    monkeypatch.setattr(cli, "build_article_package", fake_build_article_package)
+
+    exit_code = main(
+        [
+            "build-article-package",
+            "--run-id",
+            "cli_smoke",
+            "--package-mode",
+            "smoke",
+            "--output-root",
+            str(tmp_path / "article_ready"),
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    result = make_article_package_result(tmp_path / "article_ready", run_id="cli_smoke")
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert f"Package directory: {result.package_dir}" in captured.out
+    assert f"Manifest: {result.manifest_path}" in captured.out
+    assert f"Crosswalk: {result.crosswalk_path}" in captured.out
+    assert "Data artifacts:" in captured.out
+    assert "Table artifacts:" in captured.out
+    assert "Figure artifacts:" in captured.out
+    for path in (*result.data_paths, *result.table_paths, *result.figure_paths):
+        assert f"  - {path}" in captured.out
+    assert "WARNING: smoke package" in captured.out
+
+
+def test_cli_build_article_package_output_preserves_safe_methodological_language(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    def fake_build_article_package(_config):
+        return make_article_package_result(tmp_path / "article_ready", run_id="cli_smoke")
+
+    monkeypatch.setattr(cli, "build_article_package", fake_build_article_package)
+
+    exit_code = main(
+        [
+            "build-article-package",
+            "--run-id",
+            "cli_smoke",
+            "--package-mode",
+            "smoke",
+            "--output-root",
+            str(tmp_path / "article_ready"),
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    lowercase_stdout = captured.out.lower()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    for forbidden_claim in ARTICLE_PACKAGE_FORBIDDEN_CLAIMS:
+        assert forbidden_claim not in lowercase_stdout
+
+
+def test_cli_build_article_package_reduced_real_command_writes_complete_smoke_package(
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.chdir(tmp_path)
+    output_root = tmp_path / "article_ready"
+
+    exit_code = main(
+        [
+            "build-article-package",
+            "--run-id",
+            "cli_smoke",
+            "--package-mode",
+            "smoke",
+            "--output-root",
+            str(output_root),
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+            "--seed",
+            "2026",
+            "--reference-seed",
+            "3026",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    package_dir = output_root / "cli_smoke"
+    produced_files = [path for path in package_dir.rglob("*") if path.is_file()]
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert f"Package directory: {package_dir}" in captured.out
+    assert sorted(path.relative_to(package_dir) for path in produced_files) == sorted(
+        REQUIRED_ARTIFACT_RELATIVE_PATHS
+    )
+    assert (package_dir / "manifest.json").is_file()
+    assert (package_dir / "crosswalk.csv").is_file()
+    assert (package_dir / "data" / "reference_summary.csv").is_file()
+    assert (package_dir / "data" / "reference_comparison.csv").is_file()
+    assert (package_dir / "tables" / "table_1_experimental_configuration.csv").is_file()
+    assert (package_dir / "tables" / "table_2_method_comparison.csv").is_file()
+    for figure_path in (package_dir / "figures").glob("*.pdf"):
+        assert figure_path.stat().st_size > 100
+
+    manifest = json.loads((package_dir / "manifest.json").read_text(encoding="utf-8"))
+    crosswalk = pd.read_csv(package_dir / "crosswalk.csv")
+    assert manifest["package_mode"] == "smoke"
+    assert manifest["reference_mode"] == "smoke"
+    assert set(crosswalk["package_mode"]) == {"smoke"}
+
+
+def test_cli_build_article_package_creates_no_files_outside_configured_package_dir(
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.chdir(tmp_path)
+    output_root = tmp_path / "article_ready"
+
+    exit_code = main(
+        [
+            "build-article-package",
+            "--run-id",
+            "cli_bounds",
+            "--package-mode",
+            "smoke",
+            "--output-root",
+            str(output_root),
+            "--sample-count",
+            "6",
+            "--batch-size",
+            "3",
+            "--reference-sample-count",
+            "12",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    package_dir = output_root / "cli_bounds"
+    all_files = [path for path in tmp_path.rglob("*") if path.is_file()]
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert all_files
+    for path in all_files:
+        path.resolve().relative_to(package_dir.resolve())
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["article_ready"]
+    assert not (tmp_path / "outputs").exists()
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected_message"),
+    [
+        (["--package-mode", "development"], "invalid choice: 'development'"),
+        (["--package-mode", "smoke", "--reference-mode", "full"], "reference_mode"),
+        (["--package-mode", "smoke", "--run-id", "../unsafe"], "run_id"),
+    ],
+)
+def test_cli_build_article_package_invalid_arguments_fail_before_writing_files(
+    arguments,
+    expected_message,
+    capsys,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.chdir(tmp_path)
+    output_root = tmp_path / "article_ready"
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "build-article-package",
+                "--run-id",
+                "cli_invalid",
+                "--output-root",
+                str(output_root),
+                "--sample-count",
+                "6",
+                "--batch-size",
+                "3",
+                "--reference-sample-count",
+                "12",
+                *arguments,
+            ]
+        )
+
+    captured = capsys.readouterr()
+
+    assert exc_info.value.code == 2
+    assert captured.out == ""
+    assert expected_message in captured.err
+    assert "usage: sandbox-aero" in captured.err
+    assert list(tmp_path.iterdir()) == []
+    assert not output_root.exists()
 
 
 def test_cli_compare_stopping_accepts_valid_arguments_and_delegates_to_public_api(
