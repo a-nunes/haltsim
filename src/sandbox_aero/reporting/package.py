@@ -122,8 +122,7 @@ def _prepare_package_directories(config: ArticlePackageConfig) -> None:
     _ensure_path_inside(package_dir, config.output_root, description="package_dir")
     if package_dir.exists() and not package_dir.is_dir():
         raise ValueError(
-            "article package path already exists and is not a directory: "
-            f"{package_dir}"
+            f"article package path already exists and is not a directory: {package_dir}"
         )
     if package_dir.exists() and any(package_dir.iterdir()):
         raise ValueError(

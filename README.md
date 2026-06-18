@@ -161,6 +161,70 @@ Interpretação segura do `compare-reference`:
 
 A escrita de CSV também é opt-in explícito: use `--reference-summary-csv <path>` para a tabela `reference_summary` e `--reference-comparison-csv <path>` para a tabela `reference_comparison`.
 
+Gerar um pacote local de outputs prontos para revisão do artigo:
+
+```bash
+rtk uv run sandbox-aero build-article-package --run-id smoke_article_package --package-mode smoke --output-root outputs/article_ready --sample-count 6 --batch-size 3 --sampling-method lhs --sampling-method mc --reference-sample-count 12 --reference-mode smoke --seed 2026 --reference-seed 3026 --confidence-level 0.95 --relative-epsilon 0.02 --n-min 3 --k-confirm 2 --asapy-threshold 0.02 --fixed-budget 6
+```
+
+Esse comando smoke gera uma rodada reduzida para validar o fluxo de empacotamento. A interface implementada aceita as opções `--run-id`, `--package-mode`, `--output-root`, `--sample-count`, `--batch-size`, `--seed`, `--sampling-method`, `--reference-sample-count`, `--reference-seed`, `--altitude-min-ft`, `--altitude-max-ft`, `--speed-min-kt`, `--speed-max-kt`, `--confidence-level`, `--relative-epsilon`, `--n-min`, `--k-confirm`, `--asapy-threshold`, `--fixed-budget` e `--reference-mode`.
+
+Para uma rodada candidata a evidência de artigo, use `--package-mode full`, preserve `N_ref = 5000` com `--reference-sample-count 5000` e use um `--run-id` novo:
+
+```bash
+rtk uv run sandbox-aero build-article-package --run-id full_article_candidate --package-mode full --output-root outputs/article_ready --sample-count 1000 --batch-size 50 --reference-sample-count 5000 --reference-mode full --seed 2026 --reference-seed 3026
+```
+
+O pacote é sempre um artefato local sob `outputs/article_ready/<run_id>/`, não é versionado e não publica nem sincroniza dados com Notion, Overleaf, GitHub releases, armazenamento externo ou qualquer outro destino de rede. O `run_id` precisa ser seguro para nome de diretório; se o diretório da rodada já existir e não estiver vazio, o comando falha para evitar sobrescrita acidental.
+
+Layout esperado do pacote:
+
+```text
+outputs/article_ready/<run_id>/
+├── manifest.json
+├── crosswalk.csv
+├── data/
+│   ├── reference_summary.csv
+│   └── reference_comparison.csv
+├── tables/
+│   ├── table_1_experimental_configuration.csv
+│   └── table_2_method_comparison.csv
+└── figures/
+    ├── figure_1_conceptual_scenario.pdf
+    ├── figure_2_experimental_cycle.pdf
+    └── figure_3_primary_result.pdf
+```
+
+Artefatos obrigatórios:
+
+- caminhos relativos esperados: `manifest.json`, `crosswalk.csv`, `data/reference_summary.csv`, `data/reference_comparison.csv`, `tables/table_1_experimental_configuration.csv`, `tables/table_2_method_comparison.csv`, `figures/figure_1_conceptual_scenario.pdf`, `figures/figure_2_experimental_cycle.pdf` e `figures/figure_3_primary_result.pdf`.
+- `manifest.json`: identifica `run_id`, modo (`smoke` ou `full`), configuração, seeds, métodos, arquivos produzidos e caveats metodológicos.
+- `crosswalk.csv`: liga cada exhibit do artigo aos arquivos, dados-fonte, métodos, campos usados e caveats.
+- CSVs de dados em `data/`: `reference_summary.csv` e `reference_comparison.csv`.
+- CSVs de tabelas em `tables/`: `table_1_experimental_configuration.csv` e `table_2_method_comparison.csv`.
+- Figuras vetoriais PDF em `figures/`: `figure_1_conceptual_scenario.pdf`, `figure_2_experimental_cycle.pdf` e `figure_3_primary_result.pdf`.
+
+Interpretação segura do `build-article-package`:
+
+- `smoke` é somente validação local de fluxo e demonstração reduzida; não trate como evidência SIGE 2026.
+- `full` é pacote candidato a evidência de artigo, mas ainda requer revisão humana antes de qualquer uso externo.
+- O sandbox continua sendo uma bancada estocástica simplificada, sintética e local; não é simulador aeronáutico de alta fidelidade, não integra ASA real e não integra AsaPy real.
+- As figuras e tabelas ajudam a revisar a bancada e seus critérios; elas não declaram vencedor, não automatizam conclusões do artigo e não publicam artefatos.
+
+Comandos de verificação usados para esta atualização de documentação:
+
+```bash
+rtk uv run sandbox-aero build-article-package --run-id task07_smoke_20260617 --package-mode smoke --output-root outputs/article_ready --sample-count 6 --batch-size 3 --sampling-method lhs --sampling-method mc --reference-sample-count 12 --reference-mode smoke --seed 2026 --reference-seed 3026 --confidence-level 0.95 --relative-epsilon 0.02 --n-min 3 --k-confirm 2 --asapy-threshold 0.02 --fixed-budget 6
+rtk uv run pytest tests/test_readme_documentation.py tests/test_slice_tracker_documentation.py tests/test_cli.py::test_cli_build_article_package_reduced_real_command_writes_complete_smoke_package tests/reporting/test_package.py
+COVERAGE_FILE=outputs/article_ready/task07_coverage.coverage rtk uv run --with coverage coverage run -m pytest tests/test_readme_documentation.py tests/test_slice_tracker_documentation.py tests/test_cli.py::test_cli_build_article_package_reduced_real_command_writes_complete_smoke_package tests/reporting/test_package.py
+COVERAGE_FILE=outputs/article_ready/task07_coverage.coverage rtk uv run --with coverage coverage report --include='tests/test_readme_documentation.py,tests/test_slice_tracker_documentation.py'
+rtk uv run pytest
+rtk uv run ruff check .
+rtk uv run ruff format --check .
+```
+
+Evidência local registrada em 2026-06-17: o smoke CLI acima retornou sucesso e produziu `manifest.json`, `crosswalk.csv`, os dois CSVs de dados, os dois CSVs de tabelas e as três figuras PDF vetoriais sob `outputs/article_ready/task07_smoke_20260617/`. A validação local registrou testes direcionados de documentação/CLI/reporting com `28 passed`, cobertura dos testes de documentação tocados com `100%`, suíte completa com `651 passed`, `ruff check .` com `All checks passed!` e `ruff format --check .` com `55 files already formatted`.
+
 Executar a prova rápida do cenário smoke:
 
 ```bash
@@ -169,7 +233,7 @@ rtk uv run sandbox-aero smoke-scenario
 
 Esse comando avalia um único ponto da bancada de rota sintética com modelo reduzido, normalizado e inspirado em Breguet. Ele imprime no terminal o rótulo `synthetic-route-model-v1`, os inputs usados (`route_distance_nm`, `altitude_ft`, `speed_kt`, `seed`), os outputs amostrais (`fuel_consumed`, `time_of_flight_hours`), diagnósticos concisos (`wind_component_kt`, `noise_factor`, `ground_speed_kt`, `lift_drag_ratio`) e o sinal `SUCCESS`. Ele não exige leitura de arquivos gerados e não é validação de um simulador aeronáutico.
 
-Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória, comparação inicial de critérios de stopping, comparação com referência empírica e um smoke de cenário. Eles ainda não executam geração final de artefatos do artigo, integração ASA/AsaPy real nem simulador aeronáutico de alta fidelidade. Comandos de campanha v1 e geração de outputs finais serão documentados quando forem implementados.
+Escopo: os comandos atuais oferecem inspeções locais da bancada sintética: versão, prévia de plano amostral, execução em batches em memória, comparação inicial de critérios de stopping, comparação com referência empírica, pacote local de outputs do artigo e um smoke de cenário. Eles não executam integração ASA/AsaPy real, simulador aeronáutico de alta fidelidade, publicação externa, escrita de manuscrito, upload para Overleaf/Notion ou sincronização de artefatos gerados.
 
 ## Compozy e Skeeper
 

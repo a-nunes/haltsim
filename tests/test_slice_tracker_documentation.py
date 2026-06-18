@@ -58,16 +58,54 @@ def test_slice_tracker_records_canonical_prd_context_without_formal_slice_prd():
     assert "scenario-model-hardening-slice/_prd.md" not in prd_context
 
 
-def test_slice_tracker_next_action_uses_hardened_model_evidence_before_reference_work():
-    tracker_text = read_slice_tracker()
-    hardening_row = row_for_slice("Scenario Model Hardening Slice")
-    reference_row = row_for_slice("Empirical reference and comparison slice")
+def test_slice_tracker_records_article_ready_outputs_slice_as_verified():
+    row = row_for_slice("Article-ready outputs slice")
+    next_review_note = row[7]
 
-    assert hardening_row[0] == "5"
+    assert row[0] == "7"
+    assert row[2] == "implemented"
+    assert row[3] == "Slices 1–6 implemented"
+    assert row[4] == "`.compozy/tasks/article-ready-outputs-slice/_prd.md`"
+    assert row[5] == "`.compozy/tasks/article-ready-outputs-slice/_techspec.md`"
+    assert row[6] == "completed and verified"
+    assert "sandbox-aero build-article-package" in next_review_note
+    assert "outputs/article_ready/<run_id>/" in next_review_note
+    assert "manifest.json" in next_review_note
+    assert "crosswalk.csv" in next_review_note
+    assert "three vector PDF figures" in next_review_note
+    assert "task07_smoke_20260617" in next_review_note
+    assert "28 passed" in next_review_note
+    assert "651 passed" in next_review_note
+    assert "All checks passed!" in next_review_note
+    assert "55 files already formatted" in next_review_note
+    assert "1098009 bytes" in next_review_note
+    assert "post-change sync hit the same guardrail" in next_review_note
+
+
+def test_slice_tracker_next_action_points_to_operational_cli_workflow_slice():
+    tracker_text = read_slice_tracker()
+    reference_row = row_for_slice("Empirical reference and comparison slice")
+    article_row = row_for_slice("Article-ready outputs slice")
+    operational_row = row_for_slice("Operational CLI and workflow slice")
+
     assert reference_row[0] == "6"
-    assert reference_row[3] == "Slices 1–5 implemented"
-    assert "qa/verification-report.md" in tracker_text
-    assert "synthetic-route-model-v1" in tracker_text
-    assert "hardened synthetic route model" in tracker_text
-    for diagnostic_field in MODEL_DIAGNOSTIC_FIELDS:
-        assert diagnostic_field in tracker_text
+    assert reference_row[2] == "implemented"
+    assert article_row[0] == "7"
+    assert article_row[2] == "implemented"
+    assert operational_row[0] == "8"
+    assert operational_row[2] == "planned"
+    assert operational_row[3] == "Slices 1–7 implemented"
+    assert "Current next action" in tracker_text
+    assert "Operational CLI and workflow slice" in tracker_text
+    assert "sandbox-aero build-article-package" in tracker_text
+    assert "local-only publication boundary" in tracker_text
+    for forbidden_scope in (
+        "Notion",
+        "Overleaf",
+        "GitHub release",
+        "external storage",
+        "ASA",
+        "real AsaPy",
+        "high-fidelity simulation",
+    ):
+        assert forbidden_scope in tracker_text

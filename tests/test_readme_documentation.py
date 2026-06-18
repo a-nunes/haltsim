@@ -12,6 +12,14 @@ from sandbox_aero.experiments import (
 from sandbox_aero.experiments.stopping_comparison import (
     REFERENCE_COMPARISON_COLUMNS as STOPPING_REFERENCE_COMPARISON_COLUMNS,
 )
+from sandbox_aero.reporting import (
+    CROSSWALK_FILENAME,
+    MANIFEST_FILENAME,
+    REQUIRED_ARTIFACT_RELATIVE_PATHS,
+    REQUIRED_DATA_FILENAMES,
+    REQUIRED_FIGURE_FILENAMES,
+    REQUIRED_TABLE_FILENAMES,
+)
 
 README_PATH = Path(__file__).resolve().parents[1] / "README.md"
 DOCUMENTED_COMMAND_PREFIX = ["rtk", "uv", "run", "sandbox-aero"]
@@ -59,6 +67,123 @@ EXPECTED_REFERENCE_FULL_ARGS = [
     "--reference-seed",
     "3026",
 ]
+EXPECTED_ARTICLE_PACKAGE_SMOKE_ARGS = [
+    "build-article-package",
+    "--run-id",
+    "smoke_article_package",
+    "--package-mode",
+    "smoke",
+    "--output-root",
+    "outputs/article_ready",
+    "--sample-count",
+    "6",
+    "--batch-size",
+    "3",
+    "--sampling-method",
+    "lhs",
+    "--sampling-method",
+    "mc",
+    "--reference-sample-count",
+    "12",
+    "--reference-mode",
+    "smoke",
+    "--seed",
+    "2026",
+    "--reference-seed",
+    "3026",
+    "--confidence-level",
+    "0.95",
+    "--relative-epsilon",
+    "0.02",
+    "--n-min",
+    "3",
+    "--k-confirm",
+    "2",
+    "--asapy-threshold",
+    "0.02",
+    "--fixed-budget",
+    "6",
+]
+EXPECTED_ARTICLE_PACKAGE_FULL_ARGS = [
+    "build-article-package",
+    "--run-id",
+    "full_article_candidate",
+    "--package-mode",
+    "full",
+    "--output-root",
+    "outputs/article_ready",
+    "--sample-count",
+    "1000",
+    "--batch-size",
+    "50",
+    "--reference-sample-count",
+    "5000",
+    "--reference-mode",
+    "full",
+    "--seed",
+    "2026",
+    "--reference-seed",
+    "3026",
+]
+EXPECTED_ARTICLE_PACKAGE_QA_ARGS = [
+    "build-article-package",
+    "--run-id",
+    "task07_smoke_20260617",
+    "--package-mode",
+    "smoke",
+    "--output-root",
+    "outputs/article_ready",
+    "--sample-count",
+    "6",
+    "--batch-size",
+    "3",
+    "--sampling-method",
+    "lhs",
+    "--sampling-method",
+    "mc",
+    "--reference-sample-count",
+    "12",
+    "--reference-mode",
+    "smoke",
+    "--seed",
+    "2026",
+    "--reference-seed",
+    "3026",
+    "--confidence-level",
+    "0.95",
+    "--relative-epsilon",
+    "0.02",
+    "--n-min",
+    "3",
+    "--k-confirm",
+    "2",
+    "--asapy-threshold",
+    "0.02",
+    "--fixed-budget",
+    "6",
+]
+EXPECTED_ARTICLE_PACKAGE_OPTION_NAMES = (
+    "--run-id",
+    "--package-mode",
+    "--output-root",
+    "--sample-count",
+    "--batch-size",
+    "--seed",
+    "--sampling-method",
+    "--reference-sample-count",
+    "--reference-seed",
+    "--altitude-min-ft",
+    "--altitude-max-ft",
+    "--speed-min-kt",
+    "--speed-max-kt",
+    "--confidence-level",
+    "--relative-epsilon",
+    "--n-min",
+    "--k-confirm",
+    "--asapy-threshold",
+    "--fixed-budget",
+    "--reference-mode",
+)
 EXPECTED_SMOKE_ARGS = ["smoke-scenario"]
 REFERENCE_SUMMARY_REQUIRED_FIELDS = (
     "reference_id",
@@ -135,6 +260,10 @@ def documented_smoke_scenario_args() -> list[list[str]]:
     return documented_cli_args("smoke-scenario")
 
 
+def documented_article_package_args() -> list[list[str]]:
+    return documented_cli_args("build-article-package")
+
+
 def assert_compare_stopping_output(stdout: str) -> None:
     for marker in (
         "sampling_method",
@@ -169,6 +298,22 @@ def assert_smoke_scenario_output(stdout: str) -> None:
         "not ASA",
         "not real AsaPy",
         "not a high-fidelity aeronautical simulator",
+    ):
+        assert marker in stdout
+
+
+def assert_article_package_output(stdout: str, package_dir: Path) -> None:
+    for marker in (
+        "Article package built",
+        f"Package directory: {package_dir}",
+        "Manifest:",
+        MANIFEST_FILENAME,
+        "Crosswalk:",
+        CROSSWALK_FILENAME,
+        "Data artifacts:",
+        "Table artifacts:",
+        "Figure artifacts:",
+        "WARNING: smoke package uses reduced local evidence",
     ):
         assert marker in stdout
 
@@ -229,6 +374,79 @@ def test_readme_documents_compare_reference_commands_smoke_and_full_evidence():
     assert "--reference-mode full" in readme
     assert "--reference-summary-csv <path>" in readme
     assert "--reference-comparison-csv <path>" in readme
+
+
+def test_readme_documents_article_package_commands_and_exact_option_names():
+    readme = read_readme()
+
+    assert documented_article_package_args() == [
+        EXPECTED_ARTICLE_PACKAGE_SMOKE_ARGS,
+        EXPECTED_ARTICLE_PACKAGE_FULL_ARGS,
+        EXPECTED_ARTICLE_PACKAGE_QA_ARGS,
+    ]
+    assert "sandbox-aero build-article-package" in readme
+    for option_name in EXPECTED_ARTICLE_PACKAGE_OPTION_NAMES:
+        assert f"`{option_name}`" in readme
+
+
+def test_readme_documents_article_package_layout_and_required_artifacts():
+    readme = read_readme()
+
+    assert "outputs/article_ready/<run_id>/" in readme
+    assert "Artefatos obrigatórios" in readme
+    assert MANIFEST_FILENAME in readme
+    assert CROSSWALK_FILENAME in readme
+    for relative_path in REQUIRED_ARTIFACT_RELATIVE_PATHS:
+        assert relative_path.as_posix() in readme
+    for filename in (
+        *REQUIRED_DATA_FILENAMES,
+        *REQUIRED_TABLE_FILENAMES,
+        *REQUIRED_FIGURE_FILENAMES,
+    ):
+        assert filename in readme
+
+
+def test_readme_documents_article_package_smoke_full_and_local_only_caveats():
+    readme = read_readme()
+
+    assert "`smoke` é somente validação local de fluxo" in readme
+    assert "não trate como evidência SIGE 2026" in readme
+    assert "`full` é pacote candidato a evidência de artigo" in readme
+    assert "requer revisão humana" in readme
+    assert "não é versionado" in readme
+    assert "não publica nem sincroniza dados com Notion, Overleaf, GitHub releases" in readme
+    assert "qualquer outro destino de rede" in readme
+    assert "não é simulador aeronáutico de alta fidelidade" in readme
+    assert "não integra ASA real" in readme
+    assert "não integra AsaPy real" in readme
+
+
+def test_readme_documented_article_package_smoke_command_writes_required_artifacts(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    monkeypatch.chdir(tmp_path)
+    smoke_args = documented_article_package_args()[0]
+
+    exit_code = main(smoke_args)
+
+    captured = capsys.readouterr()
+    package_dir = tmp_path / "outputs" / "article_ready" / "smoke_article_package"
+    produced_files = [path for path in package_dir.rglob("*") if path.is_file()]
+
+    assert smoke_args == EXPECTED_ARTICLE_PACKAGE_SMOKE_ARGS
+    assert exit_code == 0
+    assert captured.err == ""
+    assert_article_package_output(
+        captured.out,
+        package_dir=Path("outputs/article_ready/smoke_article_package"),
+    )
+    assert sorted(path.relative_to(package_dir) for path in produced_files) == sorted(
+        REQUIRED_ARTIFACT_RELATIVE_PATHS
+    )
+    for figure_path in (package_dir / "figures").glob("*.pdf"):
+        assert figure_path.stat().st_size > 100
 
 
 def test_readme_documents_reference_output_order_and_key_fields():
