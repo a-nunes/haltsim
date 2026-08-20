@@ -411,7 +411,8 @@ def test_readme_documents_article_package_smoke_full_and_local_only_caveats():
 
     assert "`smoke` é somente validação local de fluxo" in readme
     assert "não trate como evidência SIGE 2026" in readme
-    assert "`full` é pacote candidato a evidência de artigo" in readme
+    assert "`full` demonstra o fluxo completo de reporting" in readme
+    assert "não é a evidência do experimento SIGE 2026" in readme
     assert "requer revisão humana" in readme
     assert "não é versionado" in readme
     assert "não publica nem sincroniza dados com Notion, Overleaf, GitHub releases" in readme

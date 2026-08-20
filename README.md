@@ -161,7 +161,17 @@ Interpretação segura do `compare-reference`:
 
 A escrita de CSV também é opt-in explícito: use `--reference-summary-csv <path>` para a tabela `reference_summary` e `--reference-comparison-csv <path>` para a tabela `reference_comparison`.
 
-Gerar um pacote local de outputs prontos para revisão do artigo:
+Reproduzir o experimento de 8.000 resultados relatado no SIGE 2026:
+
+```bash
+rtk uv run python repro/sige-2026/run_empirical_coverage_study.py
+rtk uv run python repro/sige-2026/generate_boxplot_amostras.py
+rtk uv run pytest tests/repro/test_sige_2026_empirical_coverage.py
+```
+
+Essa execução usa referência LHS com `N_ref = 100000`, 1.000 campanhas por combinação, `n_max = 300` e batch 3. É computacionalmente cara. Os outputs permanecem fora do Git; a cópia acadêmica usada pelo manuscrito é preservada separadamente com hashes e proveniência. Esse estudo não deve ser confundido com os pacotes comparativos `build-article-package` abaixo, que usam outro desenho experimental.
+
+Gerar um pacote local de outputs para revisar o fluxo de reporting:
 
 ```bash
 rtk uv run sandbox-aero build-article-package --run-id smoke_article_package --package-mode smoke --output-root outputs/article_ready --sample-count 6 --batch-size 3 --sampling-method lhs --sampling-method mc --reference-sample-count 12 --reference-mode smoke --seed 2026 --reference-seed 3026 --confidence-level 0.95 --relative-epsilon 0.02 --n-min 3 --k-confirm 2 --asapy-threshold 0.02 --fixed-budget 6
@@ -169,7 +179,7 @@ rtk uv run sandbox-aero build-article-package --run-id smoke_article_package --p
 
 Esse comando smoke gera uma rodada reduzida para validar o fluxo de empacotamento. A interface implementada aceita as opções `--run-id`, `--package-mode`, `--output-root`, `--sample-count`, `--batch-size`, `--seed`, `--sampling-method`, `--reference-sample-count`, `--reference-seed`, `--altitude-min-ft`, `--altitude-max-ft`, `--speed-min-kt`, `--speed-max-kt`, `--confidence-level`, `--relative-epsilon`, `--n-min`, `--k-confirm`, `--asapy-threshold`, `--fixed-budget` e `--reference-mode`.
 
-Para uma rodada candidata a evidência de artigo, use `--package-mode full`, preserve `N_ref = 5000` com `--reference-sample-count 5000` e use um `--run-id` novo:
+Para uma rodada completa de demonstração do reporting, use `--package-mode full`, preserve `N_ref = 5000` com `--reference-sample-count 5000` e use um `--run-id` novo. Esse pacote não reproduz o experimento SIGE 2026:
 
 ```bash
 rtk uv run sandbox-aero build-article-package --run-id full_article_candidate --package-mode full --output-root outputs/article_ready --sample-count 1000 --batch-size 50 --reference-sample-count 5000 --reference-mode full --seed 2026 --reference-seed 3026
@@ -207,7 +217,7 @@ Artefatos obrigatórios:
 Interpretação segura do `build-article-package`:
 
 - `smoke` é somente validação local de fluxo e demonstração reduzida; não trate como evidência SIGE 2026.
-- `full` é pacote candidato a evidência de artigo, mas ainda requer revisão humana antes de qualquer uso externo.
+- `full` demonstra o fluxo completo de reporting, mas não é a evidência do experimento SIGE 2026 e requer revisão humana antes de qualquer uso externo.
 - O sandbox continua sendo uma bancada estocástica simplificada, sintética e local; não é simulador aeronáutico de alta fidelidade, não integra ASA real e não integra AsaPy real.
 - As figuras e tabelas ajudam a revisar a bancada e seus critérios; elas não declaram vencedor, não automatizam conclusões do artigo e não publicam artefatos.
 

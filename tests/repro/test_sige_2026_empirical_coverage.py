@@ -1,0 +1,157 @@
+import importlib.util
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from sandbox_aero.experiments import BatchExecutionConfig, execute_sampling_plan_in_batches
+from sandbox_aero.sampling import SamplingPlanConfig, generate_sampling_plan
+
+SCRIPT_PATH = (
+    Path(__file__).resolve().parents[2] / "repro" / "sige-2026" / "run_empirical_coverage_study.py"
+)
+SCRIPT_SPEC = importlib.util.spec_from_file_location("run_empirical_coverage_study", SCRIPT_PATH)
+assert SCRIPT_SPEC is not None
+coverage_study = importlib.util.module_from_spec(SCRIPT_SPEC)
+sys.modules[SCRIPT_SPEC.name] = coverage_study
+assert SCRIPT_SPEC.loader is not None
+SCRIPT_SPEC.loader.exec_module(coverage_study)
+
+CAMPAIGN_RESULT_COLUMNS = coverage_study.CAMPAIGN_RESULT_COLUMNS
+COVERAGE_ANALYSIS_COLUMNS = coverage_study.COVERAGE_ANALYSIS_COLUMNS
+COVERAGE_ANALYSIS_FILENAME = coverage_study.COVERAGE_ANALYSIS_FILENAME
+CAMPAIGN_RESULTS_FILENAME = coverage_study.CAMPAIGN_RESULTS_FILENAME
+EVALUATION_MODE_OPERATIONAL_STOP = coverage_study.EVALUATION_MODE_OPERATIONAL_STOP
+EmpiricalCoverageStudyConfig = coverage_study.EmpiricalCoverageStudyConfig
+build_campaign_results = coverage_study.build_campaign_results
+build_coverage_analysis = coverage_study.build_coverage_analysis
+build_empirical_coverage_study = coverage_study.build_empirical_coverage_study
+build_lhs_reference = coverage_study.build_lhs_reference
+write_study_outputs = coverage_study.write_study_outputs
+
+
+@pytest.mark.parametrize("sampling_method", ["lhs", "mc"])
+def test_vectorized_execution_matches_canonical_batch_execution(sampling_method):
+    plan = generate_sampling_plan(
+        SamplingPlanConfig(sampling_method=sampling_method, sample_count=9, seed=2026)
+    )
+    config = BatchExecutionConfig(batch_size=3)
+
+    canonical = execute_sampling_plan_in_batches(plan, config)
+    vectorized = coverage_study._execute_sampling_plan_in_vectorized_batches(plan, config)
+
+    pd.testing.assert_frame_equal(vectorized.batch_progress, canonical.batch_progress)
+    pd.testing.assert_frame_equal(
+        vectorized.sample_results,
+        canonical.sample_results,
+        check_exact=False,
+        rtol=1e-12,
+        atol=1e-12,
+    )
+
+
+def make_smoke_config(**overrides) -> EmpiricalCoverageStudyConfig:
+    kwargs = {
+        "campaign_count": 2,
+        "reference_sample_count": 12,
+        "sample_count": 12,
+        "fixed_budget": 12,
+        "n_min": 6,
+        "batch_size": 3,
+        "campaign_seed_start": 2026,
+        "reference_seed": 3026,
+    }
+    kwargs.update(overrides)
+    return EmpiricalCoverageStudyConfig(**kwargs)
+
+
+def test_lhs_reference_is_deterministic_and_uses_shared_lhs_label():
+    config = make_smoke_config(reference_sample_count=9)
+
+    first = build_lhs_reference(config)
+    second = build_lhs_reference(config)
+
+    assert first == second
+    assert first.reference_id == "empirical_lhs_n9_seed3026"
+    assert first.reference_sampling_method == "lhs"
+    assert first.reference_sample_count == 9
+    assert first.reference_mean_fuel_consumed > 0
+    assert first.reference_min_fuel_consumed > 0
+
+
+def test_campaign_results_have_expected_operational_stop_rows_and_reference_metrics():
+    config = make_smoke_config(campaign_count=3)
+    reference_truth = build_lhs_reference(config)
+
+    campaign_results = build_campaign_results(config, reference_truth)
+
+    assert list(campaign_results.columns) == list(CAMPAIGN_RESULT_COLUMNS)
+    assert len(campaign_results) == 3 * 2 * 4
+    assert set(campaign_results["sampling_method"]) == {"lhs", "mc"}
+    assert set(campaign_results["stopping_method"]) == {
+        "fixed_budget",
+        "naive_fwci",
+        "confirmed_fwci",
+        "asapy_relative_change",
+    }
+    assert set(campaign_results["evaluation_mode"]) == {EVALUATION_MODE_OPERATIONAL_STOP}
+    assert set(campaign_results["reference_sampling_method"]) == {"lhs"}
+    assert set(campaign_results["reference_sample_count"]) == {config.reference_sample_count}
+    assert campaign_results["ci_contains_reference_mean"].dtype == bool
+    assert campaign_results["precision_target_met"].dtype == bool
+    assert campaign_results["coverage_and_precision_met"].dtype == bool
+    assert campaign_results["reference_absolute_error"].ge(0).all()
+    assert campaign_results["samples_used"].between(config.n_min, config.sample_count).all()
+
+
+def test_coverage_analysis_has_one_row_per_sampling_method_and_stopping_method():
+    config = make_smoke_config(campaign_count=3)
+    result = build_empirical_coverage_study(config)
+
+    analysis = result.coverage_analysis
+
+    assert list(analysis.columns) == list(COVERAGE_ANALYSIS_COLUMNS)
+    assert len(analysis) == 2 * 4
+    assert set(analysis["sampling_method"]) == {"lhs", "mc"}
+    assert set(analysis["stopping_method"]) == {
+        "fixed_budget",
+        "naive_fwci",
+        "confirmed_fwci",
+        "asapy_relative_change",
+    }
+    assert set(analysis["campaign_count"]) == {3}
+    assert analysis["ci_contains_reference_mean_rate"].between(0, 1).all()
+    assert analysis["precision_target_met_rate"].between(0, 1).all()
+    assert analysis["coverage_and_precision_met_rate"].between(0, 1).all()
+    assert analysis["n_max_reached_rate"].between(0, 1).all()
+
+
+def test_coverage_analysis_rejects_missing_required_campaign_columns():
+    config = make_smoke_config()
+    result = build_empirical_coverage_study(config)
+
+    with pytest.raises(ValueError, match="campaign_results.*reference_error"):
+        build_coverage_analysis(result.campaign_results.drop(columns=["reference_error"]))
+
+
+def test_write_study_outputs_writes_two_csvs_under_tmp_path(tmp_path):
+    output_dir = tmp_path / "coverage_outputs"
+    config = make_smoke_config(output_dir=output_dir)
+    result = build_empirical_coverage_study(config)
+
+    paths = write_study_outputs(result, config)
+
+    assert paths.campaign_results_csv == output_dir / CAMPAIGN_RESULTS_FILENAME
+    assert paths.coverage_analysis_csv == output_dir / COVERAGE_ANALYSIS_FILENAME
+    assert paths.campaign_results_csv.exists()
+    assert paths.coverage_analysis_csv.exists()
+    written_campaigns = pd.read_csv(paths.campaign_results_csv)
+    written_analysis = pd.read_csv(paths.coverage_analysis_csv)
+    assert len(written_campaigns) == 2 * 2 * 4
+    assert len(written_analysis) == 2 * 4
+
+    with pytest.raises(FileExistsError, match="already exists"):
+        write_study_outputs(result, config)
+
+    write_study_outputs(result, config, overwrite=True)
