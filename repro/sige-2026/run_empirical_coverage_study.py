@@ -61,6 +61,7 @@ DEFAULT_BATCH_SIZE: Final = 3
 DEFAULT_CAMPAIGN_SEED_START: Final = 2026
 DEFAULT_REFERENCE_SEED: Final = 3026
 DEFAULT_OUTPUT_DIR: Final = Path("outputs/empirical_coverage/lhs_truth_n100000_budget300_batch3")
+REFERENCE_RESULTS_FILENAME: Final = "reference_results.csv"
 CAMPAIGN_RESULTS_FILENAME: Final = "campaign_results.csv"
 COVERAGE_ANALYSIS_FILENAME: Final = "coverage_analysis.csv"
 
@@ -204,6 +205,7 @@ class EmpiricalCoverageStudyResult:
     """In-memory outputs produced by the empirical coverage study."""
 
     reference_truth: ReferenceTruth
+    reference_results: pd.DataFrame
     campaign_results: pd.DataFrame
     coverage_analysis: pd.DataFrame
 
@@ -212,6 +214,7 @@ class EmpiricalCoverageStudyResult:
 class EmpiricalCoverageOutputPaths:
     """Filesystem paths written by the local study script."""
 
+    reference_results_csv: Path
     campaign_results_csv: Path
     coverage_analysis_csv: Path
 
@@ -220,18 +223,27 @@ def build_empirical_coverage_study(
     config: EmpiricalCoverageStudyConfig,
 ) -> EmpiricalCoverageStudyResult:
     """Build reference, campaign-level rows, and aggregate coverage analysis in memory."""
-    reference_truth = build_lhs_reference(config)
+    reference_truth, reference_results = build_lhs_reference_evidence(config)
     campaign_results = build_campaign_results(config, reference_truth)
     coverage_analysis = build_coverage_analysis(campaign_results)
     return EmpiricalCoverageStudyResult(
         reference_truth=reference_truth,
+        reference_results=reference_results,
         campaign_results=campaign_results,
         coverage_analysis=coverage_analysis,
     )
 
 
 def build_lhs_reference(config: EmpiricalCoverageStudyConfig) -> ReferenceTruth:
-    """Generate the shared high-sampling LHS empirical reference for this study."""
+    """Generate summary metadata for the shared high-sampling LHS reference."""
+    reference_truth, _ = build_lhs_reference_evidence(config)
+    return reference_truth
+
+
+def build_lhs_reference_evidence(
+    config: EmpiricalCoverageStudyConfig,
+) -> tuple[ReferenceTruth, pd.DataFrame]:
+    """Generate the shared LHS reference summary and all sample-level observations."""
     plan = generate_sampling_plan(
         SamplingPlanConfig(
             sampling_method=config.reference_sampling_method,
@@ -243,8 +255,9 @@ def build_lhs_reference(config: EmpiricalCoverageStudyConfig) -> ReferenceTruth:
         plan,
         BatchExecutionConfig(batch_size=config.batch_size),
     )
-    fuel_values = pd.to_numeric(evidence.sample_results["fuel_consumed"], errors="raise")
-    return ReferenceTruth(
+    reference_results = evidence.sample_results
+    fuel_values = pd.to_numeric(reference_results["fuel_consumed"], errors="raise")
+    reference_truth = ReferenceTruth(
         reference_id=_reference_id(
             sampling_method=config.reference_sampling_method,
             sample_count=config.reference_sample_count,
@@ -257,6 +270,7 @@ def build_lhs_reference(config: EmpiricalCoverageStudyConfig) -> ReferenceTruth:
         reference_mean_fuel_consumed=float(fuel_values.mean()),
         reference_min_fuel_consumed=float(fuel_values.min()),
     )
+    return reference_truth, reference_results
 
 
 def build_campaign_results(
@@ -347,14 +361,17 @@ def write_study_outputs(
     *,
     overwrite: bool = False,
 ) -> EmpiricalCoverageOutputPaths:
-    """Write the two requested CSV artifacts under the configured output directory."""
+    """Write the reference, campaign, and aggregate CSVs under the output directory."""
     config.output_dir.mkdir(parents=True, exist_ok=True)
     output_paths = EmpiricalCoverageOutputPaths(
+        reference_results_csv=config.output_dir / REFERENCE_RESULTS_FILENAME,
         campaign_results_csv=config.output_dir / CAMPAIGN_RESULTS_FILENAME,
         coverage_analysis_csv=config.output_dir / COVERAGE_ANALYSIS_FILENAME,
     )
+    _ensure_writable(output_paths.reference_results_csv, overwrite=overwrite)
     _ensure_writable(output_paths.campaign_results_csv, overwrite=overwrite)
     _ensure_writable(output_paths.coverage_analysis_csv, overwrite=overwrite)
+    result.reference_results.to_csv(output_paths.reference_results_csv, index=False)
     result.campaign_results.to_csv(output_paths.campaign_results_csv, index=False)
     result.coverage_analysis.to_csv(output_paths.coverage_analysis_csv, index=False)
     return output_paths
@@ -727,7 +744,7 @@ def config_from_args(args: argparse.Namespace) -> EmpiricalCoverageStudyConfig:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the local study and write the two requested CSV outputs."""
+    """Run the local study and write the three evidence CSV outputs."""
     args = parse_args(argv)
     config = config_from_args(args)
     result = build_empirical_coverage_study(config)
@@ -735,8 +752,10 @@ def main(argv: list[str] | None = None) -> int:
 
     print("Empirical coverage study completed")
     print(f"Reference ID: {result.reference_truth.reference_id}")
+    print(f"Reference rows: {len(result.reference_results)}")
     print(f"Campaign rows: {len(result.campaign_results)}")
     print(f"Coverage rows: {len(result.coverage_analysis)}")
+    print(f"Reference results: {output_paths.reference_results_csv}")
     print(f"Campaign results: {output_paths.campaign_results_csv}")
     print(f"Coverage analysis: {output_paths.coverage_analysis_csv}")
     return 0

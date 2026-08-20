@@ -12,7 +12,13 @@ uv run python repro/sige-2026/run_empirical_coverage_study.py
 
 A configuração padrão executa 1.000 campanhas para cada combinação de LHS/Monte Carlo e quatro critérios de parada, produzindo 8.000 linhas. Usa referência LHS com `N_ref = 100000`, seed 3026, campanhas iniciando na seed 2026, `n_max = 300`, `n_min = 100` e batches de 3.
 
-Os CSVs são escritos em `outputs/empirical_coverage/lhs_truth_n100000_budget300_batch3/`, fora do Git. A cópia acadêmica imutável usada pelo manuscrito reside em `research/haltsim/experiments/sige-2026/` no workspace acadêmico.
+Três CSVs são escritos em `outputs/empirical_coverage/lhs_truth_n100000_budget300_batch3/`, fora do Git:
+
+- `reference_results.csv`: as 100.000 observações LHS usadas para calcular o baseline empírico;
+- `campaign_results.csv`: os 8.000 resultados finais das campanhas;
+- `coverage_analysis.csv`: as oito linhas agregadas.
+
+A cópia acadêmica imutável usada pelo manuscrito reside em `research/haltsim/experiments/sige-2026/` no workspace acadêmico.
 
 ## Figura
 

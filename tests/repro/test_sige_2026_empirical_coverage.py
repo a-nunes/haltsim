@@ -20,6 +20,7 @@ SCRIPT_SPEC.loader.exec_module(coverage_study)
 
 CAMPAIGN_RESULT_COLUMNS = coverage_study.CAMPAIGN_RESULT_COLUMNS
 COVERAGE_ANALYSIS_COLUMNS = coverage_study.COVERAGE_ANALYSIS_COLUMNS
+REFERENCE_RESULTS_FILENAME = coverage_study.REFERENCE_RESULTS_FILENAME
 COVERAGE_ANALYSIS_FILENAME = coverage_study.COVERAGE_ANALYSIS_FILENAME
 CAMPAIGN_RESULTS_FILENAME = coverage_study.CAMPAIGN_RESULTS_FILENAME
 EVALUATION_MODE_OPERATIONAL_STOP = coverage_study.EVALUATION_MODE_OPERATIONAL_STOP
@@ -80,6 +81,18 @@ def test_lhs_reference_is_deterministic_and_uses_shared_lhs_label():
     assert first.reference_min_fuel_consumed > 0
 
 
+def test_study_preserves_every_reference_observation_and_summary():
+    config = make_smoke_config(reference_sample_count=9)
+
+    result = build_empirical_coverage_study(config)
+    fuel_values = result.reference_results["fuel_consumed"]
+
+    assert len(result.reference_results) == 9
+    assert set(result.reference_results["sampling_method"]) == {"lhs"}
+    assert result.reference_truth.reference_mean_fuel_consumed == pytest.approx(fuel_values.mean())
+    assert result.reference_truth.reference_min_fuel_consumed == pytest.approx(fuel_values.min())
+
+
 def test_campaign_results_have_expected_operational_stop_rows_and_reference_metrics():
     config = make_smoke_config(campaign_count=3)
     reference_truth = build_lhs_reference(config)
@@ -135,19 +148,23 @@ def test_coverage_analysis_rejects_missing_required_campaign_columns():
         build_coverage_analysis(result.campaign_results.drop(columns=["reference_error"]))
 
 
-def test_write_study_outputs_writes_two_csvs_under_tmp_path(tmp_path):
+def test_write_study_outputs_writes_three_csvs_under_tmp_path(tmp_path):
     output_dir = tmp_path / "coverage_outputs"
     config = make_smoke_config(output_dir=output_dir)
     result = build_empirical_coverage_study(config)
 
     paths = write_study_outputs(result, config)
 
+    assert paths.reference_results_csv == output_dir / REFERENCE_RESULTS_FILENAME
     assert paths.campaign_results_csv == output_dir / CAMPAIGN_RESULTS_FILENAME
     assert paths.coverage_analysis_csv == output_dir / COVERAGE_ANALYSIS_FILENAME
+    assert paths.reference_results_csv.exists()
     assert paths.campaign_results_csv.exists()
     assert paths.coverage_analysis_csv.exists()
+    written_reference = pd.read_csv(paths.reference_results_csv)
     written_campaigns = pd.read_csv(paths.campaign_results_csv)
     written_analysis = pd.read_csv(paths.coverage_analysis_csv)
+    assert len(written_reference) == config.reference_sample_count
     assert len(written_campaigns) == 2 * 2 * 4
     assert len(written_analysis) == 2 * 4
 
