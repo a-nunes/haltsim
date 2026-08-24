@@ -4,6 +4,8 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
+.pytest_cache
+.ruff_cache
 
 # Outputs experimentais
 sandbox/outputs/
