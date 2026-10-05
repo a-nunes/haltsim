@@ -38,6 +38,7 @@ Referências metodológicas:
 - `src/sandbox_aero/experiments/` — orquestração de campanhas.
 - `src/sandbox_aero/preprocessing/` — agregação e preparação de outputs.
 - `tests/` — testes automatizados pragmáticos.
+- [`metodology/`](metodology/README.md) — evidências A1–A5 e checklist incremental por cenário da aplicação da metodologia.
 - `outputs/` — resultados gerados localmente; não versionar.
 
 ## Ambiente
@@ -98,6 +99,30 @@ rtk uv run sandbox-aero preview-sampling-plan --method lhs --sample-count 5 --se
 ```
 
 Use `--method mc` para gerar o baseline Monte Carlo com a mesma interface. O comando imprime no terminal uma tabela com `sampling_method`, `sample_id`, `altitude_ft`, `speed_kt` e `seed`; ele não escreve arquivos nem cria outputs persistentes.
+
+Gerar e salvar planos Monte Carlo, um CSV por campanha, **sem executar simulações**:
+
+```bash
+rtk uv run sandbox-aero generate-campaign-plans --method mc --campaign-count 3 --sample-count 300 --seed 2026 --output-dir outputs/campaign_plans/development_01
+rtk uv run sandbox-aero inspect-campaign-plan --input-csv outputs/campaign_plans/development_01/campaign_0001.csv
+```
+
+O primeiro comando cria um diretório novo com `campaign_0001.csv`, `campaign_0002.csv` etc. A seed da campanha é `seed + campaign_id - 1`; cada CSV contém `campaign_id`, `campaign_seed` e as cinco colunas do plano amostral. `--sample-count` determina as linhas disponíveis por campanha, não a quantidade de simulações executadas. Os mesmos argumentos geram os mesmos arquivos, mas campanhas distintas usam seeds distintas. Ranges opcionais são os mesmos do comando de preview.
+
+`manifest.json` registra configuração, política de seeds, formato e SHA-256 dos CSVs. O diretório de destino não pode existir, para impedir sobrescrita de planos. Se houver falha de escrita, arquivos parciais permanecem sem manifesto completo; use outro destino após inspecioná-los. A seed inicial e as seeds de campanha devem caber em inteiro não negativo de 64 bits.
+
+`inspect-campaign-plan` carrega e valida o arquivo, mostra sua identificação e as primeiras linhas e não gera novas amostras. Na biblioteca:
+
+```python
+from pathlib import Path
+from sandbox_aero.sampling.campaign_plans import load_campaign_plan
+
+plan = load_campaign_plan(Path("outputs/campaign_plans/development_01/campaign_0001.csv"))
+```
+
+A leitura preserva ordem, entradas e seeds, sem regeneração. O carregador exige um único identificador/seed de campanha, IDs de amostra consecutivos, método MC e números válidos. Os hashes podem ser conferidos contra o manifesto; o carregador valida o CSV, mas não verifica automaticamente o hash.
+
+Esta feature reutiliza o gerador atual sem modificar MC/LHS ou a reprodução SIGE. Não implementa ampliação de CSV nem parada online. A geração atual permite coincidências de seeds por execução; a política estatística final ainda deve ser avaliada no protocolo. Manter o CSV salvo elimina a necessidade de regenerar o mesmo plano para cada critério. `run-batch-execution` ainda gera seu próprio plano: não o use supondo que ele importa este CSV ou aplica stopping.
 
 Executar uma inspeção de batch execution em memória:
 
