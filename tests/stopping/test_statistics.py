@@ -67,14 +67,17 @@ def test_first_checkpoint_reports_unavailable_relative_change():
     assert evidence.relative_change is None
 
 
-def test_later_checkpoint_calculates_relative_change_from_previous_mean():
+def test_later_checkpoint_calculates_relative_mean_and_standard_deviation_changes():
     evidence = calculate_checkpoint_evidence(
         [100.0, 110.0, 120.0, 130.0],
         previous_mean_estimate=100.0,
+        previous_standard_deviation=10.0,
     )
 
     assert evidence.mean_estimate == pytest.approx(115.0)
+    assert evidence.standard_deviation == pytest.approx(12.909944487358056)
     assert evidence.relative_change == pytest.approx(0.15)
+    assert evidence.relative_standard_deviation_change == pytest.approx(0.2909944487358056)
 
 
 @pytest.mark.parametrize(

@@ -168,7 +168,10 @@ def _asapy_threshold_is_reached(
     evidence: CheckpointEvidence,
 ) -> bool:
     return (
-        evidence.relative_change is not None and evidence.relative_change <= config.asapy_threshold
+        evidence.relative_change is not None
+        and evidence.relative_change <= config.asapy_threshold
+        and evidence.relative_standard_deviation_change is not None
+        and evidence.relative_standard_deviation_change <= config.asapy_threshold
     )
 
 

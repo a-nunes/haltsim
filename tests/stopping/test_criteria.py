@@ -27,6 +27,7 @@ def make_checkpoint(
     *,
     relative_half_width: float | None = None,
     relative_change: float | None = None,
+    relative_standard_deviation_change: float | None = None,
 ) -> CheckpointEvidence:
     return CheckpointEvidence(
         cumulative_sample_count=cumulative_sample_count,
@@ -37,6 +38,7 @@ def make_checkpoint(
         ci_half_width=1.0,
         relative_half_width=relative_half_width,
         relative_change=relative_change,
+        relative_standard_deviation_change=relative_standard_deviation_change,
     )
 
 
@@ -292,7 +294,7 @@ def test_asapy_relative_change_uses_asapy_threshold_not_relative_epsilon():
     assert_continue(decision)
 
 
-def test_asapy_relative_change_stops_when_eligible_relative_change_reaches_threshold():
+def test_asapy_relative_change_requires_mean_and_standard_deviation_stability():
     config = StoppingConfig(
         method=STOPPING_METHOD_ASAPY_RELATIVE_CHANGE,
         n_min=100,
@@ -300,13 +302,26 @@ def test_asapy_relative_change_stops_when_eligible_relative_change_reaches_thres
         asapy_threshold=0.02,
     )
 
-    decision = evaluate_asapy_relative_change_checkpoint(
+    unstable_deviation = evaluate_asapy_relative_change_checkpoint(
         config,
-        make_checkpoint(150, relative_change=0.02),
+        make_checkpoint(
+            150,
+            relative_change=0.01,
+            relative_standard_deviation_change=0.03,
+        ),
+    )
+    stable_checkpoint = evaluate_asapy_relative_change_checkpoint(
+        config,
+        make_checkpoint(
+            150,
+            relative_change=0.02,
+            relative_standard_deviation_change=0.02,
+        ),
     )
 
+    assert_continue(unstable_deviation)
     assert_terminal(
-        decision,
+        stable_checkpoint,
         final_state=FINAL_STATE_STOPPED,
         stop_reason=STOP_REASON_ASAPY_RELATIVE_CHANGE_REACHED,
     )
@@ -397,9 +412,24 @@ def test_confirmed_fwci_rejects_invalid_prior_confirmation_count(invalid_value):
 def test_short_checkpoint_sequence_produces_expected_stop_reason_for_each_method():
     checkpoints = [
         make_checkpoint(50, relative_half_width=0.01, relative_change=None),
-        make_checkpoint(100, relative_half_width=0.03, relative_change=0.03),
-        make_checkpoint(150, relative_half_width=0.015, relative_change=0.025),
-        make_checkpoint(200, relative_half_width=0.01, relative_change=0.015),
+        make_checkpoint(
+            100,
+            relative_half_width=0.03,
+            relative_change=0.03,
+            relative_standard_deviation_change=0.03,
+        ),
+        make_checkpoint(
+            150,
+            relative_half_width=0.015,
+            relative_change=0.025,
+            relative_standard_deviation_change=0.025,
+        ),
+        make_checkpoint(
+            200,
+            relative_half_width=0.01,
+            relative_change=0.015,
+            relative_standard_deviation_change=0.015,
+        ),
     ]
     configs = [
         StoppingConfig(

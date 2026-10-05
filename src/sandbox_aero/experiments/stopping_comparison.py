@@ -66,6 +66,8 @@ BATCH_HISTORY_COLUMNS: Final = (
     "ci_half_width",
     "relative_half_width",
     "relative_change",
+    "standard_deviation",
+    "relative_standard_deviation_change",
 )
 FINAL_COMPARISON_COLUMNS: Final = (
     "sampling_method",
@@ -82,6 +84,8 @@ FINAL_COMPARISON_COLUMNS: Final = (
     "ci_half_width",
     "relative_half_width",
     "relative_change",
+    "standard_deviation",
+    "relative_standard_deviation_change",
     "confirmation_count",
     "confidence_level",
     "relative_epsilon",
@@ -419,6 +423,11 @@ def _build_final_row(
         "ci_half_width": _read_optional_float(checkpoint_row, "ci_half_width"),
         "relative_half_width": _read_optional_float(checkpoint_row, "relative_half_width"),
         "relative_change": _read_optional_float(checkpoint_row, "relative_change"),
+        "standard_deviation": _read_optional_float(checkpoint_row, "standard_deviation"),
+        "relative_standard_deviation_change": _read_optional_float(
+            checkpoint_row,
+            "relative_standard_deviation_change",
+        ),
         "confirmation_count": decision.confirmation_count,
         "confidence_level": config.confidence_level,
         "relative_epsilon": config.relative_epsilon,
@@ -443,6 +452,11 @@ def _checkpoint_evidence_from_row(row: pd.Series) -> CheckpointEvidence:
         ci_half_width=_read_optional_float(row, "ci_half_width"),
         relative_half_width=_read_optional_float(row, "relative_half_width"),
         relative_change=_read_optional_float(row, "relative_change"),
+        standard_deviation=_read_optional_float(row, "standard_deviation"),
+        relative_standard_deviation_change=_read_optional_float(
+            row,
+            "relative_standard_deviation_change",
+        ),
     )
 
 
@@ -460,6 +474,7 @@ def _build_method_history_rows(
 
     rows: list[dict[str, object]] = []
     previous_mean_estimate: float | None = None
+    previous_standard_deviation: float | None = None
     accumulated_batch_ids: list[object] = []
 
     for _, progress_row in method_progress.sort_values("batch_id", kind="stable").iterrows():
@@ -494,6 +509,7 @@ def _build_method_history_rows(
             accumulated_samples,
             confidence_level=confidence_level,
             previous_mean_estimate=previous_mean_estimate,
+            previous_standard_deviation=previous_standard_deviation,
         )
         if checkpoint_evidence.cumulative_sample_count != cumulative_sample_count:
             raise ValueError(
@@ -514,9 +530,14 @@ def _build_method_history_rows(
                 "ci_half_width": checkpoint_evidence.ci_half_width,
                 "relative_half_width": checkpoint_evidence.relative_half_width,
                 "relative_change": checkpoint_evidence.relative_change,
+                "standard_deviation": checkpoint_evidence.standard_deviation,
+                "relative_standard_deviation_change": (
+                    checkpoint_evidence.relative_standard_deviation_change
+                ),
             }
         )
         previous_mean_estimate = checkpoint_evidence.mean_estimate
+        previous_standard_deviation = checkpoint_evidence.standard_deviation
 
     return rows
 

@@ -25,6 +25,8 @@ class CheckpointEvidence:
     ci_half_width: float | None
     relative_half_width: float | None
     relative_change: float | None
+    standard_deviation: float | None = None
+    relative_standard_deviation_change: float | None = None
 
     def __post_init__(self) -> None:
         """Validate explicit availability and finite numeric evidence fields."""
@@ -42,6 +44,14 @@ class CheckpointEvidence:
             self.relative_half_width,
         )
         _validate_optional_non_negative_finite_number("relative_change", self.relative_change)
+        _validate_optional_non_negative_finite_number(
+            "standard_deviation",
+            self.standard_deviation,
+        )
+        _validate_optional_non_negative_finite_number(
+            "relative_standard_deviation_change",
+            self.relative_standard_deviation_change,
+        )
 
 
 def calculate_checkpoint_evidence(
@@ -49,6 +59,7 @@ def calculate_checkpoint_evidence(
     *,
     confidence_level: float = DEFAULT_CONFIDENCE_LEVEL,
     previous_mean_estimate: float | None = None,
+    previous_standard_deviation: float | None = None,
 ) -> CheckpointEvidence:
     """Calculate accumulated mean, t-interval, and relative checkpoint evidence."""
     _validate_probability("confidence_level", confidence_level)
@@ -60,16 +71,26 @@ def calculate_checkpoint_evidence(
     ci_upper = None
     ci_half_width = None
     relative_half_width = None
+    standard_deviation = None
 
     if sample_count >= 2:
-        ci_half_width = _calculate_t_interval_half_width(sample_values, confidence_level)
+        standard_deviation = float(np.std(sample_values, ddof=1))
+        ci_half_width = _calculate_t_interval_half_width(
+            sample_values,
+            confidence_level,
+            standard_deviation=standard_deviation,
+        )
         ci_lower = mean_estimate - ci_half_width
         ci_upper = mean_estimate + ci_half_width
         relative_half_width = _calculate_relative_ratio(ci_half_width, mean_estimate)
 
     relative_change = _calculate_relative_change(
         mean_estimate,
-        previous_mean_estimate=previous_mean_estimate,
+        previous_estimate=previous_mean_estimate,
+    )
+    relative_standard_deviation_change = _calculate_relative_change(
+        standard_deviation,
+        previous_estimate=previous_standard_deviation,
     )
 
     return CheckpointEvidence(
@@ -81,6 +102,8 @@ def calculate_checkpoint_evidence(
         ci_half_width=ci_half_width,
         relative_half_width=relative_half_width,
         relative_change=relative_change,
+        standard_deviation=standard_deviation,
+        relative_standard_deviation_change=relative_standard_deviation_change,
     )
 
 
@@ -117,32 +140,30 @@ def _as_finite_sample_array(samples: Iterable[float]) -> np.ndarray:
 def _calculate_t_interval_half_width(
     samples: np.ndarray,
     confidence_level: float,
+    *,
+    standard_deviation: float,
 ) -> float:
     degrees_of_freedom = int(samples.size - 1)
     alpha = 1.0 - confidence_level
     t_critical = float(stats.t.ppf(1.0 - alpha / 2.0, degrees_of_freedom))
-    sample_standard_deviation = float(np.std(samples, ddof=1))
-    standard_error = sample_standard_deviation / sqrt(float(samples.size))
+    standard_error = standard_deviation / sqrt(float(samples.size))
     return float(t_critical * standard_error)
 
 
 def _calculate_relative_change(
-    mean_estimate: float,
+    estimate: float | None,
     *,
-    previous_mean_estimate: float | None,
+    previous_estimate: float | None,
 ) -> float | None:
-    if previous_mean_estimate is None:
+    if estimate is None or previous_estimate is None:
         return None
-    if isinstance(previous_mean_estimate, bool) or not isinstance(
-        previous_mean_estimate,
-        int | float,
-    ):
+    if isinstance(previous_estimate, bool) or not isinstance(previous_estimate, int | float):
         return None
-    if not isfinite(float(previous_mean_estimate)):
+    if not isfinite(float(previous_estimate)):
         return None
 
-    absolute_change = abs(mean_estimate - float(previous_mean_estimate))
-    return _calculate_relative_ratio(absolute_change, float(previous_mean_estimate))
+    absolute_change = abs(estimate - float(previous_estimate))
+    return _calculate_relative_ratio(absolute_change, float(previous_estimate))
 
 
 def _calculate_relative_ratio(numerator: float, denominator: float) -> float | None:
