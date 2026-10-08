@@ -1,0 +1,121 @@
+"""Independent first-hit FWCI procedure with local acquisition and state."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from math import isfinite
+
+from sandbox_aero.experiments.procedure_execution import Observation
+from sandbox_aero.stopping.contracts import (
+    DEFAULT_CONFIDENCE_LEVEL,
+    DEFAULT_RELATIVE_EPSILON,
+    STOP_REASON_FWCI_TOLERANCE_REACHED,
+)
+from sandbox_aero.stopping.criteria import fwci_precision_is_reached
+from sandbox_aero.stopping.procedures import AcquisitionRequest, ProcedureOutcome
+from sandbox_aero.stopping.statistics import calculate_checkpoint_evidence
+
+
+@dataclass(frozen=True)
+class NaiveFWCIConfig:
+    """Statistical eligibility and acquisition cadence; operational cap is external."""
+
+    n_min: int
+    batch_size: int
+    relative_epsilon: float = DEFAULT_RELATIVE_EPSILON
+    confidence_level: float = DEFAULT_CONFIDENCE_LEVEL
+
+    def __post_init__(self) -> None:
+        _validate_positive_integer("n_min", self.n_min)
+        _validate_positive_integer("batch_size", self.batch_size)
+        for name in ("relative_epsilon", "confidence_level"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                raise ValueError(f"{name} must be numeric")
+            if not isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be positive and finite")
+        if self.confidence_level >= 1:
+            raise ValueError("confidence_level must be between 0 and 1")
+
+
+class NaiveFWCIProcedure:
+    """Historical first-hit FWCI, inspecting complete batches even before n_min.
+
+    The t-interval is conventional, not a sequential coverage guarantee.
+    """
+
+    def __init__(self, config: NaiveFWCIConfig) -> None:
+        if not isinstance(config, NaiveFWCIConfig):
+            raise ValueError("config must be a NaiveFWCIConfig")
+        self.config = config
+        self._responses: list[float] = []
+        self._started = False
+        self._terminal = False
+        self._campaign: tuple[int, int] | None = None
+        self._last_sample_id = 0
+        self._outcome = ProcedureOutcome(
+            0, None, None, "mean; conventional Student t interval", None
+        )
+
+    def start(self) -> AcquisitionRequest:
+        if self._started:
+            raise ValueError("procedure has already started")
+        self._started = True
+        return self._request()
+
+    def receive(self, observations: Sequence[Observation]) -> AcquisitionRequest | ProcedureOutcome:
+        if not self._started or self._terminal:
+            raise ValueError("procedure must be started and nonterminal")
+        values = tuple(observations)
+        if len(values) != self.config.batch_size:
+            raise ValueError("observations must fulfill the complete acquisition request")
+        campaign, last_id = self._validate_observations(values)
+        responses = self._responses + [observation.response for observation in values]
+        evidence = calculate_checkpoint_evidence(
+            responses, confidence_level=self.config.confidence_level
+        )
+        self._terminal = fwci_precision_is_reached(
+            evidence, n_min=self.config.n_min, relative_epsilon=self.config.relative_epsilon
+        )
+        self._responses = responses
+        self._campaign, self._last_sample_id = campaign, last_id
+        interval = None
+        if evidence.ci_lower is not None and evidence.ci_upper is not None:
+            interval = (evidence.ci_lower, evidence.ci_upper)
+        self._outcome = ProcedureOutcome(
+            sample_count=len(responses),
+            estimate=evidence.mean_estimate,
+            interval=interval,
+            definition="mean; conventional Student t interval",
+            stop_reason=STOP_REASON_FWCI_TOLERANCE_REACHED if self._terminal else None,
+        )
+        return self._outcome if self._terminal else self._request()
+
+    def snapshot(self) -> ProcedureOutcome:
+        return self._outcome
+
+    def _request(self) -> AcquisitionRequest:
+        phase = "eligibility" if len(self._responses) < self.config.n_min else "precision"
+        return AcquisitionRequest(self.config.batch_size, phase)
+
+    def _validate_observations(
+        self, values: tuple[Observation, ...]
+    ) -> tuple[tuple[int, int], int]:
+        campaign = self._campaign
+        last_id = self._last_sample_id
+        for observation in values:
+            if not isinstance(observation, Observation):
+                raise ValueError("observations must contain Observation values")
+            sample = observation.sample
+            identity = (sample.campaign_id, sample.campaign_seed)
+            if campaign is None:
+                campaign = identity
+            if identity != campaign or sample.sample_id <= last_id:
+                raise ValueError("observations must be ordered unique inputs from one campaign")
+            last_id = sample.sample_id
+        assert campaign is not None
+        return campaign, last_id
+
+
+def _validate_positive_integer(name: str, value: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise ValueError(f"{name} must be a positive integer")
