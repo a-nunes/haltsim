@@ -1,12 +1,13 @@
 """Synthetic route-model scenario composition."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import isfinite
 
 import numpy as np
 
 from sandbox_aero.models.aerodynamics import calculate_lift_drag_ratio
-from sandbox_aero.models.route_fuel import calculate_route_fuel
+from sandbox_aero.models.route_fuel import RouteFuelResult, calculate_route_fuel
 from sandbox_aero.models.stochastic import (
     calculate_lognormal_noise_factor,
     sample_wind_component_kt,
@@ -64,14 +65,36 @@ class RouteScenarioResult:
 
 def run_route_scenario(scenario_input: RouteScenarioInput) -> RouteScenarioResult:
     """Run one reduced synthetic route-model point from explicit sample seed state."""
+    return run_composed_route_scenario(
+        scenario_input,
+        wind_model=sample_wind_component_kt,
+        noise_model=calculate_lognormal_noise_factor,
+        aerodynamic_model=calculate_lift_drag_ratio,
+        fuel_model=calculate_route_fuel,
+    )
+
+
+def run_composed_route_scenario(
+    scenario_input: RouteScenarioInput,
+    *,
+    wind_model: Callable[[np.random.Generator], float] = sample_wind_component_kt,
+    noise_model: Callable[[np.random.Generator], float] = calculate_lognormal_noise_factor,
+    aerodynamic_model: Callable[[float, float], float] = calculate_lift_drag_ratio,
+    fuel_model: Callable[..., RouteFuelResult] = calculate_route_fuel,
+) -> RouteScenarioResult:
+    """Compose route-specific models; default draw order remains wind then noise.
+
+    Injected models own their parameters and validation. They must return values
+    compatible with the route result; this is not a universal physical-model API.
+    """
     rng = np.random.default_rng(scenario_input.seed)
-    wind_component_kt = sample_wind_component_kt(rng)
-    noise_factor = calculate_lognormal_noise_factor(rng)
-    lift_drag_ratio = calculate_lift_drag_ratio(
+    wind_component_kt = wind_model(rng)
+    noise_factor = noise_model(rng)
+    lift_drag_ratio = aerodynamic_model(
         scenario_input.altitude_ft,
         scenario_input.speed_kt,
     )
-    fuel_result = calculate_route_fuel(
+    fuel_result = fuel_model(
         route_distance_nm=scenario_input.route_distance_nm,
         speed_kt=scenario_input.speed_kt,
         lift_drag_ratio=lift_drag_ratio,
