@@ -21,6 +21,7 @@ from sandbox_aero.experiments import (
     build_stopping_comparison,
     execute_sampling_plan_in_batches,
 )
+from sandbox_aero.online_cli import add_online_parser, run_online_command
 from sandbox_aero.reporting import (
     DEFAULT_ARTICLE_PACKAGE_OUTPUT_ROOT,
     PACKAGE_MODE_SMOKE,
@@ -269,6 +270,7 @@ def build_parser() -> ArgumentParser:
     )
 
     subparsers = parser.add_subparsers(dest="command")
+    add_online_parser(subparsers)
     smoke_parser = subparsers.add_parser(
         "smoke-scenario",
         help="Run one reduced synthetic route-model bench point.",
@@ -420,6 +422,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.version:
         print(f"{config.name} {config.version}")
         return 0
+
+    if args.command == "run-online-campaign":
+        return run_online_command(args, parser)
 
     if args.command == "smoke-scenario":
         return _run_smoke_scenario(args, parser)
