@@ -409,6 +409,38 @@ def test_confirmed_fwci_rejects_invalid_prior_confirmation_count(invalid_value):
         )
 
 
+@pytest.mark.parametrize(
+    ("method", "stop_reason", "prior_confirmation_count"),
+    [
+        (STOPPING_METHOD_FIXED_BUDGET, STOP_REASON_FIXED_BUDGET_CONSUMED, 0),
+        (STOPPING_METHOD_NAIVE_FWCI, STOP_REASON_FWCI_TOLERANCE_REACHED, 0),
+        (STOPPING_METHOD_CONFIRMED_FWCI, STOP_REASON_CONFIRMED_FWCI_REACHED, 1),
+        (STOPPING_METHOD_ASAPY_RELATIVE_CHANGE, STOP_REASON_ASAPY_RELATIVE_CHANGE_REACHED, 0),
+    ],
+)
+def test_satisfied_criterion_takes_precedence_over_cap(
+    method, stop_reason, prior_confirmation_count
+):
+    config = StoppingConfig(method=method, n_min=50, n_max=300, fixed_budget=300, k_confirm=2)
+    checkpoint = make_checkpoint(
+        config.n_max,
+        relative_half_width=config.relative_epsilon,
+        relative_change=config.asapy_threshold,
+        relative_standard_deviation_change=config.asapy_threshold,
+    )
+
+    decision = evaluate_stopping_checkpoint(
+        config, checkpoint, prior_confirmation_count=prior_confirmation_count
+    )
+
+    assert_terminal(
+        decision,
+        final_state=FINAL_STATE_STOPPED,
+        stop_reason=stop_reason,
+        confirmation_count=2 if method == STOPPING_METHOD_CONFIRMED_FWCI else 0,
+    )
+
+
 def test_short_checkpoint_sequence_produces_expected_stop_reason_for_each_method():
     checkpoints = [
         make_checkpoint(50, relative_half_width=0.01, relative_change=None),
