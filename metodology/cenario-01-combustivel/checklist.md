@@ -2,16 +2,16 @@
 
 - **Base:** [Metodologia experimental v0.2](../../docs/metodologia-experimental-v0.2.md).
 - **Início:** 5 de outubro de 2026.
-- **Estado atual:** Etapa 1 em andamento; Gate 1 não atendido.
-- **Próximo trabalho:** verificar a política de seeds e concluir a revisão de A1; comportamento no limite já confirmado.
+- **Estado atual:** A1 revisado para triagem; Etapa 2 em andamento. Nenhum protocolo de execução aprovado.
+- **Próximo trabalho:** decidir como tratar precisão absoluta versus relativa e conflitos de aquisição na shortlist A2; regras de RNG pré-execução ficam explícitas para A3.
 - **Execuções novas:** nenhuma. Piloto de agosto e SIGE histórico não concluem itens desta aplicação.
 
 ## Evidências
 
 | Artefato | Registro | Situação |
 |---|---|---|
-| A1 — Perfil | [a1-perfil-campanha.md](a1-perfil-campanha.md) | Parcial |
-| A2 — Candidatos | Previsto: `a2-candidatos.md` | Não iniciado |
+| A1 — Perfil | [a1-perfil-campanha.md](a1-perfil-campanha.md) | Revisado para iniciar triagem; limitações de RNG registradas |
+| A2 — Candidatos | [a2-candidatos.md](a2-candidatos.md) | Oito opções em triagem; compatibilidade e Gate 2 pendentes |
 | A3 — Contrato | Previsto: `a3-contrato-evidencia.md` | Não iniciado |
 | A4 — Resultados | Previsto: `a4-resultados.md` + dados e manifesto da rodada | Não iniciado |
 | A5 — Adequação | Previsto: `a5-adequacao.md`, declarações por candidato/condição | Não iniciado |
@@ -27,18 +27,19 @@ Cada marcação deve apontar para uma evidência existente. Preencher um documen
 - [x] Definir distribuição conjunta e ranges das entradas, distância da rota e parâmetros estocásticos nominais — A1, seção 3.1, confirmação de 2026-10-05.
 - [x] Definir amostragem e estrutura pretendida: MC, variáveis e replicações iid no desenho-alvo — A1, seção 3.1; sem alegar que a implementação já foi verificada.
 - [x] Implementar geração e importação de um CSV MC por campanha, preservando exatamente entradas/seeds para reutilização — A1, seção 3.3; testes em `tests/sampling/test_campaign_plans.py`.
-- [ ] Avaliar política estatística de seeds/streams e estrutura iid pretendida — persistir o plano não elimina colisões de seeds nem prova independência.
+- [x] Revisar política de seeds e hipótese iid para triagem — A1, seção 3.5; risco de repetição calculado e limites registrados, sem afirmar independência comprovada.
 - [x] Definir meta inicial de qualidade: semi-largura relativa de 2%, nível nominal de 95% e cobertura a avaliar — A1, seção 3.2; regras de julgamento finais pendentes em A3.
 - [x] Definir modo online e custo como execuções efetivamente realizadas até a parada — A1, seção 3.4, confirmação de 2026-10-05.
 - [x] Definir limite de 300 execuções por campanha e lote de 5, com avaliação ao final de cada lote — A1, seção 3.4, confirmação de 2026-10-05.
 - [x] Definir mínimo de 50 execuções antes de permitir parada — A1, seção 3.4, confirmação de 2026-10-05; primeira verificação após 10 lotes.
 - [x] Definir cap/fallback: avaliar o critério antes do limite de 300; registrar parada pelo critério se atendido ou `n_max_reached` caso contrário; preservar estimativa e intervalo disponível — A1, seção 3.4, confirmação de 2026-10-05.
-- [ ] Completar A1 e confirmar atendimento do Gate 1, sem escolher métodos nesta etapa.
+- [x] Revisar os campos de A1 para iniciar A2 — perfil e limitações na seção 3; continuação autorizada pelo usuário em 2026-10-05, sem aprovação de protocolo principal ou candidatos.
 
 ## Etapa 2 — Classificar métodos / A2
 
-- [ ] Triar procedimentos do survey para o perfil A1, buscando shortlist de 6–8 sem forçar inclusões.
-- [ ] Consultar fontes primárias e documentar regra, estimador, saída, pressupostos e garantias de cada procedimento.
+- [x] Triar procedimentos do survey para o perfil A1 — oito opções provisórias em A2, seção 3, sem aprovação para implementar todas.
+- [x] Consultar páginas pertinentes das oito fontes primárias e registrar regras, saídas, pressupostos e alcance das garantias — A2, seção 4.
+- [ ] Fechar leitura operacional por branch, estimador e parâmetro para implementação fiel; cartões preliminares não encerram essa verificação.
 - [ ] Registrar versões, parâmetros, disponibilidade de implementação, dependência de checkpoints e cap/fallback.
 - [ ] Identificar papéis neutros, objetivos terminais, baselines e elegibilidade para A5.
 - [ ] Separar compatibilidade, incompatibilidade e hipóteses deliberadas de robustez fora dos pressupostos.
@@ -51,7 +52,7 @@ Cada marcação deve apontar para uma evidência existente. Preencher um documen
 - [ ] Separar requisitos técnicos T, substantivos S, preferências P e diagnósticos D.
 - [ ] Especificar métricas, limiares, incerteza e regras de atendimento, falha ou impossibilidade de julgamento.
 - [ ] Fixar desenho, parâmetros, campanhas/seeds, orçamento, checkpoints e ordem entre critério e cap.
-- [ ] Definir falhas, retries, exclusões, outliers, schemas e proveniência.
+- [ ] Definir falhas, retries, exclusões, outliers, schemas e proveniência, incluindo registro/tratamento de seeds repetidas e separação entre campanhas e referência.
 - [ ] Definir estados e regras A5, sem antecipar adequação ou superioridade.
 - [ ] Registrar versão do protocolo do piloto, suas revisões permitidas e aprovação para executá-lo.
 
@@ -127,5 +128,8 @@ Esta etapa pertence à aplicação externa. Iniciar um segundo cenário controla
 | 2026-10-05 | Regra no limite | A1, seção 3.4; usuário aprovou avaliar critério antes do cap | Condição completa atendida em 300: parada pelo critério; caso contrário: `n_max_reached`. Preservar resultados, sem confundir parada com adequação A5 |
 | 2026-10-05 | Planos persistidos | A1, seção 3.3; `sampling/campaign_plans.py`, comandos documentados no README e testes de round-trip | CSV por campanha e manifesto, leitura exata e recusa de sobrescrita; sem execução de simulações, ampliação ou parada online. Gerador histórico intacto |
 | 2026-10-05 | Verificação da feature de persistência | 676 testes aprovados, Ruff e build; smoke real em `outputs/campaign_plans/feature-smoke-biqaWv/plans/` e relatório em `outputs/campaign_plans/feature-smoke-biqaWv/verification-report.md` | 3 planos de 300 linhas, seeds de campanha 2026–2028, leitura e hashes conferidos; zero simulações. Não é piloto experimental nem aprovação do Gate 1 |
+
+| 2026-10-05 | Revisão de A1 e passagem à triagem | A1, seção 3.5; usuário autorizou prosseguir para A2 | Hipótese de RNG e risco de repetição registrados; perfil suficiente para triagem, sem comprovação iid ou aprovação de execução. Tratamento de seeds repetidas permanece em A3 |
+| 2026-10-05 | A2 — shortlist documental | A2, seções 2–4, IDs do survey/ledger e páginas dos PDFs locais | Oito opções identificadas; seis absolutas, quatro dependentes de normalidade e conflitos de aquisição explícitos. Nenhuma implementação autorizada; Gate 2 aberto |
 
 Adicionar uma linha ao concluir/reabrir item ou registrar desvio. Incluir versão/ID da rodada e seção/arquivo da evidência quando houver execução.

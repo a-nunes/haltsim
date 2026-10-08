@@ -6,7 +6,7 @@ Esta pasta reúne as evidências curadas da aplicação da [metodologia experime
 
 | Cenário | Acompanhamento | Estado |
 |---|---|---|
-| 01 — Combustível sintético | [Checklist](cenario-01-combustivel/checklist.md) | A1 em elaboração; nenhuma campanha nova executada |
+| 01 — Combustível sintético | [Checklist](cenario-01-combustivel/checklist.md) | A1 revisado; A2 com oito opções provisórias e Gate 2 aberto; nenhuma campanha nova executada |
 
 ## Evidências por cenário
 

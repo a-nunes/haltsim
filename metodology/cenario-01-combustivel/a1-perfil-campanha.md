@@ -1,7 +1,7 @@
 # A1 — Perfil da campanha: cenário 01, combustível
 
 - **Início:** 5 de outubro de 2026.
-- **Status:** A1 em elaboração; nenhuma campanha nova executada.
+- **Status:** perfil nominal revisado para iniciar A2; nenhuma campanha nova executada. Limitações de RNG e execução pendentes de tratamento no protocolo.
 - **Base:** [Metodologia experimental v0.2](../../docs/metodologia-experimental-v0.2.md).
 - **Acompanhamento:** [Checklist da aplicação](checklist.md).
 - **Finalidade:** aplicar a metodologia passo a passo, registrar decisões e evidências e identificar excessos e lacunas antes da campanha principal.
@@ -53,7 +53,7 @@ Fontes locais:
 | Parada tardia | Consome execuções além das necessárias para o requisito definido |
 | Limites de transferência | Não generalizar para outros cenários, desenhos amostrais, batches ou ASA/AsaPy sem avaliação própria |
 
-**Gate 1:** ainda não atendido. O perfil parcial não autoriza campanha principal nem seleção definitiva de candidatos.
+**Revisão de A1 para avançar:** o usuário autorizou em 2026-10-05 a continuação para A2 após a revisão da pendência de seeds. O perfil nominal especifica os campos do Gate 1; a revisão estatística está registrada na seção 3.5. Essa passagem permite a triagem, não aprova os candidatos, não comprova iid e não autoriza campanha principal. Referência e condição adversa serão definidas em A3.
 
 ### 3.1 Distribuição nominal confirmada
 
@@ -94,7 +94,7 @@ A implementação atual gera as entradas MC e, depois, seeds inteiras por amostr
 
 **Implementação:** `generate-campaign-plans` grava os CSVs e um manifesto de configuração e hashes; `load_campaign_plan` e `inspect-campaign-plan` carregam e validam as entradas sem executar o cenário. A seed de campanha é `seed_inicial + campaign_id - 1`. O gerador MC/LHS legado não foi alterado. Os testes verificam igualdade exata das entradas/seeds após gravação e leitura e recusa de sobrescrita.
 
-Essa persistência resolve a reutilização dos mesmos dados de entrada. Não elimina colisões de seeds do gerador atual nem comprova independência estatística. A avaliação da política estatística continua pendente. Preparar planos não autoriza executar a campanha principal; parada online e protocolo de avaliação ainda precisam de implementação e aprovação. As 1.000 campanhas discutidas são proposta, não dimensionamento principal congelado.
+Essa persistência resolve a reutilização dos mesmos dados de entrada. Não elimina colisões de seeds do gerador atual nem comprova independência estatística. A política foi revisada na seção 3.5; limitações e regras pré-execução permanecem explícitas. Preparar planos não autoriza executar a campanha principal; parada online e protocolo de avaliação ainda precisam de implementação e aprovação. As 1.000 campanhas discutidas são proposta, não dimensionamento principal congelado.
 
 ### 3.4 Parada durante a execução confirmada
 
@@ -110,6 +110,22 @@ Decisão humana de 2026-10-05:
 - **Interpretação:** parar pelo critério não demonstra adequação estatística. Essa conclusão depende das regras e evidências de A3–A5.
 
 Não haverá trajetória completa pós-parada por padrão. Um diagnóstico que exija dados posteriores deverá ter desenho separado e seu custo registrado. Este orçamento não define o número de campanhas independentes nem o tamanho da referência.
+
+### 3.5 Revisão da política de seeds — alcance e limites
+
+A política implementada usa seeds de campanha consecutivas e distintas. Cada plano MC sorteia entradas e seeds por execução e é preservado em CSV. O cenário reinicia um RNG local por execução e sorteia vento e ruído. Fontes: `sampling/plans.py:91–130`, `sampling/campaign_plans.py:56–62` e `scenarios/route_scenario.py:65–69` em `src/sandbox_aero/`.
+
+Sob o modelo ideal de sorteios uniformes independentes das seeds em `0, …, 2147483646`, para 300 execuções:
+
+- número de seeds possíveis: `M = 2147483647`;
+- número esperado de pares com seed igual: `300 × 299 / (2M) ≈ 0,0000208849`;
+- probabilidade de ao menos uma repetição: `1 − ∏(1 − i/M)`, para `i=0,…,299`, aproximadamente **0,00208847%**.
+
+O cálculo é teórico, não resultado de campanhas executadas. Uma repetição possível em sorteios com reposição não prova, por si só, que os sorteios são dependentes. Contudo, ao reiniciar o simulador com a mesma seed, vento e ruído se repetem; o protocolo deve registrar esse mecanismo e não confundir seeds distintas com prova de independência. A adequação dos streams de um PRNG é uma hipótese de implementação, não uma garantia estatística derivada desses testes.
+
+**Conclusão da revisão:** a preservação dos CSVs e identificação das campanhas permitem iniciar a triagem A2 sem criar um novo algoritmo de expansão. Isso não encerra a avaliação de RNG para a campanha principal.
+
+**Pendência para A3, antes de executar:** definir registro e tratamento prospectivo de seeds repetidas dentro e entre campanhas, sem descartar ou refazer resultados por conveniência. Definir também campanhas/seeds da referência. Usar a mesma sequência dentro de uma campanha é pareamento deliberado entre critérios; não usar o mesmo plano como se fossem várias campanhas independentes. Se uma política nova for exigida, versioná-la sem mudar o gerador histórico.
 
 ## 4. Matriz inicial de trabalho
 
