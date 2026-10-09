@@ -2,17 +2,17 @@
 
 - **Base:** [Metodologia experimental v0.2](../../docs/metodologia-experimental-v0.2.md).
 - **Início:** 5 de outubro de 2026.
-- **Estado atual:** A1 revisado para triagem; Etapa 2 em andamento. Nenhum protocolo de execução aprovado.
-- **Próximo trabalho:** decidir como tratar precisão absoluta versus relativa e conflitos de aquisição na shortlist A2; regras de RNG pré-execução ficam explícitas para A3.
-- **Execuções novas:** nenhuma. Piloto de agosto e SIGE histórico não concluem itens desta aplicação.
+- **Estado atual:** reconciliação A1/A2 em 08/10/2026; oito ports e quatro comparadores online disponíveis. Gate 2 aprovado em 08/10/2026 para desenvolvimento, incluindo robustez C05–C08 e A5 da baseline AsaPy; A3 iniciado como rascunho não aprovado.
+- **Próximo trabalho:** validar configuração nominal declarativa de 400 campanhas/12 métodos e preparar integração operacional antes de pedir autorização de execução. Referência pontual/S/dimensionamento aprovados; condições adicionais permanecem fora deste primeiro piloto.
+- **Execuções novas:** preliminar nominal autorizada de 10.000 realizada com seed-mestra 20261008; resultados/proveniência em A3, seção 3.2. Não é referência final nem piloto comparativo. Smokes anteriores, piloto de agosto e SIGE histórico não concluem o piloto desta aplicação.
 
 ## Evidências
 
 | Artefato | Registro | Situação |
 |---|---|---|
-| A1 — Perfil | [a1-perfil-campanha.md](a1-perfil-campanha.md) | Revisado para iniciar triagem; limitações de RNG registradas |
-| A2 — Candidatos | [a2-candidatos.md](a2-candidatos.md) | Oito opções em triagem; compatibilidade e Gate 2 pendentes |
-| A3 — Contrato | Previsto: `a3-contrato-evidencia.md` | Não iniciado |
+| A1 — Perfil | [a1-perfil-campanha.md](a1-perfil-campanha.md) | Perfil inicial e exceções de aquisição aprovadas reconciliados; RNG pendente para execução |
+| A2 — Candidatos | [a2-candidatos.md](a2-candidatos.md) | Ports/decisões vinculados; identidade de C03 confirmada; Gate 2 de desenvolvimento aprovado em 08/10 |
+| A3 — Contrato | [a3-contrato-evidencia.md](a3-contrato-evidencia.md) | Rascunho de desenvolvimento iniciado; não congelado nem aprovado para piloto |
 | A4 — Resultados | Previsto: `a4-resultados.md` + dados e manifesto da rodada | Não iniciado |
 | A5 — Adequação | Previsto: `a5-adequacao.md`, declarações por candidato/condição | Não iniciado |
 
@@ -39,11 +39,11 @@ Cada marcação deve apontar para uma evidência existente. Preencher um documen
 
 - [x] Triar procedimentos do survey para o perfil A1 — oito opções provisórias em A2, seção 3, sem aprovação para implementar todas.
 - [x] Consultar páginas pertinentes das oito fontes primárias e registrar regras, saídas, pressupostos e alcance das garantias — A2, seção 4.
-- [ ] Fechar leitura operacional por branch, estimador e parâmetro para implementação fiel; cartões preliminares não encerram essa verificação.
-- [ ] Registrar versões, parâmetros, disponibilidade de implementação, dependência de checkpoints e cap/fallback.
-- [ ] Identificar papéis neutros, objetivos terminais, baselines e elegibilidade para A5.
-- [ ] Separar compatibilidade, incompatibilidade e hipóteses deliberadas de robustez fora dos pressupostos.
-- [ ] Confirmar comparabilidade e Gate 2; documentar o conjunto que será implementado.
+- [x] Registrar recortes operacionais aprovados por branch, estimador e parâmetro — nove decisões de 07/10 vinculadas em A2, seção 8; revisão focal de fidelidade continua exigida antes do piloto.
+- [x] Registrar disponibilidade, parâmetros, checkpoints e cap/fallback dos ports — A1, seção 3.4 e A2, seção 8; revisão executável da rodada ainda será fixada em A3.
+- [x] Identificar papéis neutros, objetivos terminais, baselines e elegibilidade para A5 — decisão humana de 08/10 em A2, seção 9; AsaPy baseline elegível, Fixed não elegível.
+- [x] Separar compatibilidade e hipóteses deliberadas de robustez — C05–C08 elegíveis no objeto empírico fora da hipótese normal original; limites e regras de suficiência encaminhados a A3.
+- [x] Confirmar Gate 2 para desenvolvimento — A2, seção 9; grupos relativo/absoluto separados, comparação conjunta condicionada à referência e requisitos externos comuns em A3.
 
 ## Etapa 3 — Contrato de evidência / A3 de desenvolvimento
 
@@ -131,5 +131,15 @@ Esta etapa pertence à aplicação externa. Iniciar um segundo cenário controla
 
 | 2026-10-05 | Revisão de A1 e passagem à triagem | A1, seção 3.5; usuário autorizou prosseguir para A2 | Hipótese de RNG e risco de repetição registrados; perfil suficiente para triagem, sem comprovação iid ou aprovação de execução. Tratamento de seeds repetidas permanece em A3 |
 | 2026-10-05 | A2 — shortlist documental | A2, seções 2–4, IDs do survey/ledger e páginas dos PDFs locais | Oito opções identificadas; seis absolutas, quatro dependentes de normalidade e conflitos de aquisição explícitos. Nenhuma implementação autorizada; Gate 2 aberto |
+
+| 2026-10-07 | Ports online e recortes de desenvolvimento | Nove registros em `docs/decisions/2026-10-07-*.md`, vinculados em A2, seção 8; implementações/CLI no README | Oito ports científicos e quatro comparadores disponíveis; não fecha elegibilidade/Gate 2 nem comprova adequação |
+| 2026-10-08 | Identidade de C03 | Confirmação humana nesta retomada; A2, seções 3 e 8 | Mesmo candidato B10-C01 / 65; nome Chow–Robbins conforme leitura integral, sem substituição de shortlist |
+| 2026-10-08 | Reconciliação e preparação de A3 | A1, seção 3.4; A2, seções 8–10; rascunho A3 | Decisões anteriores incorporadas; papéis/elegibilidade/comparabilidade propostos, sem fechamento automático de Gate 2 ou autorização de piloto |
+
+| 2026-10-08 | Decisão humana / Gate 2 de desenvolvimento | A2, seção 9; usuário manteve robustez C05–C08, incluiu AsaPy em A5 e aprovou separação relativo/absoluto | Gate 2 fechado neste escopo; referência e comparação conjunta serão operacionalizadas em A3, sem autorização de piloto ou campanha principal |
+
+| 2026-10-08 | Referência nominal | A3, seções 3.2–3.5; preliminar 10.000 e referência 165.676 em diretórios outputs identificados | Referência pontual aprovada para desenvolvimento; extensão adaptativa e incerteza preservadas, sem claim de cobertura populacional |
+| 2026-10-08 | Requisitos S e dimensionamento | A3, seções 5.1/4.1 e decisões datadas correspondentes | S1–S4 aprovados; 400 campanhas nominais por método, sem expansão automática |
+| 2026-10-08 | Preparação autorizada até configuração | A3, seção 7.1; `piloto-nominal-config.json` e decisão de configuração | Configuração declarativa preparada; validação de streams/referência sem cenário; execução bloqueada e integração operacional pendente |
 
 Adicionar uma linha ao concluir/reabrir item ou registrar desvio. Incluir versão/ID da rodada e seção/arquivo da evidência quando houver execução.

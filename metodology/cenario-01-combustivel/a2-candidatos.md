@@ -1,10 +1,10 @@
 # A2 — Triagem de procedimentos: cenário 01, combustível
 
 - **Data:** 5 de outubro de 2026.
-- **Status:** shortlist provisória de oito contribuições; Gate 2 aberto.
+- **Status:** oito ports reconciliados com as decisões de 07/10/2026; Gate 2 aprovado pelo usuário em 08/10/2026 para o escopo de desenvolvimento da seção 9. A3 e execução do piloto ainda não aprovados.
 - **Perfil:** [A1](a1-perfil-campanha.md).
 - **Acompanhamento:** [Checklist](checklist.md).
-- **Escopo:** investigação documental. Nenhum novo critério implementado ou campanha executada.
+- **Escopo:** triagem e reconciliação documental. C01–C08 e quatro comparadores locais estão implementados no caminho online; smokes de software não constituem piloto científico nem aprovação A5.
 
 ## 1. Pergunta desta etapa
 
@@ -46,14 +46,14 @@ Páginas abaixo são páginas físicas do PDF local. A leitura das fontes foi di
 |---|---|---|---|---|
 | C01 | B06-C04 / 36 | Flegal e Gong (2015), T₂, expectativa escalar | Relativa à magnitude | Próximo ao objetivo; verificar especialização iid, salvaguarda e inspeções |
 | C02 | B06-C02 / 34 | Dong e Glynn (2019), extensão relativa STS | Relativa | Incerto: calibração e mínimo inicial podem não caber no orçamento |
-| C03 | B10-C01 / 65 | Mukhopadhyay et al. (2020a), V1 não paramétrico | Absoluta | Pertinente à distribuição; tolerância e inspeção unitária diferem do contrato |
+| C03 | B10-C01 / 65 | Chow–Robbins, apresentado por Mukhopadhyay e Zhang (2020); antigo rótulo local V1 | Absoluta | Mesmo candidato da shortlist; nome reconciliado com o texto integral, aquisição unitária autorizada |
 | C04 | B13-C01 / 87 | Steland e Chang (2021), duas etapas não paramétricas | Absoluta | Pertinente à distribuição; horizonte final calculado uma vez |
 | C05 | B07S1-C02 / 40 | Hu (2021), família multietápica | Absoluta | Normalidade e arquitetura de etapas exigem tratamento explícito |
 | C06 | B07S1-C03 / 41 | Hu (2022), P₁(k,ρ) | Absoluta | Normalidade; segunda fase unitária conflita com lote 5 |
 | C07 | B10-C07 / 71 | Mukhopadhyay et al. (2020c), P₁,k agrupado | Absoluta | Grupos de 5 são possíveis; teoria depende de normalidade |
 | C08 | B10-C09 / 73 | Mukhopadhyay et al. (2020d), P#₁,k agrupado | Absoluta | Grupos de 5 são possíveis; estimador de escala diferente, teoria normal |
 
-São oito contribuições para investigação. Branches agrupados e parâmetros `k=5` são propostas de leitura/implementação, não variantes finais aprovadas.
+A tabela preserva a triagem inicial; a seção 8 registra os recortes e parâmetros posteriormente aprovados para desenvolvimento. Oito implementações não equivalem a oito candidatos elegíveis ou adequados. Para C03, a confirmação humana de 08/10/2026 mantém B10-C01 / 65: a leitura integral identificou a implementação da regra original de Chow–Robbins. Houve ajuste de nome, não substituição, exclusão ou inclusão de candidato.
 
 ## 4. Cartões preliminares
 
@@ -77,7 +77,7 @@ São oito contribuições para investigação. Branches agrupados e parâmetros 
 - **Evidência disponível:** experimento relativo restrito a alvo positivo, sem comparação ou avaliação de robustez separadas para essa extensão.
 - **Fonte:** `dong2019asymptotic.pdf`, pp. 5–8; ledger linha 35.
 
-### C03 — Mukhopadhyay et al. (2020a): V1 não paramétrico
+### C03 — Chow–Robbins, apresentado por Mukhopadhyay e Zhang (2020)
 
 - **Família/objetivo:** FWCI sequencial de média, tolerância absoluta `d`.
 - **Regra/evidência:** usa variância amostral com regularizador `1/n`, testa a fronteira a cada observação e emite média ± `d`.
@@ -139,7 +139,7 @@ São oito contribuições para investigação. Branches agrupados e parâmetros 
 
 ### Campos comuns ainda abertos nos oito cartões
 
-- **Identificador/versão de implementação:** nenhum port novo existe. Associar a cada procedimento seu ID de fonte, branch e revisão de código quando implementado.
+- **Identificador/versão de implementação:** os oito ports existem; nomes, módulos, parâmetros e decisões estão na seção 8. A revisão de código da rodada deve ser fixada em A3; o HEAD observado na reconciliação é `f354ab7`, não um protocolo científico congelado.
 - **Papel pretendido:** candidato em investigação. Papel definitivo e `eligible_for_a5` ainda não atribuídos; não tratar pendência como false nem como aprovação.
 - **Comparador:** orçamento fixo sob o mesmo desenho; os baselines locais podem fornecer diagnóstico adicional.
 - **Cap/fallback proposto por A1:** avaliar condição terminal completa antes de cap; se não atendida até 300, preservar saída disponível e registrar `n_max_reached`. Essa limitação é do protocolo, não garantia original dos artigos.
@@ -172,4 +172,55 @@ Fontes: `src/sandbox_aero/stopping/criteria.py` e `contracts.py`. Os papéis his
 4. Quais branches, parâmetros, estimadores e versões serão implementados?
 5. Como julgar métodos sob cap 300 e decidir elegibilidade A5? Parada por precisão e alcance de orçamento não são intercambiáveis.
 
-**Gate 2 permanece aberto.** A shortlist amplia as opções sem autorizar oito implementações. A leitura operacional detalhada e as decisões de compatibilidade devem preceder o protocolo A3.
+As questões acima preservam o registro de 05/10/2026. Aquisições, branches, estimadores e parametrizações de desenvolvimento foram autorizados posteriormente; o fechamento científico do Gate 2 não decorre dessa autorização. Pendências atuais e proposta de decisão estão abaixo.
+
+## 8. Reconciliação dos ports em 08/10/2026
+
+Cada linha liga o recorte aprovado ao módulo em `src/sandbox_aero/stopping/`. As pendências dos cartões da seção 4 são históricas quando já resolvidas por estas decisões; pressupostos e limites de garantia continuam vigentes. Nível nominal de desenvolvimento: 0,95; cap externo: 300 chamadas. Para C03–C08, `d = 22.31214314840166`, aprovado prospectivamente a partir da referência histórica, sem conversão pela média observada da rodada.
+
+| ID | Nome de composição / módulo | Recorte e parâmetros aprovados | Decisão |
+|---|---|---|---|
+| C01 | `relative_magnitude` / `relative_magnitude_procedure.py` | T₂ iid; mínimo 50, checkpoint 5, largura total relativa 0,04, p(n)=1/n | [C01](../../docs/decisions/2026-10-07-c01-relative-magnitude.md) |
+| C02 | `sts_relative` / `sts_relative_procedure.py` | STSb; m=10, crítico 3,45, beta=0,725, tolerância 0,02; primeiro 230, passo 10 | [C02](../../docs/decisions/2026-10-07-c02-sts-relative.md) |
+| C03 | `chow_robbins` / `chow_robbins_procedure.py` | Piloto 50, unidades, variância n−1 + 1/n; mesmo candidato B10-C01 / 65 | [C03](../../docs/decisions/2026-10-07-c03-chow-robbins.md) |
+| C04 | `steland_chang` / `steland_chang_procedure.py` | 3 preliminares separadas, mínimo principal 50; duas etapas, floor+1, variância n−1 | [C04](../../docs/decisions/2026-10-07-c04-steland-chang.md) |
+| C05 | `hu_multistage` / `hu_multistage_procedure.py` | P5 corrigido; piloto 51, k=5, rho=0,5, epsilon=(z²+5)/(2rho); horizonte congelado, ceil | [C05](../../docs/decisions/2026-10-07-c05-hu-multistage.md) |
+| C06 | `hu_double_sequential` / `hu_double_sequential_procedure.py` | P₁; piloto 51, k=5, rho=0,5; grupos→unidades, sem correção ou horizonte congelado | [C06](../../docs/decisions/2026-10-07-c06-hu-double-sequential.md) |
+| C07 | `grouped_contrast` / `grouped_contrast_procedure.py` | P₁,k; 10 grupos piloto, k=5; contraste primeiro versus média dos restantes; ordem preservada | [C07](../../docs/decisions/2026-10-07-c07-grouped-contrast.md) |
+| C08 | `grouped_variance` / `grouped_variance_procedure.py` | P#₁,k; 10 grupos piloto, k=5; média das variâncias unbiased intragrupo, sem RNG extra | [C08](../../docs/decisions/2026-10-07-c08-grouped-variance.md) |
+
+Os quatro comparadores têm módulos próprios: `fixed_budget_procedure.py`, `naive_fwci_procedure.py`, `confirmed_fwci_procedure.py` e `asapy_inspired_procedure.py`. [A decisão dos dois últimos](../../docs/decisions/2026-10-07-online-confirmed-asapy.md) autoriza os ports locais, não aprova automaticamente `k_confirm=2` ou `asapy_threshold=0,02` para A3. A CLI e os comandos reais estão no [README](../../README.md#campanha-online-independente).
+
+**Saídas e truncamento:** C03–C08 e C02 emitem intervalo nativo somente ao concluir; C01 preserva IC normal observado sob cap; naive/confirmed preservam IC t observado, e AsaPy usa IC t diagnóstico. C04 exclui as três preliminares da média, mas não do custo. `completed`, `n_max_reached`, `budget_insufficient`, `source_exhausted` e `failed` são estados operacionais distintos; nenhum constitui A5 por si só.
+
+**Evidência de software:** o handoff de 08/10 registra 862 testes e verificações Ruff/build aprovados no HEAD `f354ab7`; não foram reexecutados nesta reconciliação documental. Smokes anteriores usam repetidamente MC seed 2026: não são campanhas independentes para estimar cobertura. Fidelidade do port continua sujeita a revisão focal antes do piloto científico.
+
+## 9. Decisão humana do Gate 2 — 08/10/2026
+
+**Status: aprovado para desenvolvimento.** O usuário manteve C05–C08 no escopo A5 para investigar robustez fora dos pressupostos, incluiu AsaPy-inspired em A5 como baseline e aprovou a separação inicial relativo/absoluto. Condições adicionais, requisitos S e comparação conjunta serão definidos em A3, sem autorização automática de execução.
+
+A proposta anterior excluía C05–C08 e AsaPy de A5. A decisão humana substitui essa proposta, sem alterar os ports ou atribuir adequação. No caso dos métodos normais, o objeto é o desempenho empírico da aplicação fora da hipótese original, não a validação ou extensão de sua garantia teórica.
+
+| Métodos | Papel aprovado | Objetivo terminal / saída | eligible_for_a5 | Compatibilidade preliminar e justificativa |
+|---|---|---|---|---|
+| C01–C04 | `candidate` | Precisão da média / estimativa e intervalo nativo | `true` | Incerta: hipótese iid/condições assintóticas, referência e requisitos comuns precisam ser operacionalizados em A3; não há garantia finita herdada do port |
+| C05–C08 | `candidate` | Precisão absoluta / estimativa e intervalo nativo | `true` | Robustez empírica fora da hipótese iid normal original, não estabelecida no combustível; A5 julga requisitos da aplicação, sem estender garantia teórica |
+| Naive/Confirmed FWCI | `candidate` | Precisão relativa / estimativa e IC t observado | `true` | Comparadores locais do mesmo objetivo, sem garantia sequencial; requisitos S serão iguais dentro de cada comparação autorizada |
+| Fixed budget | `fixed_budget_baseline` | Consumir 300 chamadas / estimativa e saída disponível | `false` | Referência de custo realizado, não reconhece precisão; não é referência independente da média populacional |
+| AsaPy-inspired | `diagnostic_baseline` | Estabilidade de média e desvio / estimativa e IC diagnóstico | `true` | Baseline elegível por decisão humana; A5 avalia qualidade externa da estimativa produzida pela regra de estabilidade, não presume que estabilidade implique precisão |
+
+**Comparabilidade aprovada:** manter inicialmente separados o grupo relativo (C01/C02/naive/confirmed) e o absoluto (C03–C08). AsaPy permanece baseline de estabilidade, não integrante automático desses grupos. Todos podem compartilhar A4, planos pareados e teto de custo; não produzir ranking universal. O usuário aprovou preparar em A3 uma média de referência para apoiar comparação conjunta. Essa referência deve ter incerteza e suficiência explícitas; a campanha fixed300 não é automaticamente referência populacional independente. Comparação substantiva cruzada, inclusive com AsaPy, depende de requisitos externos S comuns, classe de saída e tratamento de intervalos ausentes/truncamento. Não alterar as regras nativas nem recalibrar d pela média observada após a avaliação.
+
+**Hipóteses encaminhadas a A3:** avaliar desempenho empírico de C05–C08 fora da hipótese normal é objetivo deliberado de robustez. A ausência de normalidade estabelecida não é aprovação da teoria, nem veto automático a esse experimento. A3 deve separar incompatibilidade com a garantia original de incompatibilidade com o objetivo empírico definido: este último admite a condição fora dos pressupostos. Incerteza que impeça julgar S leva a `evidencia_insuficiente`; incompatibilidade conclusiva com o perfil/objetivo de aplicação aprovado segue a precedência da v0.2. Não reescrever a v0.2 nem declarar adequação nesta decisão.
+
+**AsaPy e publicação:** o usuário solicita A5 para comparar qualidade e custo com a baseline associada a metodologia publicada. O código avaliado aqui é a heurística local AsaPy-inspired, não AsaPy real. A3 deve identificar fonte, versão e correspondência da adaptação antes de atribuir resultados ao método publicado. A exclusividade de publicação não foi estabelecida: C01–C08 também derivam de fontes publicadas. As prévias de implementação não autorizam afirmar desempenho melhor/pior.
+
+**Gate 2 fechado para este escopo de desenvolvimento em 08/10/2026**, por decisão humana registrada acima, com hipóteses deliberadamente encaminhadas ao A3. Não equivale a A3 completo, Gate 3, aprovação do piloto ou autorização da campanha principal.
+
+## 10. Histórico da reconciliação
+
+| Data | Registro | Alcance |
+|---|---|---|
+| 2026-10-07 | Nove decisões vinculadas na seção 8 | Ports e recortes de desenvolvimento aprovados; não congelam A3/A5 |
+| 2026-10-08 | Confirmação humana sobre C03 | Mesmo candidato da shortlist, renomeado Chow–Robbins conforme texto integral; sem substituição |
+| 2026-10-08 | Reconciliação A1/A2/checklist e início de A3 | Atualização documental autorizada; Gate 2 e execução do piloto ainda dependem de aprovação específica |

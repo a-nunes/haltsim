@@ -1,0 +1,271 @@
+{
+  "protocol_version": "cenario01-nominal-pilot-v2-2026-10-09",
+  "status": "authorized_revision",
+  "campaign_count": 400,
+  "n_max": 300,
+  "master_seed": 20261008,
+  "rng": {
+    "bit_generator": "PCG64",
+    "seed_sequence_pool_size": 4,
+    "spawn_key": [
+      2,
+      0,
+      "campaign_id",
+      "component_id"
+    ],
+    "campaign_ids": {
+      "first": 1,
+      "last": 400
+    },
+    "components": {
+      "inputs": 0,
+      "wind": 1,
+      "noise": 2
+    },
+    "draw_order_inputs": [
+      "altitude_ft",
+      "speed_kt"
+    ],
+    "per_method_reset": true,
+    "reuse_31bit_sample_seeds": false,
+    "collision_policy": "reject_duplicate_stream_keys_or_initial_states_before_execution"
+  },
+  "scenario": {
+    "label": "synthetic-route-model-v1",
+    "route_distance_nm": 150.0,
+    "altitude_range_ft": [
+      10000.0,
+      35000.0
+    ],
+    "speed_range_kt": [
+      350.0,
+      550.0
+    ],
+    "wind_mean_kt": 0.0,
+    "wind_standard_deviation_kt": 20.0,
+    "noise_sigma": 0.03,
+    "ground_speed_floor_kt": 50.0
+  },
+  "reference": {
+    "value": 1114.6116506227847,
+    "sample_count": 165676,
+    "relative_half_width": 0.000999948188375641,
+    "interval_nominal_confidence": 0.99,
+    "interval": [
+      1113.4970967220022,
+      1115.7262045235673
+    ],
+    "summary_path": "outputs/reference-nominal-20261008-extension-01/summary.json",
+    "summary_sha256": "3555f894c667123b003f8e1cfc8a0f65e9793e179dda749d4266c40e3f148d82",
+    "propagate_reference_uncertainty": false,
+    "claim": "empirical_reference_containment_not_population_coverage"
+  },
+  "methods": [
+    {
+      "name": "relative_magnitude",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "n_min": 50,
+        "batch_size": 5,
+        "relative_width": 0.04,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "sts_relative",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "relative_epsilon": 0.02,
+        "beta": 0.725,
+        "batch_count": 10,
+        "critical_value": 3.45,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "chow_robbins",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "pilot_size": 50,
+        "absolute_half_width": 22.292233012455696,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "steland_chang",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "minimum_initial_size": 50,
+        "absolute_half_width": 22.292233012455696,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "hu_multistage",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "pilot_size": 51,
+        "group_size": 5,
+        "rho": 0.5,
+        "absolute_half_width": 22.292233012455696,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "hu_double_sequential",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "pilot_size": 51,
+        "group_size": 5,
+        "rho": 0.5,
+        "absolute_half_width": 22.292233012455696,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "grouped_contrast",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "pilot_groups": 10,
+        "group_size": 5,
+        "absolute_half_width": 22.292233012455696,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "grouped_variance",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "pilot_groups": 10,
+        "group_size": 5,
+        "absolute_half_width": 22.292233012455696,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "naive_fwci",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "n_min": 50,
+        "batch_size": 5,
+        "relative_epsilon": 0.02,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "confirmed_fwci",
+      "role": "candidate",
+      "eligible_for_a5": true,
+      "parameters": {
+        "n_min": 50,
+        "batch_size": 5,
+        "relative_epsilon": 0.02,
+        "confidence_level": 0.95,
+        "k_confirm": 2
+      }
+    },
+    {
+      "name": "asapy_relative_change",
+      "role": "diagnostic_baseline",
+      "eligible_for_a5": true,
+      "parameters": {
+        "n_min": 50,
+        "batch_size": 5,
+        "asapy_threshold": 0.02,
+        "confidence_level": 0.95
+      }
+    },
+    {
+      "name": "fixed_budget",
+      "role": "fixed_budget_baseline",
+      "eligible_for_a5": false,
+      "parameters": {
+        "sample_count": 300
+      }
+    }
+  ],
+  "requirements": {
+    "S1": {
+      "event": "native_completion_within_cap",
+      "minimum_rate": 0.9
+    },
+    "S2": {
+      "event": "interval_available_and_relative_half_width_at_most",
+      "maximum_relative_half_width": 0.02,
+      "minimum_rate": 0.9
+    },
+    "S3": {
+      "event": "estimate_available_and_relative_error_at_most",
+      "maximum_relative_error": 0.02,
+      "minimum_rate": 0.9
+    },
+    "S4": {
+      "event": "interval_available_and_contains_empirical_reference",
+      "minimum_rate": 0.93
+    },
+    "rate_interval": {
+      "method": "wilson",
+      "confidence_level": 0.95,
+      "simultaneous_control": false
+    },
+    "denominator": "all_technically_valid_campaigns_including_truncations",
+    "decision": {
+      "pass": "lower_bound_greater_or_equal_threshold",
+      "fail": "upper_bound_less_than_threshold",
+      "otherwise": "inconclusive"
+    }
+  },
+  "technical_policy": {
+    "automatic_retries": 0,
+    "outlier_exclusion": false,
+    "on_failure": "preserve_evidence_and_stop_pilot_for_diagnosis",
+    "source_exhausted": "technical_failure_if_complete_300_row_plan_expected",
+    "missing_or_invalid_campaigns": "block_a5_until_resolved_or_contract_revised",
+    "overwrite_existing_outputs": false,
+    "expansion": "none",
+    "deterministic_repetition": {
+      "exact_fields": [
+        "inputs",
+        "sample_ids",
+        "stream_keys",
+        "sample_counts",
+        "stop_status"
+      ],
+      "numeric_rtol": 1e-12,
+      "numeric_atol": 1e-10
+    }
+  },
+  "preferences": {
+    "realized_calls": true,
+    "report_distribution": true,
+    "paired_cost_differences": true,
+    "material_difference_threshold": null,
+    "declare_winner": false
+  },
+  "diagnostics": {
+    "interval_availability": true,
+    "conditional_containment": true,
+    "terminal_status_distribution": true,
+    "post_stop_simulation": false
+  },
+  "execution": {
+    "authorized": true,
+    "mode": "sequential_online",
+    "shared_simulation_cache": false,
+    "expected_campaign_method_runs": 4800,
+    "maximum_scenario_calls": 1440000
+  },
+  "absolute_precision_derivation": {
+    "rule": "S2.maximum_relative_half_width * reference.value",
+    "resolved_value": 22.292233012455696
+  }
+}
