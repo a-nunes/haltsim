@@ -72,3 +72,31 @@ def test_failed_export_leaves_explicit_incomplete_marker(tmp_path, monkeypatch):
     assert (path / "INCOMPLETE").exists()
     with pytest.raises(ValueError, match="incomplete"):
         load_campaign_result_files(path)
+
+
+@pytest.mark.parametrize(
+    ("mode", "cost_status"), [("operational_stop", "realized"), ("replay", "virtual")]
+)
+def test_manifest_records_evaluation_mode_and_cost_status(tmp_path, mode, cost_status):
+    result = run_campaign(
+        CampaignConfig(1, 2026, "scalar", "fixed", 1),
+        source=CampaignSource([SampleInput(1, 2026, 1, 7, {"x": 0.1})]),
+        executor=lambda sample: Observation(sample, 1.0, None),
+        procedure=FixedBudgetProcedure(FixedBudgetConfig(1)),
+    )
+    provenance = CampaignProvenance(
+        "memory", hashlib.sha256(b"m").hexdigest(), "rev", "v1", "v1", {}, evaluation_mode=mode
+    )
+
+    write_campaign_result(result, tmp_path / "result", provenance=provenance)
+
+    manifest = load_campaign_result_files(tmp_path / "result")["manifest"]
+    assert manifest["provenance"]["evaluation_mode"] == mode
+    assert manifest["cost_status"] == cost_status
+
+
+def test_provenance_rejects_unknown_evaluation_mode():
+    with pytest.raises(ValueError, match="evaluation_mode"):
+        CampaignProvenance(
+            "memory", hashlib.sha256(b"m").hexdigest(), "rev", "v1", "v1", {}, evaluation_mode="x"
+        )

@@ -2,11 +2,13 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from sandbox_aero.experiments import BatchExecutionConfig, execute_sampling_plan_in_batches
+from sandbox_aero.experiments.procedure_execution import SampleInput
 from sandbox_aero.sampling import SamplingPlanConfig, generate_sampling_plan
+from sandbox_aero.scenarios.route_execution import RoutePayload, execute_route_sample
 
 SCRIPT_PATH = (
     Path(__file__).resolve().parents[2] / "repro" / "sige-2026" / "run_empirical_coverage_study.py"
@@ -33,23 +35,26 @@ write_study_outputs = coverage_study.write_study_outputs
 
 
 @pytest.mark.parametrize("sampling_method", ["lhs", "mc"])
-def test_vectorized_execution_matches_canonical_batch_execution(sampling_method):
+def test_vectorized_responses_match_the_online_route_executor(sampling_method):
     plan = generate_sampling_plan(
         SamplingPlanConfig(sampling_method=sampling_method, sample_count=9, seed=2026)
     )
-    config = BatchExecutionConfig(batch_size=3)
 
-    canonical = execute_sampling_plan_in_batches(plan, config)
-    vectorized = coverage_study._execute_sampling_plan_in_vectorized_batches(plan, config)
+    vectorized = coverage_study._build_vectorized_sample_results(plan, 3)
 
-    pd.testing.assert_frame_equal(vectorized.batch_progress, canonical.batch_progress)
-    pd.testing.assert_frame_equal(
-        vectorized.sample_results,
-        canonical.sample_results,
-        check_exact=False,
-        rtol=1e-12,
-        atol=1e-12,
-    )
+    online = [
+        execute_route_sample(
+            SampleInput(
+                1,
+                2026,
+                int(row.sample_id),
+                int(row.seed),
+                RoutePayload(row.altitude_ft, row.speed_kt),
+            )
+        ).response
+        for row in plan.itertuples()
+    ]
+    np.testing.assert_allclose(vectorized["fuel_consumed"], online, rtol=1e-12, atol=0)
 
 
 def make_smoke_config(**overrides) -> EmpiricalCoverageStudyConfig:
@@ -172,3 +177,39 @@ def test_write_study_outputs_writes_three_csvs_under_tmp_path(tmp_path):
         write_study_outputs(result, config)
 
     write_study_outputs(result, config, overwrite=True)
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+REDUCED_CONFIG = {"campaign_count": 4, "reference_sample_count": 200}
+
+
+def _assert_reproduced(actual: pd.DataFrame, expected: pd.DataFrame) -> None:
+    pd.testing.assert_frame_equal(
+        actual.reset_index(drop=True),
+        expected.reset_index(drop=True),
+        check_dtype=False,
+        check_exact=False,
+        rtol=1e-12,
+        atol=0,
+    )
+
+
+def test_reduced_study_reproduces_lhs_reference_rows():
+    _, reference = coverage_study.build_lhs_reference_evidence(
+        EmpiricalCoverageStudyConfig(**REDUCED_CONFIG)
+    )
+
+    _assert_reproduced(reference, pd.read_csv(FIXTURES / "sige_reduced_reference.csv"))
+
+
+def test_reduced_study_reproduces_published_criteria_decisions():
+    # AsaPy-inspired is excluded: its rule changed after publication (decision of 2026-10-19).
+    expected = pd.read_csv(FIXTURES / "sige_reduced_campaigns.csv")
+    frames = []
+    for relative_epsilon in (0.02, 0.018):
+        campaigns = build_empirical_coverage_study(
+            EmpiricalCoverageStudyConfig(**REDUCED_CONFIG, relative_epsilon=relative_epsilon)
+        ).campaign_results
+        frames.append(campaigns.loc[campaigns["stopping_method"] != "asapy_relative_change"])
+
+    _assert_reproduced(pd.concat(frames).loc[:, expected.columns], expected)

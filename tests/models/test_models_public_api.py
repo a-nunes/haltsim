@@ -21,17 +21,6 @@ EXPECTED_EXISTING_PUBLIC_IMPORTS = {
         "SamplingRange",
         "generate_sampling_plan",
     ),
-    "sandbox_aero.stopping": (
-        "StoppingConfig",
-        "StoppingDecision",
-        "evaluate_stopping_checkpoint",
-    ),
-    "sandbox_aero.experiments": (
-        "BatchExecutionConfig",
-        "BatchExecutionEvidence",
-        "build_stopping_comparison",
-        "execute_sampling_plan_in_batches",
-    ),
     "sandbox_aero.cli": (
         "build_parser",
         "main",

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from statistics import mean
 
 from sandbox_aero.experiments.procedure_execution import Observation
+from sandbox_aero.stopping.contracts import STOP_REASON_FIXED_BUDGET_CONSUMED
 from sandbox_aero.stopping.procedures import AcquisitionRequest, ProcedureOutcome
 
 
@@ -47,7 +48,7 @@ class FixedBudgetProcedure:
             mean(o.response for o in observations),
             None,
             "sample mean; no native interval",
-            "fixed_budget_consumed",
+            STOP_REASON_FIXED_BUDGET_CONSUMED,
         )
         return self._outcome
 

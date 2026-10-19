@@ -1,12 +1,8 @@
 import pytest
 
 from sandbox_aero.experiments.procedure_execution import Observation, SampleInput
-from sandbox_aero.stopping.contracts import (
-    STOP_REASON_FWCI_TOLERANCE_REACHED,
-    STOPPING_METHOD_NAIVE_FWCI,
-    StoppingConfig,
-)
-from sandbox_aero.stopping.criteria import evaluate_naive_fwci_checkpoint, fwci_precision_is_reached
+from sandbox_aero.stopping.contracts import STOP_REASON_FWCI_TOLERANCE_REACHED
+from sandbox_aero.stopping.criteria import fwci_precision_is_reached
 from sandbox_aero.stopping.naive_fwci_procedure import NaiveFWCIConfig, NaiveFWCIProcedure
 from sandbox_aero.stopping.procedures import AcquisitionRequest, ProcedureOutcome
 from sandbox_aero.stopping.statistics import calculate_checkpoint_evidence
@@ -45,12 +41,11 @@ def test_naive_procedure_preserves_batches_eligibility_and_native_output_without
         procedure.receive(observations([100.0] * 5, start=51))
 
 
-def test_procedure_matches_legacy_checkpoints_but_does_not_own_cap():
+def test_procedure_reports_checkpoints_but_does_not_own_cap():
     config = NaiveFWCIConfig(n_min=5, batch_size=5)
     procedure = NaiveFWCIProcedure(config)
     procedure.start()
     values = [1.0, 100.0, 1.0, 100.0, 1.0] * 60
-    legacy = StoppingConfig(method=STOPPING_METHOD_NAIVE_FWCI, n_min=5, n_max=300)
     for start in range(0, 300, 5):
         response = procedure.receive(observations(values[start : start + 5], start=start + 1))
         evidence = calculate_checkpoint_evidence(values[: start + 5])
@@ -59,9 +54,9 @@ def test_procedure_matches_legacy_checkpoints_but_does_not_own_cap():
             (evidence.ci_lower, evidence.ci_upper)
         )
         assert isinstance(response, AcquisitionRequest)
-        if start < 295:
-            assert not evaluate_naive_fwci_checkpoint(legacy, evidence).should_stop
-    assert evaluate_naive_fwci_checkpoint(legacy, evidence).stop_reason == "n_max_reached"
+        assert not fwci_precision_is_reached(
+            evidence, n_min=config.n_min, relative_epsilon=config.relative_epsilon
+        )
     assert procedure.snapshot().stop_reason is None
     assert response == AcquisitionRequest(5, "precision")
 

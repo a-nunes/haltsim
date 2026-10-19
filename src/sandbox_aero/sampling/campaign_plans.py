@@ -1,4 +1,4 @@
-"""Persist Monte Carlo campaign inputs without executing a scenario."""
+"""Persist campaign inputs from a registered sampling method without running a scenario."""
 
 import hashlib
 import json
@@ -11,6 +11,7 @@ import pandas as pd
 from sandbox_aero.sampling.plans import (
     SAMPLE_SEED_MAX_EXCLUSIVE,
     SAMPLING_PLAN_COLUMNS,
+    SUPPORTED_SAMPLING_METHODS,
     SamplingPlanConfig,
     generate_sampling_plan,
 )
@@ -33,8 +34,6 @@ class CampaignPlansConfig:
             raise ValueError("campaign_count must be positive")
         if not isinstance(self.plan_config, SamplingPlanConfig):
             raise ValueError("plan_config must be a SamplingPlanConfig")
-        if self.plan_config.sampling_method != "mc":
-            raise ValueError("persisted campaign plans currently support only mc")
         if self.plan_config.altitude_range.lower <= 0 or self.plan_config.speed_range.lower <= 0:
             raise ValueError("campaign input ranges must be positive")
         final_seed = self.plan_config.seed + self.campaign_count - 1
@@ -78,7 +77,7 @@ def write_campaign_plans(config: CampaignPlansConfig, output_dir: Path) -> tuple
 
 
 def load_campaign_plan(path: Path) -> pd.DataFrame:
-    """Load one saved MC plan, preserving row order, float values and execution seeds.
+    """Load one saved plan, preserving row order, float values and execution seeds.
 
     Validate the CSV boundary; never regenerate or execute the samples. Additional
     campaign columns can be retained when passing the frame to a batch executor.
@@ -102,8 +101,9 @@ def load_campaign_plan(path: Path) -> pd.DataFrame:
         raise ValueError("campaign_id must be one positive integer per file")
     if plan["campaign_seed"].nunique() != 1:
         raise ValueError("campaign_seed must be constant within a file")
-    if not plan["sampling_method"].eq("mc").all():
-        raise ValueError("campaign plan sampling_method must be mc")
+    methods = plan["sampling_method"].unique()
+    if len(methods) != 1 or methods[0] not in SUPPORTED_SAMPLING_METHODS:
+        raise ValueError("campaign plan must use one registered sampling_method")
     if not np.array_equal(plan["sample_id"], np.arange(1, len(plan) + 1)):
         raise ValueError("sample_id must be ordered consecutive integers starting at 1")
     if not plan["seed"].lt(SAMPLE_SEED_MAX_EXCLUSIVE).all():

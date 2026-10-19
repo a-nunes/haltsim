@@ -2,6 +2,20 @@
 
 Este diretório contém o código que produziu a evidência empírica relatada no artigo HaltSim submetido ao SIGE 2026.
 
+## Reprodução exata do artigo
+
+Os números publicados vêm do commit `61ff07b`, marcado com a tag `sige-2026-publicado`. Para reproduzi-los byte a byte:
+
+```bash
+git checkout sige-2026-publicado
+uv sync
+uv run python repro/sige-2026/run_empirical_coverage_study.py
+```
+
+## Divergência do código atual
+
+O código atual reproduz a referência LHS byte a byte. O orçamento fixo, o Naive e o Confirmed têm as mesmas decisões, com diferença numérica máxima de 4,6e-13. O AsaPy-inspired diverge: 122 de 2.000 campanhas param em `n` diferente. Desde 05/10/2026 (commit `385b8a5`), a regra exige estabilidade da média e do desvio-padrão; o artigo usou só a média. Ver `docs/decisions/2026-10-19-reproducao-sige-2026.md`.
+
 ## Execução completa
 
 A partir da raiz do projeto:
