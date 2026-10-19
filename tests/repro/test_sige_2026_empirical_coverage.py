@@ -172,3 +172,39 @@ def test_write_study_outputs_writes_three_csvs_under_tmp_path(tmp_path):
         write_study_outputs(result, config)
 
     write_study_outputs(result, config, overwrite=True)
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+REDUCED_CONFIG = {"campaign_count": 4, "reference_sample_count": 200}
+
+
+def _assert_reproduced(actual: pd.DataFrame, expected: pd.DataFrame) -> None:
+    pd.testing.assert_frame_equal(
+        actual.reset_index(drop=True),
+        expected.reset_index(drop=True),
+        check_dtype=False,
+        check_exact=False,
+        rtol=1e-12,
+        atol=0,
+    )
+
+
+def test_reduced_study_reproduces_lhs_reference_rows():
+    _, reference = coverage_study.build_lhs_reference_evidence(
+        EmpiricalCoverageStudyConfig(**REDUCED_CONFIG)
+    )
+
+    _assert_reproduced(reference, pd.read_csv(FIXTURES / "sige_reduced_reference.csv"))
+
+
+def test_reduced_study_reproduces_published_criteria_decisions():
+    # AsaPy-inspired is excluded: its rule changed after publication (decision of 2026-10-19).
+    expected = pd.read_csv(FIXTURES / "sige_reduced_campaigns.csv")
+    frames = []
+    for relative_epsilon in (0.02, 0.018):
+        campaigns = build_empirical_coverage_study(
+            EmpiricalCoverageStudyConfig(**REDUCED_CONFIG, relative_epsilon=relative_epsilon)
+        ).campaign_results
+        frames.append(campaigns.loc[campaigns["stopping_method"] != "asapy_relative_change"])
+
+    _assert_reproduced(pd.concat(frames).loc[:, expected.columns], expected)
