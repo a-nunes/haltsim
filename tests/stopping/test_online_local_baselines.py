@@ -11,8 +11,6 @@ from sandbox_aero.stopping.confirmed_fwci_procedure import (
     ConfirmedFWCIConfig,
     ConfirmedFWCIProcedure,
 )
-from sandbox_aero.stopping.contracts import StoppingConfig
-from sandbox_aero.stopping.criteria import evaluate_stopping_checkpoint
 from sandbox_aero.stopping.procedures import AcquisitionRequest, ProcedureOutcome
 from sandbox_aero.stopping.statistics import calculate_checkpoint_evidence
 
@@ -57,40 +55,31 @@ def test_asapy_zero_deviation_denominator_is_unavailable_not_stable():
     assert isinstance(procedure.receive(observations([100.0, 100.0], 3)), AcquisitionRequest)
 
 
-@pytest.mark.parametrize("method", ["confirmed_fwci", "asapy_relative_change"])
-def test_online_decisions_match_legacy_accumulated_checkpoints(method):
+@pytest.mark.parametrize(
+    ("method", "stop_count", "stop_reason"),
+    [
+        ("confirmed_fwci", 6, "confirmed_fwci_reached"),
+        ("asapy_relative_change", 4, "asapy_relative_change_reached"),
+    ],
+)
+def test_online_decisions_on_controlled_sequence(method, stop_count, stop_reason):
+    # Expected stops were produced by the legacy checkpoint evaluator before its removal.
     values = [99.0, 101.0, 99.0, 101.0, 99.0, 101.0, 99.0, 101.0]
     if method == "confirmed_fwci":
         procedure = ConfirmedFWCIProcedure(ConfirmedFWCIConfig(4, 2, 0.5, 0.95, 2))
     else:
         procedure = AsapyInspiredProcedure(AsapyInspiredConfig(4, 2, 0.5))
-    config = StoppingConfig(
-        method=method, n_min=4, n_max=100, relative_epsilon=0.5, asapy_threshold=0.5
-    )
     procedure.start()
-    previous = None
-    confirmations = 0
     for n in range(2, len(values) + 1, 2):
-        evidence = calculate_checkpoint_evidence(
-            values[:n],
-            previous_mean_estimate=previous.mean_estimate if previous else None,
-            previous_standard_deviation=previous.standard_deviation if previous else None,
-        )
-        legacy = evaluate_stopping_checkpoint(
-            config, evidence, prior_confirmation_count=confirmations
-        )
         action = procedure.receive(observations(values[n - 2 : n], n - 1))
-        assert isinstance(action, ProcedureOutcome) == legacy.should_stop
+        evidence = calculate_checkpoint_evidence(values[:n])
         assert procedure.snapshot().interval == pytest.approx(
             (evidence.ci_lower, evidence.ci_upper)
         )
-        previous = evidence
-        confirmations = legacy.confirmation_count
-        if legacy.should_stop:
-            assert action.stop_reason == legacy.stop_reason
+        if isinstance(action, ProcedureOutcome):
             break
-    else:
-        raise AssertionError("controlled sequence must stop")
+    assert n == stop_count
+    assert action.stop_reason == stop_reason
 
 
 def test_confirmed_terminal_at_cap_has_precedence():
