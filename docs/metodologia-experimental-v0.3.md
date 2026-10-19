@@ -8,7 +8,7 @@
 - **Estado de validação:** operacionalizada no recorte nominal; ainda não validada integralmente
 - **Data:** 19 de outubro de 2026
 - **Relação com a versão anterior:** substitui a v0.2 para aplicações futuras, sem alterar retrospectivamente seus protocolos ou resultados. A v0.2 fica preservada em `metodologia-experimental-v0.2.md`.
-- **O que muda na v0.3:** enquadramento DSR (§1.1); correspondência com o ADEMP (§5.6); regra de exatidão e régua da incerteza declarada (§5.3); avaliação da própria metodologia (Etapa 7); pilotos de outubro declarados exploratórios e registro de emendas (§12.3 e §12.4); modos renomeados para parada operacional e replay, com precedentes e condições de validade (§4.4).
+- **O que muda na v0.3:** enquadramento DSR (§1.1); correspondência com o ADEMP (§5.6); regra de exatidão e régua da incerteza declarada (§5.3); avaliação da própria metodologia (Etapa 7); pilotos de outubro declarados exploratórios e registro de emendas (§12.3 e §12.4); modos renomeados para parada operacional e replay, com precedentes e condições de validade (§4.4); lista única do A3 (U01–U29), usada também pelo Gate 3 e pela §14, e separação entre núcleo e extensões (§5.3).
 - **Decisões de origem:** `docs/decisions/2026-10-19-regra-exatidao-tolerancia.md`, `2026-10-19-regua-s2-tolerancia.md`, `2026-10-19-avaliacao-da-metodologia.md` e `2026-10-19-modos-replay-parada-operacional.md`.
 
 ## 1. Finalidade e contribuição
@@ -72,7 +72,7 @@ A versão 0.3 não cobre, sem extensão explícita:
 - comparação simultânea de múltiplas alternativas;
 - quantis ou eventos raros como estimando principal;
 - múltiplas saídas com requisito conjunto;
-- séries temporais, steady-state ou dependência temporal não tratada;
+- séries temporais, steady-state ou dependência temporal não tratada; Emenda de 19/10/2026: dependência entre execuções pode entrar como condição adversa de robustez, sem passar a ser perfil coberto (`docs/decisions/2026-10-19-condicoes-adversas-campanha-principal.md`);
 - MCMC;
 - otimização ou aquisição adaptativa;
 - garantia de transferência para ASA, AsaPy ou domínio externo.
@@ -297,7 +297,7 @@ Os valores numéricos abaixo (`ε`, metas e tolerâncias) são escolhas de proje
 
 #### Regra de três resultados
 
-Cada requisito S é uma taxa de campanhas que atendem a um evento. A taxa é julgada pelo intervalo de Wilson bilateral de 95%, com limites `L` e `U`. A regra de três resultados vale para a exatidão e para o S4. O S1 e o S2 mantêm a regra de limiar único dos requisitos de desenvolvimento (`docs/decisions/2026-10-08-requisitos-s-desenvolvimento.md`): atende se `L ≥ limiar`, falha se `U < limiar`, e é inconclusivo nos demais casos.
+Cada requisito S é uma taxa de campanhas que atendem a um evento. A taxa é julgada pelo intervalo de Wilson bilateral de 95%, com limites `L` e `U`. A regra de três resultados vale para a exatidão. O S1 e o S2 mantêm a regra de limiar único dos requisitos de desenvolvimento (`docs/decisions/2026-10-08-requisitos-s-desenvolvimento.md`): atende se `L ≥ limiar`, falha se `U < limiar`, e é inconclusivo nos demais casos.
 
 Para uma meta `m` e uma tolerância `t < m`:
 
@@ -312,9 +312,11 @@ O A3 fixa o número de campanhas para que a largura do intervalo (`U − L`) fiq
 
 A ideia de tolerância segue a garantia com tolerância fixa da literatura de seleção (eckman2021fixed, p. 7:5).
 
-#### Exatidão (S3 e S4 fundidos nos critérios de largura fixa)
+No A5, "atende com tolerância" conta como atendimento. O candidato pode receber `adequado_sob_condicoes_avaliadas`, com ressalva obrigatória e automática no campo de limitações: "exatidão entre 93% e 95%, abaixo do nível nominal". Motivo: em amostra finita, regras sequenciais tendem a cobrir menos que o nominal (kawai2026sequential, p. 1). A ressalva não desempata a seleção condicional (`docs/decisions/2026-10-19-atende-com-tolerancia-no-a5.md`).
 
-Nos critérios de largura fixa (C03–C08 no cenário 01), S3 e S4 formam um só requisito de **exatidão**:
+#### Exatidão (S3 e S4 fundidos)
+
+Nos critérios de largura fixa (C03–C08 no cenário 01) e nas regras de precisão relativa (C01, Naive e Confirmed), S3 e S4 formam um só requisito de **exatidão**:
 
 - evento por campanha: `|x̄ − r| ≤ d`;
 - meta `m = 95%`, o nível nominal declarado pelos próprios procedimentos;
@@ -323,7 +325,9 @@ Nos critérios de largura fixa (C03–C08 no cenário 01), S3 e S4 formam um só
 
 Motivo da fusão: numa regra de largura fixa, a cobertura é ℙ(|μ_τ − μ| < ε) (kawai2026sequential, eqs. 2.1 e 2.9). Com `h ≈ d`, "o intervalo contém `r`" e "a média está a até `d` de `r`" são o mesmo evento. No piloto v2, os dois coincidiram campanha a campanha (C03: 376/376).
 
-Nas regras de precisão relativa (C01, Naive e Confirmed no cenário 01), o S4 continua como requisito próprio, com a mesma meta, a mesma tolerância e a mesma regra de três resultados.
+A mesma exatidão vale para métodos cujo intervalo não fica perto de `d`, como o AsaPy-inspired. Para todos, a contenção do intervalo é diagnóstico D, não requisito S: um intervalo largo contém `r` mesmo com média ruim (`docs/decisions/2026-10-19-c02-fora-e-asapy-mesma-regra.md`).
+
+Nas regras de precisão relativa, `h ≈ ε · x̄`, que também fica perto de `d`. No piloto v2, S3 e S4 divergiram em no máximo 2/400 campanhas (C01, Naive e Confirmed). Emenda de 19/10/2026: `docs/decisions/2026-10-19-exatidao-regras-relativas.md`.
 
 Limites:
 
@@ -385,29 +389,48 @@ Ajudam a explicar comportamento, sem determinar adequação sozinhos:
 
 Um diagnóstico só pode determinar A5 quando tiver sido promovido prospectivamente a requisito substantivo com regra explícita.
 
-### Campos mínimos do A3
+### Lista única do A3 (U01–U29)
 
-| Grupo | Campos mínimos |
-|---|---|
-| Referência | Tipo, método, tamanho, seed, incerteza, suficiência e limitações |
-| Condições | Nominal e adversa, com função diagnóstica de cada uma |
-| Desenho | Métodos, papéis, elegibilidade, parâmetros, campanhas, seeds e batches |
-| Requisitos T | Validade, completude, schemas, falhas e proveniência |
-| Requisitos S | Qualidade, métrica, limiar, incerteza e decisão |
-| Métricas P | Custo e demais preferências, com semântica explícita |
-| Diagnósticos D | Função, horizonte e regra de interpretação |
-| Incerteza Monte Carlo | Precisão desejada e método de reporte |
-| Falhas | Execuções ausentes, inválidas, duplicadas, exceções e retries |
-| Semântica terminal | Checkpoints elegíveis, aplicação de `n_min`, ordem entre teste do critério e cap, classificação em `n_max` e fallback |
-| Outliers | Regra prospectiva e preservação dos excluídos |
-| A5 | Estados possíveis e precedência por candidato elegível |
-| Proveniência | Versões, commit, árvore, hashes, ambiente e manifesto |
-| Número de campanhas (v0.3) | Erro-padrão Monte Carlo alvo por requisito e número derivado pela fórmula de Morris (§8) |
-| Expectativas prévias (v0.3) | Resultado esperado por candidato e motivo de cada limiar, registrados antes da rodada |
-| Seeds (v0.3) | Ramo de seeds novo para a campanha principal; nunca reutilizar planos de piloto |
-| Emendas (v0.3) | Registro datado de cada mudança feita depois de um piloto, com motivo e evidência (§12.4) |
-| Sensibilidade (v0.3) | Plano de sensibilidade e checagem de favorecimento do mecanismo gerador dos dados |
-| Avaliação da metodologia (v0.3) | Regras da prática atual e peças da ablação (Etapa 7) |
+O A3 tem uma só lista de itens. O Gate 3 (§6) e os critérios de congelamento (§14) conferem esta mesma lista. Cada item é aprovado uma vez. Decisão de design de 19/10/2026 (`docs/decisions/2026-10-19-lista-unica-a3.md`).
+
+| # | Item | Conteúdo mínimo |
+|---|---|---|
+| U01 | Referência e suficiência | Tipo, método, tamanho, seed, incerteza, critério de suficiência e limitações (§9) |
+| U02 | Condição nominal | Cenário, entradas, amostragem, orçamento e função |
+| U03 | Condições adversas | Intervenção, intensidade e pressuposto testado de cada uma; definidas antes, nunca reconstruídas a partir de resultados |
+| U04 | Candidatos elegíveis | Métodos no escopo do A5 e motivo |
+| U05 | Papéis neutros | Papel de cada método fora do escopo do A5 (§4.1) |
+| U06 | Parâmetros dos critérios | Valores, unidades e justificativa prospectiva |
+| U07 | Batch e checkpoints | Tamanho do lote e checkpoints elegíveis |
+| U08 | Seeds | Política de seeds e ramo novo da campanha principal; nunca reutilizar planos de piloto |
+| U09 | Requisitos T | Lista da Classe T e tolerâncias numéricas |
+| U10 | Requisitos S | Evento, meta, tolerância, regra de incerteza e grupo de cada método |
+| U11 | Métricas P | Custo e demais preferências, com semântica explícita |
+| U12 | Diagnósticos D | Função, horizonte e regra de interpretação |
+| U13 | Precisão Monte Carlo | Intervalo ou erro-padrão de cada métrica e método de reporte (§8) |
+| U14 | Número de campanhas | Número e regra que o define (§8) |
+| U15 | Modo de avaliação | Parada operacional ou replay; condições de validade do replay (§4.4) |
+| U16 | Semântica de custo | Unidade, `cost_status`, baseline e denominador (§5.4) |
+| U17 | Falhas e exclusões | Execuções ausentes, inválidas, duplicadas, exceções, retries, `source_exhausted`, `failed` e `n_max_reached` |
+| U18 | Outliers | Regra prospectiva e preservação dos excluídos |
+| U19 | Semântica terminal | Ordem dos eventos no checkpoint (ver abaixo) |
+| U20 | Estados A5 | Estados possíveis, precedência e ação recomendada (§5.5) |
+| U21 | Proveniência | Configuração, schemas, manifesto, versões, hashes e ambiente computacional |
+| U22 | Commit limpo | Commit identificado e árvore limpa |
+| U23 | Pacote de reprodução humana | Pacote pré-execução (§10.3) |
+| U24 | Limites de transferência | Condições em que a conclusão não vale |
+| U25 | Versão congelada do A3 | Identificador e hash |
+| U26 | Expectativas prévias | Resultado esperado por candidato e motivo de cada limiar, registrados antes da rodada |
+| U27 | Emendas | Registro datado de cada mudança feita depois de um piloto (§12.4) |
+| U28 | Sensibilidade e favorecimento | Plano de sensibilidade (ou limitação declarada) e checagem documental: condições escolhidas sem rodar critérios; um pressuposto por condição adversa; comparador da prática atual fixado antes (`docs/decisions/2026-10-19-favorecimento-e-itens-sem-definicao.md`) |
+| U29 | Avaliação da metodologia | Regras da prática atual e peças da ablação (Etapa 7) |
+
+### Núcleo e extensões
+
+- **Núcleo:** todo item que entra numa regra, num Gate ou na ordem decisória. Inclui as condições adversas. O núcleo sempre é preenchido.
+- **Extensões:** recuo pós-parada (§7); diagnósticos D de sensibilidade a batch, falso platô e estabilidade local; métricas P além do custo (economia, dispersão do tamanho final, overshoot, wall-clock); aplicação externa (Etapa 6); reprodução independente (§10.4).
+- Uma extensão só aparece quando o A3 a ativa. Uma extensão não ativada fica registrada como "não usada", com motivo.
+- Um diagnóstico D só decide o A5 se for promovido a requisito S antes da rodada.
 
 A condição adversa da campanha principal deve ser definida prospectivamente. Ela não deve ser reconstruída a partir de resultados já observados.
 
@@ -492,7 +515,7 @@ Não há estado adicional para baseline. Um baseline não elegível permanece no
 9. custo semanticamente qualificado;
 10. limitações;
 11. condições proibidas de transferência;
-12. ação recomendada: adotar, rejeitar ou investigar.
+12. ação recomendada, gerada pelo estado: `adequado` → adotar, sob as condições avaliadas; `inadequado` ou `incompativel_com_perfil` → rejeitar, para este perfil; `evidencia_insuficiente` → investigar (`docs/decisions/2026-10-19-acao-recomendada-a5.md`).
 
 `incompativel_com_perfil` decorre da incompatibilidade entre perfil, objetivo terminal ou pressupostos, não apenas de desempenho desfavorável.
 
@@ -510,15 +533,15 @@ A campanha principal é um estudo de simulação. Por isso, A1–A3 cobrem os ci
 | Métodos | Quais métodos são comparados? | A2, A3 | Cartões, papéis, elegibilidade e parâmetros; desenho |
 | Medidas de desempenho | Como o desempenho é medido? | A3 | Classes S, P e D; regra de três resultados; incerteza Monte Carlo (§8) |
 
-O planejamento ADEMP pede itens que a v0.2 não exigia. A v0.3 os acrescenta aos campos mínimos do A3 (§5.3):
+O planejamento ADEMP pede itens que a v0.2 não exigia. A v0.3 os inclui na lista única do A3 (§5.3):
 
-1. erro-padrão Monte Carlo alvo e número de campanhas (morris2019using);
-2. expectativas prévias e motivo de cada limiar (siepe2024simulation, p. 10);
-3. regras de falha e exclusão, incluindo `source_exhausted`, `failed` e `n_max_reached`;
-4. ambiente computacional (sistema operacional, versões e commit);
-5. registro de emendas datadas;
-6. plano de sensibilidade e checagem de favorecimento do mecanismo gerador;
-7. ramo de seeds novo para a campanha principal.
+1. erro-padrão Monte Carlo alvo e número de campanhas (morris2019using) — U13 e U14;
+2. expectativas prévias e motivo de cada limiar (siepe2024simulation, p. 10) — U26;
+3. regras de falha e exclusão, incluindo `source_exhausted`, `failed` e `n_max_reached` — U17;
+4. ambiente computacional (sistema operacional, versões e commit) — U21 e U22;
+5. registro de emendas datadas — U27;
+6. plano de sensibilidade e checagem de favorecimento do mecanismo gerador — U28;
+7. ramo de seeds novo para a campanha principal — U08.
 
 A correspondência não muda a ordem decisória (Etapa 5). O ADEMP organiza o desenho; os Gates decidem.
 
@@ -579,19 +602,7 @@ Preencher A3, registrar versão imutável e separar T, S, P e D.
 
 ### Gate 3 — Protocolo congelável
 
-O protocolo está pronto quando outra pessoa pode determinar, sem consultar resultados:
-
-- condições nominal e adversa;
-- candidatos, papéis e elegibilidade;
-- requisitos T e S;
-- métricas P e diagnósticos D;
-- referência e suficiência;
-- precisão Monte Carlo;
-- custo e semântica;
-- número de campanhas ou regra para defini-lo;
-- falhas e exclusões;
-- possíveis estados A5;
-- proveniência e artefatos.
+O protocolo está pronto quando outra pessoa pode determinar, sem consultar resultados, todos os itens U01–U29 da lista única do A3 (§5.3). O Gate 3 confere a lista inteira.
 
 ## Etapa 4 — Executar avaliação
 
@@ -702,7 +713,7 @@ Na v0.3, o número de campanhas sai do erro-padrão Monte Carlo alvo. Para uma t
 
 `n_campanhas = p · (1 − p) / EP²`.
 
-Para a regra de três resultados, a largura do intervalo de 95% deve ficar abaixo de `m − t`. Isso dá `EP ≤ (m − t) / (2 · 1,96)`. Exemplo ilustrativo, sem valor normativo: com `p = 0,95` e `m − t = 2` pontos percentuais, `EP ≈ 0,0051` e `n_campanhas ≈ 1.825` por condição. O número exato e a taxa esperada usada no cálculo ficam no A3.
+Para a regra de três resultados, a largura do intervalo de 95% deve ficar abaixo de `m − t`. Isso dá `EP ≤ (m − t) / (2 · 1,96)`. Exemplo ilustrativo, sem valor normativo: com `p = 0,95` e `m − t = 2` pontos percentuais, `EP ≈ 0,0051` e `n_campanhas ≈ 1.825` por condição. O número exato e a taxa esperada usada no cálculo ficam no A3. Emenda de 19/10/2026: para a regra de três resultados, o número é o menor que garante largura de Wilson < `m − t` em toda a faixa entre `t` e `m`, por cálculo exato; isso dispensa escolher `p`. No cenário 01, são 2.540 campanhas por condição (`docs/decisions/2026-10-19-numero-de-campanhas.md`).
 
 Contagens pequenas como `5/5` não demonstram cobertura ou confiabilidade. O número de campanhas não deve ser herdado automaticamente do piloto ou do Caso Zero.
 
@@ -883,6 +894,12 @@ Uma emenda é uma mudança no protocolo feita depois de ver dados de piloto. Cad
 | 09/10/2026 | `d` de C03–C08 passa a `0,02 · r` da condição, fixado antes da rodada | Conflito entre `d` histórico e régua do S2 no v1 | `docs/decisions/2026-10-09-alinhamento-d-s2-piloto.md` |
 | 19/10/2026 | S3 e S4 fundidos em exatidão nos critérios de largura fixa; meta 95%, tolerância 93%, três resultados | S3 e S4 coincidiram campanha a campanha no v2 | `docs/decisions/2026-10-19-regra-exatidao-tolerancia.md` |
 | 19/10/2026 | Régua única do S2 `h ≤ d · (1 + ε)`; S2 renomeado para incerteza declarada | Efeito de régua sobre regras relativas no v2 | `docs/decisions/2026-10-19-regua-s2-tolerancia.md` |
+| 19/10/2026 | Dependência entre execuções admitida como condição adversa (§2.1) | Testar o pressuposto i.i.d. de C03–C08 | `docs/decisions/2026-10-19-condicoes-adversas-campanha-principal.md` |
+| 19/10/2026 | S3 e S4 fundidos também nas regras de precisão relativa | S3 e S4 divergiram em ≤ 2/400 campanhas no v2 | `docs/decisions/2026-10-19-exatidao-regras-relativas.md` |
+| 19/10/2026 | Contenção do intervalo passa de requisito S a diagnóstico D; mesma exatidão para todos os métodos | Intervalo largo contém `r` com média ruim (AsaPy-inspired no v2) | `docs/decisions/2026-10-19-c02-fora-e-asapy-mesma-regra.md` |
+| 19/10/2026 | "Atende com tolerância" leva a `adequado` com ressalva automática | Lacuna da §15 | `docs/decisions/2026-10-19-atende-com-tolerancia-no-a5.md` |
+| 19/10/2026 | Ação recomendada do A5 gerada pelo estado (mapa fixo) | v0.3 não ligava estado e ação | `docs/decisions/2026-10-19-acao-recomendada-a5.md` |
+| 19/10/2026 | Número de campanhas pela largura exata do Wilson (2.540 no cenário 01) | Eliminar o inconclusivo na faixa 93–95% | `docs/decisions/2026-10-19-numero-de-campanhas.md` |
 
 A avaliação da própria metodologia (Etapa 7) é um acréscimo, não uma emenda. Ela não muda regra já aplicada a dados.
 
@@ -916,37 +933,9 @@ Sucesso técnico da execução não deve ser apresentado como adequação substa
 
 ## 14. Critérios para congelar a campanha principal
 
-Antes da campanha principal, devem ser aprovados explicitamente:
+Antes da campanha principal, cada item U01–U29 da lista única do A3 (§5.3) deve ser aprovado explicitamente.
 
-1. candidato ou candidatos elegíveis;
-2. papéis neutros dos demais métodos;
-3. condição nominal;
-4. condição adversa e sua função;
-5. batch e checkpoints;
-6. parâmetros dos critérios;
-7. requisitos T;
-8. requisitos S;
-9. métricas P;
-10. diagnósticos D;
-11. regra de referência e suficiência;
-12. precisão Monte Carlo;
-13. número de campanhas ou regra de determinação;
-14. modo de avaliação (parada operacional ou replay);
-15. semântica de custo;
-16. regras A5;
-17. commit limpo;
-18. configuração, schemas e manifesto;
-19. pacote versionado de reprodução humana;
-20. limites de transferência;
-21. versão congelada do A3.
-
-A v0.3 acrescenta à lista:
-
-22. expectativas prévias e motivo de cada limiar;
-23. ramo de seeds novo da campanha principal;
-24. registro de emendas datadas;
-25. plano de sensibilidade e checagem de favorecimento do mecanismo gerador;
-26. regras da prática atual e peças da ablação (Etapa 7).
+A lista única substitui os 21 itens da v0.2 e os 5 acréscimos da v0.3. A correspondência item a item está em `docs/analise-usabilidade/classificacao-itens-v0.3.md`, §5.2.
 
 Nenhum desses elementos deve ser inferido retrospectivamente dos resultados principais.
 
@@ -957,7 +946,6 @@ A v0.3 não decide, por si só:
 - quais candidatos, derivados dos critérios e das 95 contribuições operacionais mapeadas no survey, entrarão na campanha principal;
 - qual condição adversa será usada;
 - qual batch representará a aplicação principal;
-- qual taxa esperada `p` entra no cálculo do número de campanhas (§8);
 - qual tamanho e política de referência serão adotados;
 - quais limiares materiais distinguirão candidatos adequados;
 - se a campanha principal usará parada operacional, replay ou os dois.
@@ -966,7 +954,7 @@ A v0.3 já decide a regra do número de campanhas e da precisão Monte Carlo (§
 
 Lacunas que a v0.3 deixa marcadas para o autor:
 
-- **Exatidão nas regras relativas.** A decisão de 19/10 funde S3 e S4 só nos critérios de largura fixa. Ela não diz se o S3 das regras relativas (C01, Naive, Confirmed) passa para meta 95% e tolerância 93%, ou fica com a meta de 90% dos requisitos de desenvolvimento.
-- **"Atende com tolerância" no A5.** A decisão não diz se esse resultado leva a `adequado_sob_condicoes_avaliadas` ou exige ressalva no A5.
+- ~~**Exatidão nas regras relativas.**~~ Resolvida em 19/10/2026: S3 e S4 fundidos também nas regras relativas (`docs/decisions/2026-10-19-exatidao-regras-relativas.md`).
+- ~~**"Atende com tolerância" no A5.**~~ Resolvida em 19/10/2026: `adequado`, com ressalva automática (`docs/decisions/2026-10-19-atende-com-tolerancia-no-a5.md`).
 
 Essas decisões pertencem ao protocolo da campanha principal, devem receber justificativa científica e aprovação humana explícita e precisam ser congeladas antes da execução.
