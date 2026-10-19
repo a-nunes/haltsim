@@ -40,8 +40,9 @@ def test_cli_generates_and_imports_inputs_without_simulating(tmp_path, capsys, m
     def unexpected_execution(*args, **kwargs):
         raise AssertionError("plan preparation must not execute a scenario")
 
-    monkeypatch.setattr("sandbox_aero.cli.run_route_scenario", unexpected_execution)
-    monkeypatch.setattr("sandbox_aero.cli.execute_sampling_plan_in_batches", unexpected_execution)
+    monkeypatch.setattr(
+        "sandbox_aero.scenarios.route_execution.run_route_scenario", unexpected_execution
+    )
     output_dir = tmp_path / "plans"
     args = [
         "generate-campaign-plans",
