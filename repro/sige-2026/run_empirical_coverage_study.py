@@ -11,24 +11,8 @@ from typing import Final
 import numpy as np
 import pandas as pd
 
-from sandbox_aero.experiments.batch_execution import (
-    BATCH_PROGRESS_COLUMNS,
-    COMPLETED_BATCH_STATUS,
-    REQUIRED_SAMPLING_PLAN_COLUMNS,
-    SAMPLE_RESULT_COLUMNS,
-    BatchExecutionConfig,
-    BatchExecutionEvidence,
-)
-from sandbox_aero.experiments.reference_comparison import (
-    REFERENCE_KIND_EMPIRICAL_HIGH_SAMPLING_APPROXIMATION,
-)
-from sandbox_aero.experiments.stopping_comparison import (
-    EVALUATION_MODE_OPERATIONAL_STOP,
-    FINAL_COMPARISON_COLUMNS,
-    build_batch_history,
-    build_default_stopping_configs,
-    build_final_comparison_table,
-)
+from sandbox_aero.experiments.campaign_runner import CampaignConfig, CampaignResult, run_campaign
+from sandbox_aero.experiments.procedure_execution import Observation, SampleInput
 from sandbox_aero.models.aerodynamics import (
     DEFAULT_REFERENCE_ALTITUDE_FT,
     DEFAULT_REFERENCE_SPEED_KT,
@@ -41,13 +25,79 @@ from sandbox_aero.models.route_fuel import (
 )
 from sandbox_aero.models.stochastic import ResidualNoiseConfig, WindModelConfig
 from sandbox_aero.sampling import SamplingPlanConfig, generate_sampling_plan
+from sandbox_aero.sampling.recorded_trajectory import RecordedTrajectory
 from sandbox_aero.scenarios.route_scenario import DEFAULT_ROUTE_DISTANCE_NM
-from sandbox_aero.stopping.contracts import (
-    DEFAULT_ASAPY_THRESHOLD,
-    DEFAULT_CONFIDENCE_LEVEL,
-    DEFAULT_K_CONFIRM,
-    DEFAULT_RELATIVE_EPSILON,
-    FINAL_STATE_N_MAX_REACHED,
+from sandbox_aero.stopping.asapy_inspired_procedure import (
+    AsapyInspiredConfig,
+    AsapyInspiredProcedure,
+)
+from sandbox_aero.stopping.confirmed_fwci_procedure import (
+    ConfirmedFWCIConfig,
+    ConfirmedFWCIProcedure,
+)
+from sandbox_aero.stopping.criteria import fwci_precision_is_reached
+from sandbox_aero.stopping.fixed_budget_procedure import FixedBudgetConfig, FixedBudgetProcedure
+from sandbox_aero.stopping.naive_fwci_procedure import NaiveFWCIConfig, NaiveFWCIProcedure
+from sandbox_aero.stopping.procedures import Procedure
+from sandbox_aero.stopping.statistics import CheckpointEvidence, calculate_checkpoint_evidence
+
+# Published study parameters (SIGE 2026); kept here so the package can evolve freely.
+DEFAULT_CONFIDENCE_LEVEL: Final = 0.95
+DEFAULT_RELATIVE_EPSILON: Final = 0.02
+DEFAULT_K_CONFIRM: Final = 2
+DEFAULT_ASAPY_THRESHOLD: Final = 0.02
+SCENARIO_ID: Final = "synthetic-route-model-v1"
+EVALUATION_MODE_OPERATIONAL_STOP: Final = "operational_stop"
+FINAL_STATE_STOPPED: Final = "stopped"
+FINAL_STATE_N_MAX_REACHED: Final = "n_max_reached"
+REFERENCE_KIND_EMPIRICAL_HIGH_SAMPLING_APPROXIMATION: Final = (
+    "empirical_high_sampling_approximation"
+)
+STOPPING_METHODS: Final = ("fixed_budget", "naive_fwci", "confirmed_fwci", "asapy_relative_change")
+# Roles exactly as published in the article data; not methodology v0.3 roles.
+PUBLISHED_METHOD_ROLES: Final = {
+    "fixed_budget": "baseline",
+    "naive_fwci": "baseline",
+    "confirmed_fwci": "recommended_initial_operational_criterion",
+    "asapy_relative_change": "heuristic_baseline",
+}
+SAMPLE_RESULT_COLUMNS: Final = (
+    "sampling_method",
+    "batch_id",
+    "sample_id",
+    "seed",
+    "altitude_ft",
+    "speed_kt",
+    "fuel_consumed",
+    "time_of_flight",
+    "wind_component_kt",
+    "noise_factor",
+    "base_fuel_consumed",
+    "ground_speed_kt",
+    "lift_drag_ratio",
+)
+FINAL_COMPARISON_COLUMNS: Final = (
+    "sampling_method",
+    "evaluation_mode",
+    "stopping_method",
+    "method_role",
+    "final_state",
+    "stop_reason",
+    "samples_used",
+    "batches_used",
+    "final_mean_estimate",
+    "ci_lower",
+    "ci_upper",
+    "ci_half_width",
+    "relative_half_width",
+    "relative_change",
+    "confirmation_count",
+    "confidence_level",
+    "relative_epsilon",
+    "asapy_threshold",
+    "n_min",
+    "n_max",
+    "k_confirm",
 )
 
 DEFAULT_CAMPAIGN_COUNT: Final = 1000
@@ -251,11 +301,7 @@ def build_lhs_reference_evidence(
             seed=config.reference_seed,
         )
     )
-    evidence = _execute_sampling_plan_in_vectorized_batches(
-        plan,
-        BatchExecutionConfig(batch_size=config.batch_size),
-    )
-    reference_results = evidence.sample_results
+    reference_results = _build_vectorized_sample_results(plan, config.batch_size)
     fuel_values = pd.to_numeric(reference_results["fuel_consumed"], errors="raise")
     reference_truth = ReferenceTruth(
         reference_id=_reference_id(
@@ -311,25 +357,27 @@ def run_single_campaign(
             seed=campaign_seed,
         )
     )
-    evidence = _execute_sampling_plan_in_vectorized_batches(
-        plan,
-        BatchExecutionConfig(batch_size=config.batch_size),
+    samples = _build_vectorized_sample_results(plan, config.batch_size)
+    responses = samples["fuel_consumed"].to_numpy(dtype=float)
+    # Responses are computed once and replayed to each procedure (operational stop).
+    trajectory = RecordedTrajectory(
+        tuple(
+            Observation(SampleInput(campaign_id, campaign_seed, int(sid), int(seed), None), y, None)
+            for sid, seed, y in zip(samples["sample_id"], samples["seed"], responses, strict=True)
+        )
     )
-    batch_history = build_batch_history(evidence, confidence_level=config.confidence_level)
-    stopping_configs = build_default_stopping_configs(
-        confidence_level=config.confidence_level,
-        relative_epsilon=config.relative_epsilon,
-        n_min=config.n_min,
-        n_max=config.sample_count,
-        k_confirm=config.k_confirm,
-        asapy_threshold=config.asapy_threshold,
-        fixed_budget=config.fixed_budget,
-    )
-    final_comparison = build_final_comparison_table(
-        batch_history,
-        stopping_configs=stopping_configs,
-        evaluation_modes=(EVALUATION_MODE_OPERATIONAL_STOP,),
-    )
+    rows = []
+    for stopping_method in STOPPING_METHODS:
+        result = run_campaign(
+            CampaignConfig(
+                campaign_id, campaign_seed, SCENARIO_ID, stopping_method, config.sample_count
+            ),
+            source=trajectory.source(),
+            executor=trajectory.execute,
+            procedure=_build_procedure(stopping_method, config),
+        )
+        rows.append(_final_row(result, responses, sampling_method=sampling_method, config=config))
+    final_comparison = pd.DataFrame(rows, columns=FINAL_COMPARISON_COLUMNS)
     with_metadata = _add_campaign_metadata(
         final_comparison,
         campaign_id=campaign_id,
@@ -377,15 +425,111 @@ def write_study_outputs(
     return output_paths
 
 
-def _execute_sampling_plan_in_vectorized_batches(
-    sampling_plan: pd.DataFrame,
-    config: BatchExecutionConfig,
-) -> BatchExecutionEvidence:
-    """Execute the synthetic scenario in vectorized batches for this local study."""
-    _validate_sampling_plan_for_local_execution(sampling_plan)
-    sample_results = _build_vectorized_sample_results(sampling_plan, config.batch_size)
-    batch_progress = _build_batch_progress(sampling_plan, config.batch_size)
-    return BatchExecutionEvidence(sample_results=sample_results, batch_progress=batch_progress)
+def _build_procedure(stopping_method: str, config: EmpiricalCoverageStudyConfig) -> Procedure:
+    if stopping_method == "fixed_budget":
+        return FixedBudgetProcedure(FixedBudgetConfig(config.fixed_budget))
+    if stopping_method == "naive_fwci":
+        return NaiveFWCIProcedure(
+            NaiveFWCIConfig(
+                config.n_min, config.batch_size, config.relative_epsilon, config.confidence_level
+            )
+        )
+    if stopping_method == "confirmed_fwci":
+        return ConfirmedFWCIProcedure(
+            ConfirmedFWCIConfig(
+                config.n_min,
+                config.batch_size,
+                config.relative_epsilon,
+                config.confidence_level,
+                config.k_confirm,
+            )
+        )
+    return AsapyInspiredProcedure(
+        AsapyInspiredConfig(
+            config.n_min, config.batch_size, config.asapy_threshold, config.confidence_level
+        )
+    )
+
+
+def _final_row(
+    result: CampaignResult,
+    responses: np.ndarray,
+    *,
+    sampling_method: str,
+    config: EmpiricalCoverageStudyConfig,
+) -> dict[str, object]:
+    stopping_method = result.config.procedure_id
+    if result.status == "completed":
+        final_state, stop_reason = FINAL_STATE_STOPPED, result.outcome.stop_reason
+    elif result.status == "n_max_reached":
+        final_state = stop_reason = FINAL_STATE_N_MAX_REACHED
+    else:
+        raise ValueError(f"{stopping_method} ended with {result.status}: {result.error}")
+    samples_used = result.cost
+    evidence = _checkpoint_evidence(responses, samples_used, config)
+    confirmations = (
+        _trailing_confirmations(responses, samples_used, config)
+        if stopping_method == "confirmed_fwci"
+        else 0
+    )
+    return {
+        "sampling_method": sampling_method,
+        "evaluation_mode": EVALUATION_MODE_OPERATIONAL_STOP,
+        "stopping_method": stopping_method,
+        "method_role": PUBLISHED_METHOD_ROLES[stopping_method],
+        "final_state": final_state,
+        "stop_reason": stop_reason,
+        "samples_used": samples_used,
+        "batches_used": samples_used // config.batch_size,
+        "final_mean_estimate": evidence.mean_estimate,
+        "ci_lower": evidence.ci_lower,
+        "ci_upper": evidence.ci_upper,
+        "ci_half_width": evidence.ci_half_width,
+        "relative_half_width": evidence.relative_half_width,
+        "relative_change": evidence.relative_change,
+        "confirmation_count": confirmations,
+        "confidence_level": config.confidence_level,
+        "relative_epsilon": config.relative_epsilon,
+        "asapy_threshold": config.asapy_threshold,
+        "n_min": config.n_min,
+        "n_max": config.sample_count,
+        "k_confirm": config.k_confirm,
+    }
+
+
+def _checkpoint_evidence(
+    responses: np.ndarray, sample_count: int, config: EmpiricalCoverageStudyConfig
+) -> CheckpointEvidence:
+    """Evidence at a batch checkpoint, relative to the previous batch checkpoint."""
+    previous = None
+    if sample_count > config.batch_size:
+        previous = calculate_checkpoint_evidence(
+            responses[: sample_count - config.batch_size],
+            confidence_level=config.confidence_level,
+        )
+    return calculate_checkpoint_evidence(
+        responses[:sample_count],
+        confidence_level=config.confidence_level,
+        previous_mean_estimate=None if previous is None else previous.mean_estimate,
+        previous_standard_deviation=None if previous is None else previous.standard_deviation,
+    )
+
+
+def _trailing_confirmations(
+    responses: np.ndarray, sample_count: int, config: EmpiricalCoverageStudyConfig
+) -> int:
+    """Consecutive precision hits ending at the final checkpoint, as published."""
+    count = 0
+    for checkpoint in range(sample_count, 0, -config.batch_size):
+        evidence = calculate_checkpoint_evidence(
+            responses[:checkpoint], confidence_level=config.confidence_level
+        )
+        if not fwci_precision_is_reached(
+            evidence, n_min=config.n_min, relative_epsilon=config.relative_epsilon
+        ):
+            break
+        count += 1
+    return count
 
 
 def _build_vectorized_sample_results(
@@ -485,36 +629,6 @@ def _calculate_route_fuel_arrays(
         "fuel_consumed": base_fuel_consumed * wind_factor * noise_factor,
         "ground_speed_kt": ground_speed_kt,
     }
-
-
-def _build_batch_progress(sampling_plan: pd.DataFrame, batch_size: int) -> pd.DataFrame:
-    rows = []
-    cumulative_executed_sample_count = 0
-    for start_index in range(0, len(sampling_plan), batch_size):
-        batch_id = start_index // batch_size + 1
-        executed_sample_count = min(batch_size, len(sampling_plan) - start_index)
-        cumulative_executed_sample_count += executed_sample_count
-        rows.append(
-            {
-                "batch_id": batch_id,
-                "planned_sample_count": executed_sample_count,
-                "executed_sample_count": executed_sample_count,
-                "cumulative_executed_sample_count": cumulative_executed_sample_count,
-                "status": COMPLETED_BATCH_STATUS,
-            }
-        )
-    return pd.DataFrame(rows, columns=BATCH_PROGRESS_COLUMNS)
-
-
-def _validate_sampling_plan_for_local_execution(sampling_plan: pd.DataFrame) -> None:
-    if sampling_plan.empty:
-        raise ValueError("sampling_plan must not be empty")
-    missing_columns = [
-        column for column in REQUIRED_SAMPLING_PLAN_COLUMNS if column not in sampling_plan.columns
-    ]
-    if missing_columns:
-        missing_columns_text = ", ".join(missing_columns)
-        raise ValueError(f"sampling_plan missing required columns: {missing_columns_text}")
 
 
 def _add_campaign_metadata(

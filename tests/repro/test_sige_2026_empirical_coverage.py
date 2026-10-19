@@ -2,14 +2,13 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from sandbox_aero.experiments.batch_execution import (
-    BatchExecutionConfig,
-    execute_sampling_plan_in_batches,
-)
+from sandbox_aero.experiments.procedure_execution import SampleInput
 from sandbox_aero.sampling import SamplingPlanConfig, generate_sampling_plan
+from sandbox_aero.scenarios.route_execution import RoutePayload, execute_route_sample
 
 SCRIPT_PATH = (
     Path(__file__).resolve().parents[2] / "repro" / "sige-2026" / "run_empirical_coverage_study.py"
@@ -36,23 +35,26 @@ write_study_outputs = coverage_study.write_study_outputs
 
 
 @pytest.mark.parametrize("sampling_method", ["lhs", "mc"])
-def test_vectorized_execution_matches_canonical_batch_execution(sampling_method):
+def test_vectorized_responses_match_the_online_route_executor(sampling_method):
     plan = generate_sampling_plan(
         SamplingPlanConfig(sampling_method=sampling_method, sample_count=9, seed=2026)
     )
-    config = BatchExecutionConfig(batch_size=3)
 
-    canonical = execute_sampling_plan_in_batches(plan, config)
-    vectorized = coverage_study._execute_sampling_plan_in_vectorized_batches(plan, config)
+    vectorized = coverage_study._build_vectorized_sample_results(plan, 3)
 
-    pd.testing.assert_frame_equal(vectorized.batch_progress, canonical.batch_progress)
-    pd.testing.assert_frame_equal(
-        vectorized.sample_results,
-        canonical.sample_results,
-        check_exact=False,
-        rtol=1e-12,
-        atol=1e-12,
-    )
+    online = [
+        execute_route_sample(
+            SampleInput(
+                1,
+                2026,
+                int(row.sample_id),
+                int(row.seed),
+                RoutePayload(row.altitude_ft, row.speed_kt),
+            )
+        ).response
+        for row in plan.itertuples()
+    ]
+    np.testing.assert_allclose(vectorized["fuel_consumed"], online, rtol=1e-12, atol=0)
 
 
 def make_smoke_config(**overrides) -> EmpiricalCoverageStudyConfig:
