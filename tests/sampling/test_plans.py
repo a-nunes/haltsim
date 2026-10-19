@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from sandbox_aero.sampling import SamplingPlanConfig, SamplingRange, generate_sampling_plan
+from sandbox_aero.sampling.plans import SAMPLING_METHODS, latin_hypercube_points, monte_carlo_points
 
 EXPECTED_PLAN_COLUMNS = [
     "sampling_method",
@@ -210,3 +211,25 @@ def test_generate_sampling_plan_future_cli_path_has_no_filesystem_or_scenario_si
 
     assert list(plan.columns) == EXPECTED_PLAN_COLUMNS
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("generator", [monte_carlo_points, latin_hypercube_points])
+def test_point_generators_return_unit_square_points(generator):
+    points = generator(7, np.random.default_rng(2026))
+
+    assert points.shape == (7, 2)
+    assert ((points >= 0) & (points < 1)).all()
+
+
+def test_latin_hypercube_places_one_point_per_stratum_in_each_dimension():
+    count = 10
+    points = latin_hypercube_points(count, np.random.default_rng(2026))
+
+    for dimension in range(points.shape[1]):
+        strata = np.floor(points[:, dimension] * count).astype(int)
+        assert sorted(strata) == list(range(count))
+
+
+def test_registered_sampling_methods_are_the_supported_config_values():
+    assert set(SAMPLING_METHODS) == {"lhs", "mc"}
+    assert SAMPLING_METHODS["lhs"] is latin_hypercube_points

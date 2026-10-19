@@ -1,4 +1,4 @@
-"""CLI composition for persisted MC inputs and independent online procedures."""
+"""CLI composition for persisted campaign inputs and independent online procedures."""
 
 import hashlib
 from argparse import ArgumentParser, Namespace
@@ -43,7 +43,7 @@ from sandbox_aero.stopping.sts_relative_procedure import STSRelativeConfig, STSR
 
 def add_online_parser(subparsers) -> None:
     parser = subparsers.add_parser(
-        "run-online-campaign", help="Execute a saved MC flight CSV online."
+        "run-online-campaign", help="Execute a saved campaign plan CSV online."
     )
     parser.add_argument("--input-csv", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)

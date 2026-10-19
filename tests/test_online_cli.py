@@ -1,4 +1,5 @@
 import subprocess
+import sys
 
 import pytest
 
@@ -463,3 +464,12 @@ def test_online_cli_rejects_invalid_csv_without_outputs(tmp_path):
     )
     assert result.returncode == 2
     assert not output.exists()
+
+
+def test_online_composition_does_not_load_plotting():
+    probe = "import sys, sandbox_aero.online_cli; print(' '.join(sys.modules))"
+    loaded = subprocess.run(
+        [sys.executable, "-c", probe], check=True, capture_output=True, text=True
+    ).stdout.split()
+
+    assert not [m for m in loaded if m.startswith("matplotlib")]

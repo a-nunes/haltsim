@@ -1,4 +1,4 @@
-"""Ordered in-memory cursors and the existing MC flight CSV adapter."""
+"""Ordered in-memory cursors and the saved flight campaign plan adapter."""
 
 from collections.abc import Iterable
 from pathlib import Path
@@ -49,7 +49,7 @@ class CampaignSource[T]:
 def load_route_campaign_source(
     path: Path, *, route_distance_nm: float = DEFAULT_ROUTE_DISTANCE_NM
 ) -> CampaignSource[RoutePayload]:
-    """Load the flight-specific MC CSV once, without generating or simulating inputs."""
+    """Load the flight campaign plan CSV once, without generating or simulating inputs."""
     plan = load_campaign_plan(path)
     return CampaignSource(
         SampleInput(

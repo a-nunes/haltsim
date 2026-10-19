@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from sandbox_aero.stopping import calculate_checkpoint_evidence
+from sandbox_aero.stopping.statistics import calculate_checkpoint_evidence
 
 TECHSPEC_HISTORY_FIELDS = [
     "batch_id",

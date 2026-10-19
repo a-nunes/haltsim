@@ -1,13 +1,15 @@
 """Sampling plan domain for campaign-level experiments."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from types import MappingProxyType
+from typing import Protocol
 
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
 
-SamplingMethod = Literal["lhs", "mc"]
+SamplingMethod = str
 
 DEFAULT_ALTITUDE_RANGE_LOWER_FT = 10_000.0
 DEFAULT_ALTITUDE_RANGE_UPPER_FT = 35_000.0
@@ -23,7 +25,6 @@ SAMPLING_PLAN_COLUMNS = [
     "speed_kt",
     "seed",
 ]
-SUPPORTED_SAMPLING_METHODS = frozenset({"lhs", "mc"})
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,29 @@ class SamplingRange:
             raise ValueError("upper must be finite")
         if self.upper <= self.lower:
             raise ValueError("upper must be greater than lower")
+
+
+class PointGenerator(Protocol):
+    """Sampling-method port: ``count`` points in the unit square from ``rng``."""
+
+    def __call__(self, count: int, rng: np.random.Generator) -> np.ndarray: ...
+
+
+def monte_carlo_points(count: int, rng: np.random.Generator) -> np.ndarray:
+    """Independent uniform points; any prefix is itself an MC sample."""
+    return rng.random((count, NORMALIZED_SAMPLE_DIMENSIONS))
+
+
+def latin_hypercube_points(count: int, rng: np.random.Generator) -> np.ndarray:
+    """Latin hypercube for the whole plan; a prefix of the plan is not itself an LHS."""
+    return qmc.LatinHypercube(d=NORMALIZED_SAMPLE_DIMENSIONS, rng=rng).random(n=count)
+
+
+# A new sampling method is one adapter function plus one explicit entry here.
+SAMPLING_METHODS: Mapping[SamplingMethod, PointGenerator] = MappingProxyType(
+    {"lhs": latin_hypercube_points, "mc": monte_carlo_points}
+)
+SUPPORTED_SAMPLING_METHODS = frozenset(SAMPLING_METHODS)
 
 
 DEFAULT_ALTITUDE_RANGE = SamplingRange(
@@ -62,7 +86,7 @@ def _validate_seed(seed: int) -> None:
 
 @dataclass(frozen=True)
 class SamplingPlanConfig:
-    """Configuration for a reproducible LHS or MC sampling plan."""
+    """Configuration for a reproducible plan from one registered sampling method."""
 
     sampling_method: SamplingMethod
     sample_count: int
@@ -91,7 +115,7 @@ class SamplingPlanConfig:
 def generate_sampling_plan(config: SamplingPlanConfig) -> pd.DataFrame:
     """Generate a deterministic in-memory sampling plan from ``config``."""
     rng = np.random.default_rng(config.seed)
-    normalized_points = _generate_normalized_points(config, rng)
+    normalized_points = SAMPLING_METHODS[config.sampling_method](config.sample_count, rng)
     sample_seeds = _generate_sample_seeds(config.sample_count, rng)
 
     return pd.DataFrame(
@@ -104,16 +128,6 @@ def generate_sampling_plan(config: SamplingPlanConfig) -> pd.DataFrame:
         },
         columns=SAMPLING_PLAN_COLUMNS,
     )
-
-
-def _generate_normalized_points(
-    config: SamplingPlanConfig,
-    rng: np.random.Generator,
-) -> np.ndarray:
-    if config.sampling_method == "lhs":
-        sampler = qmc.LatinHypercube(d=NORMALIZED_SAMPLE_DIMENSIONS, rng=rng)
-        return sampler.random(n=config.sample_count)
-    return rng.random((config.sample_count, NORMALIZED_SAMPLE_DIMENSIONS))
 
 
 def _scale_to_range(normalized_values: np.ndarray, sampling_range: SamplingRange) -> np.ndarray:

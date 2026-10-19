@@ -9,6 +9,12 @@ from pathlib import Path
 from sandbox_aero.experiments.campaign_runner import CampaignResult
 
 FORMAT_VERSION = 1
+EVALUATION_MODE_OPERATIONAL_STOP = "operational_stop"
+EVALUATION_MODE_REPLAY = "replay"
+COST_STATUS_BY_MODE = {
+    EVALUATION_MODE_OPERATIONAL_STOP: "realized",
+    EVALUATION_MODE_REPLAY: "virtual",
+}
 
 
 @dataclass(frozen=True)
@@ -19,8 +25,11 @@ class CampaignProvenance:
     scenario_version: str
     procedure_version: str
     procedure_config: dict[str, object]
+    evaluation_mode: str = EVALUATION_MODE_OPERATIONAL_STOP
 
     def __post_init__(self) -> None:
+        if self.evaluation_mode not in COST_STATUS_BY_MODE:
+            raise ValueError(f"evaluation_mode must be one of {sorted(COST_STATUS_BY_MODE)}")
         for name in ("source_id", "code_revision", "scenario_version", "procedure_version"):
             if not isinstance(getattr(self, name), str) or not getattr(self, name).strip():
                 raise ValueError(f"{name} must be nonempty")
@@ -65,6 +74,7 @@ def write_campaign_result(
         "provenance": asdict(provenance),
         "status": result.status,
         "cost": result.cost,
+        "cost_status": COST_STATUS_BY_MODE[provenance.evaluation_mode],
         "attempted": result.attempted,
         "failed_attempts": result.failed_attempts,
         "error": result.error,
