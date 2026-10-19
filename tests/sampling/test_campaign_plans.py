@@ -112,7 +112,24 @@ def test_invalid_campaign_count_does_not_create_outputs(tmp_path, count):
     assert not (tmp_path / "plans").exists()
 
 
-def test_lhs_is_not_silently_included_in_mc_persistence(tmp_path):
-    with pytest.raises(ValueError, match="only mc"):
-        CampaignPlansConfig(1, SamplingPlanConfig("lhs", 3, 2026))
-    assert list(tmp_path.iterdir()) == []
+def test_lhs_plans_persist_and_load_like_mc(tmp_path):
+    path = write_campaign_plans(
+        CampaignPlansConfig(1, SamplingPlanConfig("lhs", 6, 2026)), tmp_path / "plans"
+    )[0]
+
+    loaded = load_campaign_plan(path)
+
+    expected = generate_sampling_plan(SamplingPlanConfig("lhs", 6, 2026))
+    pd.testing.assert_frame_equal(loaded.loc[:, expected.columns], expected, check_exact=True)
+
+
+def test_import_rejects_unregistered_sampling_method(tmp_path):
+    path = write_campaign_plans(
+        CampaignPlansConfig(1, SamplingPlanConfig("mc", 3, 2026)), tmp_path / "plans"
+    )[0]
+    plan = pd.read_csv(path, dtype=str)
+    plan["sampling_method"] = "sobol"
+    plan.to_csv(path, index=False)
+
+    with pytest.raises(ValueError, match="registered sampling_method"):
+        load_campaign_plan(path)
