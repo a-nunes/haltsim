@@ -8,20 +8,24 @@ import pytest
 
 import sandbox_aero.cli as cli
 from sandbox_aero.cli import main
-from sandbox_aero.experiments import (
+from sandbox_aero.experiments.batch_execution import (
     BATCH_PROGRESS_COLUMNS,
-    FINAL_COMPARISON_COLUMNS,
-    REFERENCE_COMPARISON_COLUMNS,
-    REFERENCE_SUMMARY_COLUMNS,
     SAMPLE_RESULT_COLUMNS,
     BatchExecutionEvidence,
+)
+from sandbox_aero.experiments.reference_comparison import (
+    REFERENCE_COMPARISON_COLUMNS,
+    REFERENCE_SUMMARY_COLUMNS,
     ReferenceComparisonResult,
+)
+from sandbox_aero.experiments.stopping_comparison import (
+    FINAL_COMPARISON_COLUMNS,
     StoppingComparisonResult,
 )
 from sandbox_aero.experiments.stopping_comparison import (
     REFERENCE_COMPARISON_COLUMNS as STOPPING_REFERENCE_COMPARISON_COLUMNS,
 )
-from sandbox_aero.reporting import REQUIRED_ARTIFACT_RELATIVE_PATHS, ArticlePackageResult
+from sandbox_aero.reporting.contracts import REQUIRED_ARTIFACT_RELATIVE_PATHS, ArticlePackageResult
 
 EXPECTED_SAMPLING_HEADERS = (
     "sampling_method",

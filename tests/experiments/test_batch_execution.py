@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import sandbox_aero.experiments.batch_execution as batch_execution
-from sandbox_aero.experiments import (
+from sandbox_aero.experiments.batch_execution import (
     BATCH_PROGRESS_COLUMNS,
     SAMPLE_RESULT_COLUMNS,
     SAMPLE_RESULT_CORE_COLUMNS,

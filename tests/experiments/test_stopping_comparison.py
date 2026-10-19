@@ -20,7 +20,7 @@ from sandbox_aero.experiments.stopping_comparison import (
     build_stopping_comparison,
 )
 from sandbox_aero.sampling import SamplingPlanConfig, generate_sampling_plan
-from sandbox_aero.stopping import (
+from sandbox_aero.stopping.contracts import (
     FINAL_STATE_N_MAX_REACHED,
     METHOD_ROLE_BASELINE,
     METHOD_ROLE_HEURISTIC_BASELINE,

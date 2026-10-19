@@ -11,13 +11,6 @@ from typing import Final
 import numpy as np
 import pandas as pd
 
-from sandbox_aero.experiments import (
-    EVALUATION_MODE_OPERATIONAL_STOP,
-    FINAL_COMPARISON_COLUMNS,
-    build_batch_history,
-    build_default_stopping_configs,
-    build_final_comparison_table,
-)
 from sandbox_aero.experiments.batch_execution import (
     BATCH_PROGRESS_COLUMNS,
     COMPLETED_BATCH_STATUS,
@@ -28,6 +21,13 @@ from sandbox_aero.experiments.batch_execution import (
 )
 from sandbox_aero.experiments.reference_comparison import (
     REFERENCE_KIND_EMPIRICAL_HIGH_SAMPLING_APPROXIMATION,
+)
+from sandbox_aero.experiments.stopping_comparison import (
+    EVALUATION_MODE_OPERATIONAL_STOP,
+    FINAL_COMPARISON_COLUMNS,
+    build_batch_history,
+    build_default_stopping_configs,
+    build_final_comparison_table,
 )
 from sandbox_aero.models.aerodynamics import (
     DEFAULT_REFERENCE_ALTITUDE_FT,

@@ -5,7 +5,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from sandbox_aero.experiments import BatchExecutionConfig, execute_sampling_plan_in_batches
+from sandbox_aero.experiments.batch_execution import (
+    BatchExecutionConfig,
+    execute_sampling_plan_in_batches,
+)
 from sandbox_aero.sampling import SamplingPlanConfig, generate_sampling_plan
 
 SCRIPT_PATH = (

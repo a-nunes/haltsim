@@ -8,18 +8,17 @@ from sandbox_aero.experiments.reference_comparison import (
     REFERENCE_COMPARISON_COLUMNS,
     REFERENCE_SUMMARY_COLUMNS,
 )
-from sandbox_aero.reporting import (
-    CROSSWALK_COLUMNS,
+from sandbox_aero.reporting.contracts import (
     MANIFEST_FILENAME,
     PACKAGE_MODE_SMOKE,
     REQUIRED_ARTIFACT_RELATIVE_PATHS,
     REQUIRED_DATA_RELATIVE_PATHS,
-    REQUIRED_EXHIBIT_IDS,
     REQUIRED_FIGURE_RELATIVE_PATHS,
     REQUIRED_TABLE_RELATIVE_PATHS,
     ArticlePackageConfig,
-    build_article_package,
 )
+from sandbox_aero.reporting.crosswalk import CROSSWALK_COLUMNS, REQUIRED_EXHIBIT_IDS
+from sandbox_aero.reporting.package import build_article_package
 from sandbox_aero.reporting.tables import (
     EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS,
     METHOD_COMPARISON_TABLE_COLUMNS,

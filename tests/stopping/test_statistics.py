@@ -3,10 +3,7 @@ from math import inf, nan
 
 import pytest
 
-from sandbox_aero.stopping import (
-    CheckpointEvidence,
-    calculate_checkpoint_evidence,
-)
+from sandbox_aero.stopping.statistics import CheckpointEvidence, calculate_checkpoint_evidence
 
 
 def test_one_sample_checkpoint_returns_mean_and_unavailable_interval_fields():

@@ -2,7 +2,7 @@ import matplotlib
 import pandas as pd
 import pytest
 
-from sandbox_aero.reporting import (
+from sandbox_aero.reporting.contracts import (
     CONCEPTUAL_SCENARIO_FIGURE_FILENAME,
     EXPERIMENTAL_CYCLE_FIGURE_FILENAME,
     PACKAGE_MODE_SMOKE,

@@ -25,7 +25,7 @@ from sandbox_aero.experiments.stopping_comparison import (
     build_stopping_comparison,
 )
 from sandbox_aero.sampling.plans import DEFAULT_ALTITUDE_RANGE, DEFAULT_SPEED_RANGE
-from sandbox_aero.stopping import FINAL_STATE_N_MAX_REACHED, STOP_REASON_N_MAX_REACHED
+from sandbox_aero.stopping.contracts import FINAL_STATE_N_MAX_REACHED, STOP_REASON_N_MAX_REACHED
 
 EXPECTED_REFERENCE_SUMMARY_COLUMNS = (
     "reference_id",

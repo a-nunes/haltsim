@@ -1,6 +1,6 @@
 import pytest
 
-from sandbox_aero.stopping import (
+from sandbox_aero.stopping.contracts import (
     FINAL_STATE_N_MAX_REACHED,
     FINAL_STATE_STOPPED,
     STOP_REASON_ASAPY_RELATIVE_CHANGE_REACHED,
@@ -12,14 +12,16 @@ from sandbox_aero.stopping import (
     STOPPING_METHOD_CONFIRMED_FWCI,
     STOPPING_METHOD_FIXED_BUDGET,
     STOPPING_METHOD_NAIVE_FWCI,
-    CheckpointEvidence,
     StoppingConfig,
+)
+from sandbox_aero.stopping.criteria import (
     evaluate_asapy_relative_change_checkpoint,
     evaluate_confirmed_fwci_checkpoint,
     evaluate_fixed_budget_checkpoint,
     evaluate_naive_fwci_checkpoint,
     evaluate_stopping_checkpoint,
 )
+from sandbox_aero.stopping.statistics import CheckpointEvidence
 
 
 def make_checkpoint(

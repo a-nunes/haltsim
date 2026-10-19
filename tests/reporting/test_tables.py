@@ -9,7 +9,7 @@ from sandbox_aero.experiments.reference_comparison import (
     ReferenceComparisonConfig,
     build_reference_comparison,
 )
-from sandbox_aero.reporting import PACKAGE_MODE_SMOKE, ArticlePackageConfig
+from sandbox_aero.reporting.contracts import PACKAGE_MODE_SMOKE, ArticlePackageConfig
 from sandbox_aero.reporting.tables import (
     EXPERIMENTAL_CONFIGURATION_TABLE_COLUMNS,
     METHOD_COMPARISON_TABLE_COLUMNS,
@@ -17,7 +17,7 @@ from sandbox_aero.reporting.tables import (
     build_method_comparison_table,
 )
 from sandbox_aero.sampling import SamplingRange
-from sandbox_aero.stopping import (
+from sandbox_aero.stopping.contracts import (
     FINAL_STATE_N_MAX_REACHED,
     METHOD_ROLE_BASELINE,
     STOP_REASON_N_MAX_REACHED,

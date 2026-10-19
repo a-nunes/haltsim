@@ -3,7 +3,7 @@ from math import inf, nan
 
 import pytest
 
-from sandbox_aero.stopping import (
+from sandbox_aero.stopping.contracts import (
     DEFAULT_ASAPY_THRESHOLD,
     DEFAULT_CONFIDENCE_LEVEL,
     DEFAULT_K_CONFIRM,

@@ -2,7 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from sandbox_aero.reporting import PACKAGE_MODE_FULL, PACKAGE_MODE_SMOKE, ArticlePackageConfig
+from sandbox_aero.reporting.contracts import (
+    PACKAGE_MODE_FULL,
+    PACKAGE_MODE_SMOKE,
+    ArticlePackageConfig,
+)
 from sandbox_aero.reporting.crosswalk import (
     ARTIFACT_KEY_FIGURE_3,
     ARTIFACT_KEY_REFERENCE_COMPARISON,

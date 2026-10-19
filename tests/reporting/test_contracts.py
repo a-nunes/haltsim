@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from sandbox_aero.experiments.reference_comparison import DEFAULT_N_REF
-from sandbox_aero.reporting import (
+from sandbox_aero.reporting.contracts import (
     CONCEPTUAL_SCENARIO_FIGURE_FILENAME,
     CROSSWALK_FILENAME,
     DATA_DIRECTORY_NAME,

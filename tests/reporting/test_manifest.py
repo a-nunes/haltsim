@@ -10,7 +10,7 @@ from sandbox_aero.experiments.reference_comparison import (
     ReferenceComparisonConfig,
     build_reference_comparison,
 )
-from sandbox_aero.reporting import PACKAGE_MODE_SMOKE, ArticlePackageConfig
+from sandbox_aero.reporting.contracts import PACKAGE_MODE_SMOKE, ArticlePackageConfig
 from sandbox_aero.reporting.crosswalk import (
     ARTIFACT_KEY_FIGURE_1,
     ARTIFACT_KEY_MANIFEST,
