@@ -77,6 +77,38 @@ def test_route_scenario_is_reproducible_for_same_seed():
     assert first_result == second_result
 
 
+def test_route_scenario_preserves_historical_seeded_point():
+    scenario_input = RouteScenarioInput(
+        route_distance_nm=150.0, altitude_ft=25_000.0, speed_kt=450.0, seed=2026
+    )
+
+    result = run_route_scenario(scenario_input)
+
+    # Characterization at 097c0a9 protects formulas and wind/noise draw order.
+    assert result.scenario_input == scenario_input
+    assert (
+        result.fuel_consumed,
+        result.time_of_flight_hours,
+        result.wind_component_kt,
+        result.noise_factor,
+        result.base_fuel_consumed,
+        result.ground_speed_kt,
+        result.lift_drag_ratio,
+    ) == pytest.approx(
+        (
+            1025.6929268561228,
+            0.3455126142125573,
+            -15.862449503157983,
+            1.006790087324668,
+            982.8636363636363,
+            434.13755049684204,
+            14.244091939138881,
+        ),
+        rel=1e-12,
+        abs=1e-12,
+    )
+
+
 def test_route_scenario_outputs_positive_metrics_and_diagnostics():
     result = run_route_scenario(RouteScenarioInput())
 

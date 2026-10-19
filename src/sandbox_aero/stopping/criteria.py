@@ -63,9 +63,8 @@ def evaluate_naive_fwci_checkpoint(
     """Stop on the first eligible FWCI relative-half-width threshold hit."""
     _validate_config_method(config, STOPPING_METHOD_NAIVE_FWCI)
 
-    if _adaptive_checkpoint_is_eligible(config, evidence) and _fwci_tolerance_is_reached(
-        config,
-        evidence,
+    if fwci_precision_is_reached(
+        evidence, n_min=config.n_min, relative_epsilon=config.relative_epsilon
     ):
         return _stopped_decision(STOP_REASON_FWCI_TOLERANCE_REACHED)
     if _n_max_is_reached(config, evidence):
@@ -84,9 +83,8 @@ def evaluate_confirmed_fwci_checkpoint(
     _validate_prior_confirmation_count(prior_confirmation_count)
 
     confirmation_count = 0
-    if _adaptive_checkpoint_is_eligible(config, evidence) and _fwci_tolerance_is_reached(
-        config,
-        evidence,
+    if fwci_precision_is_reached(
+        evidence, n_min=config.n_min, relative_epsilon=config.relative_epsilon
     ):
         confirmation_count = prior_confirmation_count + 1
 
@@ -107,10 +105,7 @@ def evaluate_asapy_relative_change_checkpoint(
     """Stop on the AsaPy-inspired relative-change stabilization heuristic."""
     _validate_config_method(config, STOPPING_METHOD_ASAPY_RELATIVE_CHANGE)
 
-    if _adaptive_checkpoint_is_eligible(config, evidence) and _asapy_threshold_is_reached(
-        config,
-        evidence,
-    ):
+    if asapy_stability_is_reached(evidence, n_min=config.n_min, threshold=config.asapy_threshold):
         return _stopped_decision(STOP_REASON_ASAPY_RELATIVE_CHANGE_REACHED)
     if _n_max_is_reached(config, evidence):
         return _n_max_reached_decision()
@@ -153,25 +148,30 @@ def _n_max_is_reached(config: StoppingConfig, evidence: CheckpointEvidence) -> b
     return evidence.cumulative_sample_count >= config.n_max
 
 
-def _fwci_tolerance_is_reached(
-    config: StoppingConfig,
-    evidence: CheckpointEvidence,
+def fwci_precision_is_reached(
+    evidence: CheckpointEvidence, *, n_min: int, relative_epsilon: float
 ) -> bool:
+    """Evaluate eligible relative precision only; never apply an operational cap.
+
+    Thresholds must come from a validated procedure or stopping configuration.
+    """
     return (
-        evidence.relative_half_width is not None
-        and evidence.relative_half_width <= config.relative_epsilon
+        evidence.cumulative_sample_count >= n_min
+        and evidence.relative_half_width is not None
+        and evidence.relative_half_width <= relative_epsilon
     )
 
 
-def _asapy_threshold_is_reached(
-    config: StoppingConfig,
-    evidence: CheckpointEvidence,
+def asapy_stability_is_reached(
+    evidence: CheckpointEvidence, *, n_min: int, threshold: float
 ) -> bool:
+    """Pure local mean/deviation stability condition; validated config, no cap."""
     return (
-        evidence.relative_change is not None
-        and evidence.relative_change <= config.asapy_threshold
+        evidence.cumulative_sample_count >= n_min
+        and evidence.relative_change is not None
+        and evidence.relative_change <= threshold
         and evidence.relative_standard_deviation_change is not None
-        and evidence.relative_standard_deviation_change <= config.asapy_threshold
+        and evidence.relative_standard_deviation_change <= threshold
     )
 
 

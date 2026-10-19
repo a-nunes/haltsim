@@ -21,6 +21,7 @@ from sandbox_aero.experiments import (
     build_stopping_comparison,
     execute_sampling_plan_in_batches,
 )
+from sandbox_aero.online_cli import add_online_parser, run_online_command
 from sandbox_aero.reporting import (
     DEFAULT_ARTICLE_PACKAGE_OUTPUT_ROOT,
     PACKAGE_MODE_SMOKE,
@@ -30,6 +31,11 @@ from sandbox_aero.reporting import (
     build_article_package,
 )
 from sandbox_aero.sampling import SamplingPlanConfig, SamplingRange, generate_sampling_plan
+from sandbox_aero.sampling.campaign_plans import (
+    CampaignPlansConfig,
+    load_campaign_plan,
+    write_campaign_plans,
+)
 from sandbox_aero.sampling.plans import (
     DEFAULT_ALTITUDE_RANGE,
     DEFAULT_SPEED_RANGE,
@@ -264,6 +270,7 @@ def build_parser() -> ArgumentParser:
     )
 
     subparsers = parser.add_subparsers(dest="command")
+    add_online_parser(subparsers)
     smoke_parser = subparsers.add_parser(
         "smoke-scenario",
         help="Run one reduced synthetic route-model bench point.",
@@ -299,6 +306,20 @@ def build_parser() -> ArgumentParser:
         help="Print a reproducible LHS or Monte Carlo sampling plan preview.",
     )
     _add_sampling_plan_arguments(preview_parser)
+
+    plans_parser = subparsers.add_parser(
+        "generate-campaign-plans",
+        help="Save one Monte Carlo input CSV per campaign, without running simulations.",
+    )
+    _add_sampling_plan_arguments(plans_parser)
+    plans_parser.add_argument("--campaign-count", type=int, required=True)
+    plans_parser.add_argument("--output-dir", type=Path, required=True)
+
+    inspect_parser = subparsers.add_parser(
+        "inspect-campaign-plan",
+        help="Load and validate a saved campaign CSV without regenerating inputs.",
+    )
+    inspect_parser.add_argument("--input-csv", type=Path, required=True)
 
     batch_parser = subparsers.add_parser(
         "run-batch-execution",
@@ -402,11 +423,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{config.name} {config.version}")
         return 0
 
+    if args.command == "run-online-campaign":
+        return run_online_command(args, parser)
+
     if args.command == "smoke-scenario":
         return _run_smoke_scenario(args, parser)
 
     if args.command == "preview-sampling-plan":
         return _run_preview_sampling_plan(args, parser)
+
+    if args.command == "generate-campaign-plans":
+        return _run_generate_campaign_plans(args, parser)
+
+    if args.command == "inspect-campaign-plan":
+        return _run_inspect_campaign_plan(args, parser)
 
     if args.command == "run-batch-execution":
         return _run_batch_execution(args, parser)
@@ -448,6 +478,37 @@ def _run_preview_sampling_plan(args: Namespace, parser: ArgumentParser) -> int:
         parser.error(str(error))
 
     print(plan.to_string(index=False))
+    return 0
+
+
+def _run_generate_campaign_plans(args: Namespace, parser: ArgumentParser) -> int:
+    try:
+        plan_config = SamplingPlanConfig(
+            sampling_method=args.method,
+            sample_count=args.sample_count,
+            seed=args.seed,
+            altitude_range=SamplingRange(args.altitude_min_ft, args.altitude_max_ft),
+            speed_range=SamplingRange(args.speed_min_kt, args.speed_max_kt),
+        )
+        paths = write_campaign_plans(
+            CampaignPlansConfig(args.campaign_count, plan_config), args.output_dir
+        )
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
+    print(f"Saved {len(paths)} campaign plans to {args.output_dir}")
+    print(f"Samples per plan: {args.sample_count}; simulations executed: 0")
+    print(f"Manifest: {args.output_dir / 'manifest.json'}")
+    return 0
+
+
+def _run_inspect_campaign_plan(args: Namespace, parser: ArgumentParser) -> int:
+    try:
+        plan = load_campaign_plan(args.input_csv)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
+    print(f"Campaign: {plan['campaign_id'].iloc[0]}; seed: {plan['campaign_seed'].iloc[0]}")
+    print(f"Samples: {len(plan)}; simulations executed: 0")
+    print(plan.head().to_string(index=False))
     return 0
 
 

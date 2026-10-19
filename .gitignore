@@ -1,3 +1,4 @@
+.pdf
 
 # Python/cache
 __pycache__/
@@ -48,3 +49,9 @@ Thumbs.db
 .compozy/experiments/*.md
 .compozy/agents/**/AGENT.md
 # <<< skeeper ignored specs <<<
+
+# Compozy: estado local da máquina (banco SQLite e workspace)
+.compozy/compozy.db
+.compozy/compozy.db-shm
+.compozy/compozy.db-wal
+.compozy/workspace.toml
