@@ -637,7 +637,7 @@ Aplicar a ordem decisória por candidato:
 1. **Escopo A5:** se o método não pertence ao escopo de candidatos elegíveis, não emitir A5; mantê-lo em A4 no papel declarado.
 2. **Compatibilidade:** para método elegível, incompatibilidade conclusiva com perfil, objetivo ou pressupostos implica `incompativel_com_perfil`.
 3. **Validade técnica:** falha T não resolvida torna a combinação tecnicamente inválida em A4 e impede A5; ela não é convertida em falha substantiva nem em `evidencia_insuficiente`.
-4. **Suficiência:** somente com evidência tecnicamente válida, se referência, campanhas, incerteza, compatibilidade incerta prevista ou métricas não permitem julgar requisito S, concluir `evidencia_insuficiente` e identificar a causa.
+4. **Suficiência:** somente com evidência tecnicamente válida, se referência, campanhas, incerteza, compatibilidade incerta prevista ou métricas não permitem julgar requisito S, concluir `evidencia_insuficiente` e identificar a causa. Exceção (emenda de 20/10/2026): se outro requisito S falha de forma conclusiva, vale o passo 5, porque nenhuma evidência adicional tornaria o candidato adequado.
 5. **Falha substantiva:** falha conclusiva em ao menos um requisito S implica `inadequado_sob_condicoes_avaliadas`.
 6. **Adequação:** atendimento de todos os requisitos S com evidência suficiente implica `adequado_sob_condicoes_avaliadas`.
 7. **Preferências:** comparar custo e demais métricas P somente entre candidatos adequados e comparáveis.
@@ -713,7 +713,7 @@ Na v0.3, o número de campanhas sai do erro-padrão Monte Carlo alvo. Para uma t
 
 `n_campanhas = p · (1 − p) / EP²`.
 
-Para a regra de três resultados, a largura do intervalo de 95% deve ficar abaixo de `m − t`. Isso dá `EP ≤ (m − t) / (2 · 1,96)`. Exemplo ilustrativo, sem valor normativo: com `p = 0,95` e `m − t = 2` pontos percentuais, `EP ≈ 0,0051` e `n_campanhas ≈ 1.825` por condição. O número exato e a taxa esperada usada no cálculo ficam no A3. Emenda de 19/10/2026: para a regra de três resultados, o número é o menor que garante largura de Wilson < `m − t` em toda a faixa entre `t` e `m`, por cálculo exato; isso dispensa escolher `p`. No cenário 01, são 2.540 campanhas por condição (`docs/decisions/2026-10-19-numero-de-campanhas.md`).
+Para a regra de três resultados, a largura do intervalo de 95% deve ficar abaixo de `m − t`. Isso dá `EP ≤ (m − t) / (2 · 1,96)`. Exemplo ilustrativo, sem valor normativo: com `p = 0,95` e `m − t = 2` pontos percentuais, `EP ≈ 0,0051` e `n_campanhas ≈ 1.825` por condição. O número exato e a taxa esperada usada no cálculo ficam no A3. Emenda de 19/10/2026, corrigida em 20/10/2026: para a regra de três resultados, o número de campanhas deve cumprir duas condições, por cálculo exato do Wilson. O caso inconclusivo não pode ocorrer, e a largura deve ficar < `m − t` em toda a faixa entre `t` e `m`. Isso dispensa escolher `p`. No cenário 01, a primeira condição vale a partir de 2.146 campanhas e a segunda a partir de 2.505; o A3 fixa 2.540 campanhas por condição (`docs/decisions/2026-10-19-numero-de-campanhas.md`).
 
 Contagens pequenas como `5/5` não demonstram cobertura ou confiabilidade. O número de campanhas não deve ser herdado automaticamente do piloto ou do Caso Zero.
 
@@ -900,6 +900,7 @@ Uma emenda é uma mudança no protocolo feita depois de ver dados de piloto. Cad
 | 19/10/2026 | "Atende com tolerância" leva a `adequado` com ressalva automática | Lacuna da §15 | `docs/decisions/2026-10-19-atende-com-tolerancia-no-a5.md` |
 | 19/10/2026 | Ação recomendada do A5 gerada pelo estado (mapa fixo) | v0.3 não ligava estado e ação | `docs/decisions/2026-10-19-acao-recomendada-a5.md` |
 | 19/10/2026 | Número de campanhas pela largura exata do Wilson (2.540 no cenário 01) | Eliminar o inconclusivo na faixa 93–95% | `docs/decisions/2026-10-19-numero-de-campanhas.md` |
+| 20/10/2026 | No A5, a falha conclusiva de um requisito S vence o inconclusivo de outro (Etapa 5, passo 4) | Nenhuma evidência adicional tornaria o candidato adequado | `docs/decisions/2026-10-20-falha-conclusiva-vence-inconclusivo.md` |
 
 A avaliação da própria metodologia (Etapa 7) é um acréscimo, não uma emenda. Ela não muda regra já aplicada a dados.
 
