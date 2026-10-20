@@ -285,8 +285,8 @@ def _parse_condition(
     elif kind == "day_factor":
         day_factor = ResidualNoiseConfig(settings["day_factor_sigma"])
         model = DayFactorCondition(day_factor, settings["block_size"], wind, noise)
-        # TODO(autor): the reference needs independent samples (A3 U01, iid formula);
-        # reference_block_size = 1 draws one day factor per sample. Decision pending.
+        # The reference needs independent samples (A3 U01, iid formula): the A3 sets
+        # reference_block_size = 1, one day factor per sample (author decision, 2026-10-20).
         reference_model = DayFactorCondition(
             day_factor, settings["reference_block_size"], wind, noise
         )
