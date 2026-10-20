@@ -713,7 +713,7 @@ Na v0.3, o número de campanhas sai do erro-padrão Monte Carlo alvo. Para uma t
 
 `n_campanhas = p · (1 − p) / EP²`.
 
-Para a regra de três resultados, a largura do intervalo de 95% deve ficar abaixo de `m − t`. Isso dá `EP ≤ (m − t) / (2 · 1,96)`. Exemplo ilustrativo, sem valor normativo: com `p = 0,95` e `m − t = 2` pontos percentuais, `EP ≈ 0,0051` e `n_campanhas ≈ 1.825` por condição. O número exato e a taxa esperada usada no cálculo ficam no A3. Emenda de 19/10/2026: para a regra de três resultados, o número é o menor que garante largura de Wilson < `m − t` em toda a faixa entre `t` e `m`, por cálculo exato; isso dispensa escolher `p`. No cenário 01, são 2.540 campanhas por condição (`docs/decisions/2026-10-19-numero-de-campanhas.md`).
+Para a regra de três resultados, a largura do intervalo de 95% deve ficar abaixo de `m − t`. Isso dá `EP ≤ (m − t) / (2 · 1,96)`. Exemplo ilustrativo, sem valor normativo: com `p = 0,95` e `m − t = 2` pontos percentuais, `EP ≈ 0,0051` e `n_campanhas ≈ 1.825` por condição. O número exato e a taxa esperada usada no cálculo ficam no A3. Emenda de 19/10/2026, corrigida em 20/10/2026: para a regra de três resultados, o número de campanhas deve cumprir duas condições, por cálculo exato do Wilson. O caso inconclusivo não pode ocorrer, e a largura deve ficar < `m − t` em toda a faixa entre `t` e `m`. Isso dispensa escolher `p`. No cenário 01, a primeira condição vale a partir de 2.146 campanhas e a segunda a partir de 2.505; o A3 fixa 2.540 campanhas por condição (`docs/decisions/2026-10-19-numero-de-campanhas.md`).
 
 Contagens pequenas como `5/5` não demonstram cobertura ou confiabilidade. O número de campanhas não deve ser herdado automaticamente do piloto ou do Caso Zero.
 
