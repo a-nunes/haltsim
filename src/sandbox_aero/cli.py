@@ -1,5 +1,6 @@
 """Command-line interface for Sandbox Aero."""
 
+import sys
 from argparse import ArgumentParser, Namespace
 from collections.abc import Sequence
 from pathlib import Path
@@ -17,6 +18,7 @@ from sandbox_aero.sampling.plans import (
     DEFAULT_SPEED_RANGE,
     SUPPORTED_SAMPLING_METHODS,
 )
+from sandbox_aero.study_cli import STUDY_COMMANDS, add_study_parsers, run_study_command
 
 PROJECT_NAME = "sandbox-aero"
 
@@ -29,6 +31,7 @@ def build_parser() -> ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command")
     add_online_parser(subparsers)
+    add_study_parsers(subparsers)
 
     plans_parser = subparsers.add_parser(
         "generate-campaign-plans",
@@ -63,6 +66,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "run-online-campaign":
         return run_online_command(args, parser)
+    if args.command in STUDY_COMMANDS:
+        return run_study_command(args, parser, sys.argv[1:] if argv is None else argv)
     if args.command == "generate-campaign-plans":
         return _run_generate_campaign_plans(args, parser)
     if args.command == "inspect-campaign-plan":
