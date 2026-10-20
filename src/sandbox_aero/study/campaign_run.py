@@ -166,10 +166,14 @@ def _run_condition(
             logger.info("%s: %d/%d campaigns", condition.name, campaign_id, config.campaign_count)
     records_path = output_dir / condition.name / "records.jsonl"
     if not records_path.exists():
+        calls = 0
         with records_path.open("x", encoding="utf-8") as stream:
             for campaign_id in range(1, config.campaign_count + 1):
-                path = campaigns_dir / f"{campaign_id:04d}" / RECORD
-                stream.write(json.dumps(json.loads(path.read_text()), sort_keys=True) + "\n")
+                record = json.loads((campaigns_dir / f"{campaign_id:04d}" / RECORD).read_text())
+                calls += sum(item["cost"] for item in record["methods"])
+                stream.write(json.dumps(record, sort_keys=True) + "\n")
+        # Recount from the records: a crash between record and manifest write loses no count.
+        state["completed_campaigns"], state["scenario_calls"] = config.campaign_count, calls
         state["records_sha256"] = sha256_file(records_path)
         replace_json(output_dir / MANIFEST, manifest)
 
