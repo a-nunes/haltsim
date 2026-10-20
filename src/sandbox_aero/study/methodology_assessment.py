@@ -15,8 +15,8 @@ from sandbox_aero.study.requirement_rules import judge_interval
 
 ASAPY_METHOD = "asapy_relative_change"
 NOMINAL_INDEX = 0  # A3 U08: condition 0 is nominal
-# TODO(autor): "trust the criterion" reads "stops by itself in >= 90%" as the S1 point
-# rate over the 10 eligible methods, AsaPy-inspired included. Literal reading kept.
+# "Trust the criterion" uses the S1 point rate over the statistical criteria only:
+# AsaPy-inspired already is practice 1 (author decision, 2026-10-20).
 NATIVE_STOP_FLOOR = 0.90
 
 
@@ -33,7 +33,12 @@ def assess_methodology(config: StudyConfig, evaluation: Mapping[str, Any]) -> di
             "methodology": tuple(condition["selection"]["winners"]),
             "practice_asapy_always": (ASAPY_METHOD,) if ASAPY_METHOD in by_name else None,
             "practice_trust_the_criterion": _cheapest(
-                [m for m in eligible if m["requirements"]["S1"]["rate"] >= NATIVE_STOP_FLOOR]
+                [
+                    m
+                    for m in eligible
+                    if m["name"] != ASAPY_METHOD
+                    and m["requirements"]["S1"]["rate"] >= NATIVE_STOP_FLOOR
+                ]
             ),
             "ablation_without_wilson": _cheapest(
                 [m for m in eligible if _point_estimate_state(config, m) == ADEQUATE]
