@@ -4,6 +4,7 @@
 - **Status:** oito ports reconciliados com as decisões de 07/10/2026; Gate 2 aprovado pelo usuário em 08/10/2026 para o escopo de desenvolvimento da seção 9. A3 e execução do piloto ainda não aprovados.
 - **Perfil:** [A1](a1-perfil-campanha.md).
 - **Acompanhamento:** [Checklist](checklist.md).
+- **Atualização para a campanha principal:** seção 11 (20/10/2026). C02 fica `incompativel_com_perfil`; AsaPy-inspired vira comparador da prática atual; conjunto de comparação único com 10 elegíveis.
 - **Escopo:** triagem e reconciliação documental. C01–C08 e quatro comparadores locais estão implementados no caminho online; smokes de software não constituem piloto científico nem aprovação A5.
 
 ## 1. Pergunta desta etapa
@@ -224,3 +225,21 @@ A proposta anterior excluía C05–C08 e AsaPy de A5. A decisão humana substitu
 | 2026-10-07 | Nove decisões vinculadas na seção 8 | Ports e recortes de desenvolvimento aprovados; não congelam A3/A5 |
 | 2026-10-08 | Confirmação humana sobre C03 | Mesmo candidato da shortlist, renomeado Chow–Robbins conforme texto integral; sem substituição |
 | 2026-10-08 | Reconciliação A1/A2/checklist e início de A3 | Atualização documental autorizada; Gate 2 e execução do piloto ainda dependem de aprovação específica |
+| 2026-10-20 | Seção 11: C02 `incompativel_com_perfil`; AsaPy-inspired como comparador da prática atual; conjunto único com 10 elegíveis | Registra decisões de 19 e 20/10/2026 aprovadas pelo autor; atualização pedida pelo autor em 20/10/2026 |
+
+## 11. Atualização para a campanha principal — 19 e 20/10/2026
+
+Esta seção registra no A2 as decisões de 19/10/2026 sobre candidatos. Ela não muda os ports nem a seção 9, que continua válida para o piloto. A campanha principal segue o [A3 da campanha principal](a3-campanha-principal.md).
+
+| Método | Papel | `eligible_for_a5` | Estado e motivo |
+|---|---|---|---|
+| C02 | `candidate` | não roda | `incompativel_com_perfil`, por orçamento. A constante crítica 3,45 exige cerca de 733 execuções. Isso passa do teto nas três condições: nominal (300), cauda pesada (cerca de 1.970 contra 800) e dependência (300). O motivo vem da fórmula do método, não de desempenho observado. A implementação continua no código |
+| C01, C03–C08, Naive, Confirmed | `candidate` | `true` | Sem mudança de papel |
+| AsaPy-inspired | `diagnostic_baseline` | `true` | Mesma exatidão dos demais (meta 95%, tolerância 93%). Também é o comparador da prática atual na avaliação da própria metodologia (prática 1) |
+| Fixed | `fixed_budget_baseline` | `false` | Sem mudança: baseline de custo |
+
+- **Conjunto de comparação:** um só conjunto, com os 10 elegíveis. A família (relativa, absoluta, estabilidade) vira coluna informativa. Isso substitui a separação inicial relativo/absoluto da seção 9 para a campanha principal. Justificativa: mesma saída, mesmos requisitos S e mesmo teto por condição (A3 da campanha principal, U20).
+- **Contenção:** deixa de ser requisito S para todos os métodos e vira diagnóstico D.
+- **Prática 2 da avaliação da metodologia ("confiar no critério"):** usa só os critérios estatísticos. O AsaPy-inspired fica de fora, porque já é a prática 1 (decisão de 20/10/2026).
+
+Decisões: [C02 fora e AsaPy com a mesma régua](../../docs/decisions/2026-10-19-c02-fora-e-asapy-mesma-regra.md); [exatidão nas regras relativas](../../docs/decisions/2026-10-19-exatidao-regras-relativas.md); ["confiar no critério" sem o AsaPy-inspired](../../docs/decisions/2026-10-20-confiar-no-criterio-sem-asapy.md).
