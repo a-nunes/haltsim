@@ -1,7 +1,7 @@
 # A3 — Contrato de evidência da campanha principal: cenário 01
 
-- **Versão:** `cenario01-principal-draft-2026-10-19`.
-- **Status:** rascunho para o Gate 3 (22/10/2026). Não congelado. Nenhuma execução autorizada por este arquivo.
+- **Versão:** `cenario01-principal-v1`, congelada em 20/10/2026 (tag `a3-campanha-principal-congelado`).
+- **Status:** congelado no Gate 3 em 20/10/2026. O autor aprovou U01–U29 de forma explícita (v0.3, §14) e autorizou a campanha principal. Mudança depois desta data só por emenda datada (U27).
 - **Base:** [metodologia v0.3](../../docs/metodologia-experimental-v0.3.md), lista única do A3 (§5.3); [A1](a1-perfil-campanha.md); [A2](a2-candidatos.md); decisões de 19/10/2026 em `docs/decisions/`.
 - **Histórico:** o A3 do piloto fica em [a3-contrato-evidencia.md](a3-contrato-evidencia.md). Valores herdados dele estão marcados como "herdado".
 - **Legenda:** **PENDENTE (Dn)** = decisão humana número `n` da lista da §2; **AUTO** = preenchido no congelamento, pela execução ou pelo Git.
@@ -17,7 +17,7 @@
 | U05 | Papéis neutros | C01, C03–C08, Naive, Confirmed: `candidate`. AsaPy-inspired: `diagnostic_baseline`, elegível ao A5 e comparador da prática atual. Fixed: `fixed_budget_baseline`, não elegível | Herdado (A2, §9) + decisão de 19/10 |
 | U06 | Parâmetros dos critérios | Como no piloto v2: `n_min` 50, nível nominal 95%, `k_confirm` 2, limiar AsaPy 0,02, `d = 0,02 · r` da condição, fixado antes. Fixed usa `n_max` da condição | Herdado (configuração v2) |
 | U07 | Batch e checkpoints | Lote de 5; checkpoints a cada lote a partir de `n_min` | Herdado |
-| U08 | Seeds | Seed-mestra 20261008. Ramo novo: `SeedSequence(20261008, spawn_key=(3, condição, campanha, componente))`. Condição 0 nominal, 1 cauda pesada, 2 dependência. Componentes: 0 entradas, 1 vento, 2 ruído, 3 evento da mistura, 4 fator do dia. Referências adversas: `(0, condição, componente)` na preliminar e `(1, condição, componente)` na final. Propósitos 0–2 dos pilotos não são reutilizados | Novo |
+| U08 | Seeds | Seed-mestra 20261008. Ramo novo: `SeedSequence(20261008, spawn_key=(3, condição, campanha, componente))`. Condição 0 nominal, 1 cauda pesada, 2 dependência. Componentes: 0 entradas, 1 vento, 2 ruído, 3 evento da mistura, 4 fator do dia. Referências adversas: `(0, condição, componente)` na preliminar e `(1, condição, componente)` na final. Propósitos 0–2 dos pilotos e 4 do caso simples (20/10/2026) não são reutilizados | Novo |
 | U09 | Requisitos T | Lista da Classe T da v0.3. Pareamento exigido: os métodos de uma campanha usam o mesmo plano e os mesmos streams. Tolerâncias de repetição: campos exatos (entradas, ids, chaves de stream, contagens, estado); numéricos `rtol 1e-12`, `atol 1e-10` | Herdado (configuração v2) |
 | U10 | Requisitos S | S1 conclusão nativa ≤ `n_max`, taxa ≥ 90% (limiar único). S2 incerteza declarada `h ≤ d · (1 + ε)`, taxa ≥ 90% (limiar único). Exatidão `|x̄ − r| ≤ d`, meta 95%, tolerância 93%, três resultados, para todos os métodos. Contenção do intervalo é diagnóstico D | Decisões de 19/10 |
 | U11 | Métricas P | Custo realizado em chamadas: distribuição e pares contra Fixed. Seleção condicional por condição: vence o candidato adequado com menor custo médio; custo médio idêntico é empate, e todos os empatados vencem. Sem limiar material (`δ = 0`, fixado antes). O intervalo t pareado da diferença é reportado ao lado, sem mudar a regra | Herdado + D4 (19/10/2026) |
@@ -30,13 +30,13 @@
 | U18 | Outliers | Nenhuma exclusão de outliers | Herdado |
 | U19 | Semântica terminal | Avaliar o terminal completo antes do cap, inclusive em `n_max` exato. Sem atendimento e sem orçamento: `n_max_reached`. Pedido indivisível que não cabe: `budget_insufficient`. Intervalo ausente é ausência, não zero | Herdado (A3 do piloto, §4) |
 | U20 | Estados A5 | 4 estados, precedência da v0.3, com a emenda de 20/10/2026: a falha conclusiva de um requisito S vence o inconclusivo de outro (`2026-10-20-falha-conclusiva-vence-inconclusivo.md`). "Atende com tolerância" → `adequado`, com ressalva automática. Ação recomendada pelo mapa fixo. Conjunto de comparação único com os 10 elegíveis (C01, C03–C08, Naive, Confirmed, AsaPy-inspired); a família (relativa, absoluta, estabilidade) é coluna informativa. Justificativa (Gate 2, "objetivos justificadamente comparáveis"): mesma saída, mesmos requisitos S e mesmo teto por condição | Decisões de 19/10 + D3 (19/10/2026) |
-| U21 | Proveniência | AUTO: configuração, schemas, manifesto, versões, hashes, ambiente | — |
-| U22 | Commit limpo | AUTO | — |
-| U23 | Pacote de reprodução humana | AUTO, conforme v0.3 §10.3 | — |
+| U21 | Proveniência | AUTO: configuração, schemas, manifesto, versões, hashes, ambiente. Configuração: [`a3-campanha-principal-config.json`](a3-campanha-principal-config.json). O executor grava no manifesto o hash da configuração, a revisão, o estado da árvore e o hash de cada fonte | [Pacote pré-execução](pacote-pre-execucao.md), §1, §7 e §8 |
+| U22 | Commit limpo | AUTO | [Pacote pré-execução](pacote-pre-execucao.md), §1–2 |
+| U23 | Pacote de reprodução humana | [Pacote pré-execução](pacote-pre-execucao.md), conforme v0.3 §10.3: comandos, recursos, seeds, schemas, tolerâncias, lockfile e checksums | v0.3 §10.3 |
 | U24 | Limites de transferência | Cenário sintético; consumo é métrica da bancada. Não vale para ASA/AsaPy original, outros modelos, outras intensidades das adversas, outros batches ou outro `n_max` | Decisões de 19/10 |
-| U25 | Versão congelada do A3 | AUTO no congelamento | — |
+| U25 | Versão congelada do A3 | `cenario01-principal-v1` (cabeçalho deste arquivo e `protocol_version` da configuração); tag `a3-campanha-principal-congelado` | Gate 3, 20/10/2026 |
 | U26 | Expectativas prévias | Registradas na §3, antes da rodada | D6 (19/10/2026) |
-| U27 | Emendas | As emendas da v0.3 §12.4, de 09/10 e 19/10 | v0.3 §12.4 |
+| U27 | Emendas | As emendas da v0.3 §12.4, de 09/10, 19/10 e 20/10 | v0.3 §12.4 |
 | U28 | Sensibilidade e favorecimento | Checagem documental: (1) condições escolhidas sem rodar critérios (`outputs/adversa-caracterizacao-20261019/`); (2) um pressuposto por condição adversa; (3) comparador da prática atual fixado antes. Sensibilidade à intensidade: limitação declarada | `2026-10-19-favorecimento-e-itens-sem-definicao.md` |
 | U29 | Avaliação da metodologia | Erro de recomendação: critério recomendado com exatidão observada < 93%. Práticas atuais: (1) AsaPy-inspired sempre; (2) confiar no critério (mais barato entre os critérios estatísticos que param sozinhos em ≥ 90%, pela taxa pontual; sem o AsaPy-inspired). Ablação: (1) sem Wilson; (2) sem "S antes de P"; (3) sem condições adversas | `2026-10-19-pratica-atual-e-ablacao.md` |
 
@@ -51,6 +51,7 @@
 | D5 | ✅ Confirmado pelo autor em 19/10/2026: parada operacional (custo realizado) | U15, U16 |
 | D6 | ✅ Aprovado pelo autor em 19/10/2026: expectativas da §3 | U26 |
 | D7 | ✅ Aprovado pelo autor em 19/10/2026: versão enxuta | U29 |
+| Gate 3 | ✅ Aprovado pelo autor em 20/10/2026: lista U01–U29, congelamento e execução da campanha principal | U01–U29 |
 
 ## 3. Expectativas prévias (U26)
 
@@ -83,3 +84,5 @@ Motivos:
 | 2026-10-20 | U01: extensões da referência até atingir a meta de 0,1% (decisão do autor) |
 | 2026-10-20 | U29: "confiar no critério" sem o AsaPy-inspired, pela taxa pontual (decisão do autor) |
 | 2026-10-20 | U01: referências das adversas calculadas (cauda pesada e dependência); faltam só os itens AUTO do congelamento |
+| 2026-10-20 | U08: propósito 4 reservado ao caso simples. U21–U23: configuração e pacote pré-execução propostos para o Gate 3. U27: emenda de 20/10 |
+| 2026-10-20 | Gate 3 aprovado pelo autor; A3 congelado como `cenario01-principal-v1` |
