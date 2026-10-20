@@ -10,7 +10,7 @@
 
 | # | Item | Valor neste A3 | Origem |
 |---|---|---|---|
-| U01 | Referência e suficiência | Uma referência MC independente por condição. Nominal: `r = 1114.6116506227847` (165.676 amostras; semi-largura relativa 0,09999% a 99%). Adversas: mesma regra da nominal (preliminar de 10.000, tamanho final fixado antes, meta 0,1% a 99%). Na dependência, a referência sorteia um fator do dia por amostra (amostras independentes). Se a meta falhar, extensões sucessivas pela mesma regra até atingi-la | Herdado (A3 do piloto, §3) + `2026-10-20-referencia-dependencia-amostras-independentes.md` + `2026-10-20-extensao-da-referencia-ate-a-meta.md` |
+| U01 | Referência e suficiência | Uma referência MC independente por condição. Nominal: `r = 1114.6116506227847` (165.676 amostras; semi-largura relativa 0,09999% a 99%). Adversas: mesma regra da nominal (preliminar de 10.000, tamanho final fixado antes, meta 0,1% a 99%). Cauda pesada: `r = 1164.8437767635767` (468.826 amostras; 0,0983%). Dependência: `r = 1115.2447813889169` (183.661 amostras, com 2 extensões; 0,099998%). Rodada de 20/10/2026: `outputs/referencias-adversas-20261020/`. Na dependência, a referência sorteia um fator do dia por amostra (amostras independentes). Se a meta falhar, extensões sucessivas pela mesma regra até atingi-la | Herdado (A3 do piloto, §3) + `2026-10-20-referencia-dependencia-amostras-independentes.md` + `2026-10-20-extensao-da-referencia-ate-a-meta.md` |
 | U02 | Condição nominal | Vento N(0, 20) kt; ruído lognormal σ 0,03; H uniforme 10.000–35.000 ft; V uniforme 350–550 kt; rota 150 NM; MC; `n_max` 300 | Herdado (A1) |
 | U03 | Condições adversas | Cauda pesada: 5% dos voos com vento N(−200, 30) kt, `n_max` 800 (testa normalidade). Dependência: fator do dia lognormal σ 0,05 em blocos de 25 execuções, `n_max` 300 (testa independência) | `2026-10-19-condicoes-adversas-campanha-principal.md` |
 | U04 | Candidatos elegíveis | C01, C03–C08, Naive, Confirmed e AsaPy-inspired (11 métodos com Fixed). C02 recebe `incompativel_com_perfil` sem rodar | `2026-10-19-c02-fora-e-asapy-mesma-regra.md` |
@@ -82,3 +82,4 @@ Motivos:
 | 2026-10-20 | U20: falha conclusiva vence o inconclusivo no A5 (decisão do autor; emenda da v0.3) |
 | 2026-10-20 | U01: extensões da referência até atingir a meta de 0,1% (decisão do autor) |
 | 2026-10-20 | U29: "confiar no critério" sem o AsaPy-inspired, pela taxa pontual (decisão do autor) |
+| 2026-10-20 | U01: referências das adversas calculadas (cauda pesada e dependência); faltam só os itens AUTO do congelamento |
