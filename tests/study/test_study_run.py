@@ -94,3 +94,34 @@ def test_evaluation_accepts_prefixes_and_keeps_roles(run_dir):
                 assert s1["successes"] == method["status_counts"].get("completed", 0)
     with pytest.raises(ValueError, match="not complete"):
         load_condition_records(run_dir, "nominal", 3)
+
+
+def test_technical_failure_keeps_evidence_and_stops_the_run(tmp_path, monkeypatch):
+    from sandbox_aero.study import paired_campaign
+    from sandbox_aero.study.campaign_run import StudyTechnicalFailure
+
+    real = paired_campaign.execute_conditioned_sample
+
+    def flaky(sample):
+        if sample.sample_id == 7:
+            raise RuntimeError("simulated scenario crash")
+        return real(sample)
+
+    monkeypatch.setattr(paired_campaign, "execute_conditioned_sample", flaky)
+    run = tmp_path / "run"
+    with pytest.raises(StudyTechnicalFailure, match="chow_robbins"):
+        start_study_run(
+            config_path=CONFIG,
+            output_dir=run,
+            conditions=("nominal",),
+            methods=("chow_robbins",),
+            command="test",
+        )
+    manifest = json.loads((run / "manifest.json").read_text())
+    assert manifest["status"] == "failed"
+    assert manifest["conditions"]["nominal"]["completed_campaigns"] == 1
+    evidence = run / "nominal" / "campaigns" / "0001"
+    record = json.loads((evidence / "record.json").read_text())["methods"][0]
+    assert (record["status"], record["cost"]) == ("failed", 6)
+    assert "simulated scenario crash" in record["error"]
+    assert not (run / "nominal" / "campaigns" / "0002").exists()
