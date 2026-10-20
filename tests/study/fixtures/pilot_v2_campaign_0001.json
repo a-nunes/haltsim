@@ -1,0 +1,145 @@
+{
+  "source": "outputs/pilot-nominal-400-v2-20261009-restart/campaigns/0001 (pilot v2, 2026-10-09)",
+  "stream_prefix": [
+    2,
+    0,
+    1
+  ],
+  "n_max": 300,
+  "reference": 1114.6116506227847,
+  "sts_relative_parameters": {
+    "relative_epsilon": 0.02,
+    "beta": 0.725,
+    "batch_count": 10,
+    "critical_value": 3.45,
+    "confidence_level": 0.95
+  },
+  "methods": {
+    "asapy_relative_change": {
+      "status": "completed",
+      "cost": 55,
+      "sample_count": 55,
+      "estimate": 1146.1866676370767,
+      "interval": [
+        1098.0876488501735,
+        1194.2856864239798
+      ],
+      "stop_reason": "asapy_relative_change_reached"
+    },
+    "chow_robbins": {
+      "status": "completed",
+      "cost": 270,
+      "sample_count": 270,
+      "estimate": 1142.728491923103,
+      "interval": [
+        1120.4362589106474,
+        1165.0207249355587
+      ],
+      "stop_reason": "absolute_width_reached"
+    },
+    "confirmed_fwci": {
+      "status": "completed",
+      "cost": 270,
+      "sample_count": 270,
+      "estimate": 1142.728491923103,
+      "interval": [
+        1120.3821463695747,
+        1165.0748374766315
+      ],
+      "stop_reason": "confirmed_fwci_reached"
+    },
+    "fixed_budget": {
+      "status": "completed",
+      "cost": 300,
+      "sample_count": 300,
+      "estimate": 1135.269020579961,
+      "interval": null,
+      "stop_reason": "fixed_budget_consumed"
+    },
+    "grouped_contrast": {
+      "status": "completed",
+      "cost": 280,
+      "sample_count": 280,
+      "estimate": 1140.0422669946324,
+      "interval": [
+        1117.7500339821768,
+        1162.334500007088
+      ],
+      "stop_reason": "grouped_contrast_completed"
+    },
+    "grouped_variance": {
+      "status": "completed",
+      "cost": 275,
+      "sample_count": 275,
+      "estimate": 1141.5055904840558,
+      "interval": [
+        1119.2133574716001,
+        1163.7978234965115
+      ],
+      "stop_reason": "grouped_variance_completed"
+    },
+    "hu_double_sequential": {
+      "status": "completed",
+      "cost": 270,
+      "sample_count": 270,
+      "estimate": 1142.728491923103,
+      "interval": [
+        1120.4362589106474,
+        1165.0207249355587
+      ],
+      "stop_reason": "double_sequential_completed"
+    },
+    "hu_multistage": {
+      "status": "completed",
+      "cost": 235,
+      "sample_count": 235,
+      "estimate": 1144.2127237147693,
+      "interval": [
+        1121.9204907023136,
+        1166.504956727225
+      ],
+      "stop_reason": "multistage_completed"
+    },
+    "naive_fwci": {
+      "status": "completed",
+      "cost": 265,
+      "sample_count": 265,
+      "estimate": 1143.6272502302097,
+      "interval": [
+        1121.0058166975612,
+        1166.2486837628583
+      ],
+      "stop_reason": "fwci_tolerance_reached"
+    },
+    "relative_magnitude": {
+      "status": "completed",
+      "cost": 255,
+      "sample_count": 255,
+      "estimate": 1142.1120082524924,
+      "interval": [
+        1119.3619847327639,
+        1164.862031772221
+      ],
+      "stop_reason": "relative_magnitude_reached"
+    },
+    "steland_chang": {
+      "status": "completed",
+      "cost": 246,
+      "sample_count": 246,
+      "estimate": 1142.8794460862505,
+      "interval": [
+        1120.5872130737948,
+        1165.1716790987061
+      ],
+      "stop_reason": "two_stage_completed"
+    },
+    "sts_relative": {
+      "status": "n_max_reached",
+      "cost": 300,
+      "sample_count": 300,
+      "estimate": 1135.269020579961,
+      "interval": null,
+      "stop_reason": null
+    }
+  }
+}
