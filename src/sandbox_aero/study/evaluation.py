@@ -26,6 +26,7 @@ from sandbox_aero.study.campaign_events import (
     score_campaign,
 )
 from sandbox_aero.study.config import ConditionSpec, StudyConfig
+from sandbox_aero.study.methodology_assessment import assess_methodology
 from sandbox_aero.study.monte_carlo_precision import mean_t_interval, wilson_interval
 from sandbox_aero.study.requirement_rules import judge_rate
 from sandbox_aero.study.run_outputs import (
@@ -222,7 +223,8 @@ def table_rows(evaluation: dict[str, Any]) -> list[dict[str, Any]]:
 def evaluate_study(
     config: StudyConfig, records_by_condition: dict[str, Sequence[MethodRecord]]
 ) -> dict[str, Any]:
-    return {
+    """Per-condition evaluation plus the U29 methodology assessment on the same data."""
+    evaluation = {
         "protocol_version": config.protocol_version,
         "rules": {
             "relative_precision": config.rules.relative_precision,
@@ -239,6 +241,8 @@ def evaluate_study(
             for condition in config.conditions
         ],
     }
+    evaluation["methodology_assessment"] = assess_methodology(config, evaluation)
+    return evaluation
 
 
 def write_evaluation(
