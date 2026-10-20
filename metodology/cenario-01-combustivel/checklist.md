@@ -1,20 +1,20 @@
 # Checklist — Cenário 01: combustível sintético
 
-- **Base:** [Metodologia experimental v0.2](../../docs/metodologia-experimental-v0.2.md).
+- **Base:** [Metodologia experimental v0.2](../../docs/metodologia-experimental-v0.2.md) até o piloto; [v0.3](../../docs/metodologia-experimental-v0.3.md) a partir de 19/10/2026 (campanha principal).
 - **Início:** 5 de outubro de 2026.
-- **Estado atual:** reconciliação A1/A2 em 08/10/2026; oito ports e quatro comparadores online disponíveis. Gate 2 aprovado em 08/10/2026 para desenvolvimento, incluindo robustez C05–C08 e A5 da baseline AsaPy; A3 iniciado como rascunho não aprovado.
-- **Próximo trabalho:** validar configuração nominal declarativa de 400 campanhas/12 métodos e preparar integração operacional antes de pedir autorização de execução. Referência pontual/S/dimensionamento aprovados; condições adicionais permanecem fora deste primeiro piloto.
-- **Execuções novas:** preliminar nominal autorizada de 10.000 realizada com seed-mestra 20261008; resultados/proveniência em A3, seção 3.2. Não é referência final nem piloto comparativo. Smokes anteriores, piloto de agosto e SIGE histórico não concluem o piloto desta aplicação.
+- **Estado atual (20/10/2026):** pilotos nominais v1 (08/10) e v2 (09/10) executados; v0.3 e A3 da campanha principal redigidos em 19/10; módulo `study/` na `develop`; referências das três condições prontas; caso simples do C03 executado; Gate 3 aprovado e A3 congelado (`cenario01-principal-v1`).
+- **Próximo trabalho:** executar a campanha principal (Etapa 4B), autorizada pelo autor em 20/10/2026.
+- **Histórico do estado:** o estado de 08/10/2026 ("reconciliação A1/A2; validar configuração de 400 campanhas/12 métodos") fica registrado no histórico abaixo.
 
 ## Evidências
 
 | Artefato | Registro | Situação |
 |---|---|---|
 | A1 — Perfil | [a1-perfil-campanha.md](a1-perfil-campanha.md) | Perfil inicial e exceções de aquisição aprovadas reconciliados; RNG pendente para execução |
-| A2 — Candidatos | [a2-candidatos.md](a2-candidatos.md) | Ports/decisões vinculados; identidade de C03 confirmada; Gate 2 de desenvolvimento aprovado em 08/10 |
-| A3 — Contrato | [a3-contrato-evidencia.md](a3-contrato-evidencia.md) | Rascunho de desenvolvimento iniciado; não congelado nem aprovado para piloto |
-| A4 — Resultados | Previsto: `a4-resultados.md` + dados e manifesto da rodada | Não iniciado |
-| A5 — Adequação | Previsto: `a5-adequacao.md`, declarações por candidato/condição | Não iniciado |
+| A2 — Candidatos | [a2-candidatos.md](a2-candidatos.md) | Ports/decisões vinculados; identidade de C03 confirmada; Gate 2 de desenvolvimento aprovado em 08/10; seção 11 com a atualização para a campanha principal (20/10) |
+| A3 — Contrato | Piloto: [a3-contrato-evidencia.md](a3-contrato-evidencia.md). Campanha principal: [a3-campanha-principal.md](a3-campanha-principal.md) | Piloto: contrato de desenvolvimento usado em 08 e 09/10. Principal: rascunho completo, aguardando Gate 3 |
+| A4 — Resultados | Piloto: [a4-resultados.md](a4-resultados.md) e [a4-resultados-v2.md](a4-resultados-v2.md). Principal: previsto | Pilotos registrados (exploratórios); principal não iniciado |
+| A5 — Adequação | Previsto: `a5-adequacao.md`, declarações por candidato/condição | Não iniciado. Caso simples do C03 (20/10) emitiu A5 só como teste da regra (`outputs/caso-simples-c03-20261020/`) |
 
 Cada marcação deve apontar para uma evidência existente. Preencher um documento ou executar um comando, isoladamente, não significa concluir a etapa. Gates e decisões científicas exigem confirmação humana explícita.
 
@@ -47,35 +47,35 @@ Cada marcação deve apontar para uma evidência existente. Preencher um documen
 
 ## Etapa 3 — Contrato de evidência / A3 de desenvolvimento
 
-- [ ] Definir condições nominal e adversa, intensidades e função diagnóstica, antes de observar seus resultados.
-- [ ] Definir referência por condição, sua incerteza, suficiência e limitações.
-- [ ] Separar requisitos técnicos T, substantivos S, preferências P e diagnósticos D.
-- [ ] Especificar métricas, limiares, incerteza e regras de atendimento, falha ou impossibilidade de julgamento.
-- [ ] Fixar desenho, parâmetros, campanhas/seeds, orçamento, checkpoints e ordem entre critério e cap.
-- [ ] Definir falhas, retries, exclusões, outliers, schemas e proveniência, incluindo registro/tratamento de seeds repetidas e separação entre campanhas e referência.
-- [ ] Definir estados e regras A5, sem antecipar adequação ou superioridade.
-- [ ] Registrar versão do protocolo do piloto, suas revisões permitidas e aprovação para executá-lo.
+- [x] Definir condições nominal e adversa, intensidades e função diagnóstica, antes de observar seus resultados. — Piloto só nominal (A3 do piloto, §3 e §8). Principal: U02–U03, com adversas escolhidas sem rodar critérios em 19/10 (`outputs/adversa-caracterizacao-20261019/`).
+- [x] Definir referência por condição, sua incerteza, suficiência e limitações. — A3 do piloto, §3.1–3.5; A3 principal, U01 (três referências prontas em 20/10).
+- [x] Separar requisitos técnicos T, substantivos S, preferências P e diagnósticos D. — A3 do piloto, §5; A3 principal, U09–U12.
+- [x] Especificar métricas, limiares, incerteza e regras de atendimento, falha ou impossibilidade de julgamento. — A3 do piloto, §5.1; A3 principal, U10 e U13 (regra de três resultados).
+- [x] Fixar desenho, parâmetros, campanhas/seeds, orçamento, checkpoints e ordem entre critério e cap. — A3 do piloto, §4, §4.1 e §7.1; A3 principal, U06–U08, U14 e U19.
+- [x] Definir falhas, retries, exclusões, outliers, schemas e proveniência, incluindo registro/tratamento de seeds repetidas e separação entre campanhas e referência. — A3 principal, U08, U17–U19 e U21; o executor confere estados iniciais distintos dos streams (`stream_check` no manifesto).
+- [x] Definir estados e regras A5, sem antecipar adequação ou superioridade. — A3 do piloto, §6; A3 principal, U20 (com a emenda de 20/10).
+- [x] Registrar versão do protocolo do piloto, suas revisões permitidas e aprovação para executá-lo. — `piloto-nominal-config.json` e `piloto-nominal-config-v2.json`; decisões `2026-10-08-configuracao-piloto-nominal.md` e `2026-10-09-alinhamento-d-s2-piloto.md`; execução autorizada em 08/10 (A4, cabeçalho).
 
 Esse protocolo identifica a rodada de desenvolvimento; não é o congelamento da campanha principal.
 
 ## Etapa 4A — Implementação e piloto
 
-- [ ] Implementar somente o necessário para o protocolo, mantendo fidelidade às fontes.
-- [ ] Verificar software: testes relevantes, suíte completa quando afetar lógica experimental, lint e formatação.
-- [ ] Registrar comando real, código, configuração, ambiente e seeds da rodada.
-- [ ] Executar piloto pequeno e preservar brutos, derivados, manifesto, hashes e falhas.
-- [ ] Registrar runtime, recursos e variabilidade observada para orientar dimensionamento.
-- [ ] Produzir A4/A5 do piloto conforme seu contrato, sem claims finais nem reutilização automática das contagens na campanha principal.
-- [ ] Registrar o que foi excessivo, insuficiente ou ambíguo em A1–A5 e revisar somente com justificativa e confirmação humana.
+- [x] Implementar somente o necessário para o protocolo, mantendo fidelidade às fontes. — Piloto: `run_pilot.py` nas rodadas; principal: módulo `study/` (20/10). Limite: a revisão focal de fidelidade dos ports ainda não foi feita (A4 do piloto).
+- [x] Verificar software: testes relevantes, suíte completa quando afetar lógica experimental, lint e formatação. — Piloto: 269 testes relevantes e Ruff (A4). `study/`: 494 testes e Ruff na `develop` (merge `45ef52e`, 20/10).
+- [x] Registrar comando real, código, configuração, ambiente e seeds da rodada. — Cabeçalhos dos A4 v1 e v2; `manifest.json` de cada rodada.
+- [x] Executar piloto pequeno e preservar brutos, derivados, manifesto, hashes e falhas. — `outputs/pilot-nominal-400-20261008/` e `outputs/pilot-nominal-400-v2-20261009-restart/` (tentativa parcial v2 preservada).
+- [x] Registrar runtime, recursos e variabilidade observada para orientar dimensionamento. — v1: 546 s, 171 MiB; v2: 396 s, 170 MiB. Smoke de 20/10: estimativa de cerca de 3,4 h e 20 GB para 2.540 campanhas nas três condições.
+- [ ] Produzir A4/A5 do piloto conforme seu contrato, sem claims finais nem reutilização automática das contagens na campanha principal. — A4 v1 e v2 feitos. A5 do piloto não emitido: o piloto v2 ficou exploratório (v0.3, §12.4). As contagens do piloto não entram na campanha principal.
+- [x] Registrar o que foi excessivo, insuficiente ou ambíguo em A1–A5 e revisar somente com justificativa e confirmação humana. — v0.3 (19/10), emendas datadas na §12.4 e decisões de 19 e 20/10 em `docs/decisions/`.
 
 ## Congelamento principal — A3 / Gate 3
 
-- [ ] Revisar A1/A2 e fechar condições, candidatos, parâmetros e regras após o desenvolvimento.
-- [ ] Justificar referência, precisão Monte Carlo e número de campanhas ou regra prospectiva de expansão.
-- [ ] Fechar requisitos T/S, métricas P, diagnósticos D e diferenças materiais para seleção condicional.
-- [ ] Confirmar os elementos exigidos pela seção 14 da v0.2 e atendimento do Gate 3.
-- [ ] Preservar A3 principal imutável e pacote pré-execução com instruções, código/configuração, lockfile, seeds, schemas, tolerâncias e checksums.
-- [ ] Identificar commit e árvore limpa antes de executar; commit somente com pedido explícito.
+- [x] Revisar A1/A2 e fechar condições, candidatos, parâmetros e regras após o desenvolvimento. — A2, seção 11 (20/10); A1 sem mudança (perfil nominal herdado em U02); A3 principal, U02–U07.
+- [x] Justificar referência, precisão Monte Carlo e número de campanhas ou regra prospectiva de expansão. — A3 principal, U01, U13 e U14 (2.540 campanhas, justificativa corrigida em 20/10).
+- [x] Fechar requisitos T/S, métricas P, diagnósticos D e diferenças materiais para seleção condicional. — A3 principal, U09–U12 (sem limiar material, `δ = 0`).
+- [x] Confirmar os elementos exigidos pela seção 14 da v0.2 e atendimento do Gate 3. — Na v0.3, §14: o autor aprovou U01–U29 de forma explícita em 20/10/2026 (A3 principal, §2).
+- [x] Preservar A3 principal imutável e pacote pré-execução com instruções, código/configuração, lockfile, seeds, schemas, tolerâncias e checksums. — `a3-campanha-principal.md` (`cenario01-principal-v1`), `a3-campanha-principal-config.json` e `pacote-pre-execucao.md`.
+- [x] Identificar commit e árvore limpa antes de executar; commit somente com pedido explícito. — Tag `a3-campanha-principal-congelado`; commit pedido pelo autor em 20/10/2026.
 
 ## Etapa 4B — Campanha principal
 
@@ -141,5 +141,12 @@ Esta etapa pertence à aplicação externa. Iniciar um segundo cenário controla
 | 2026-10-08 | Referência nominal | A3, seções 3.2–3.5; preliminar 10.000 e referência 165.676 em diretórios outputs identificados | Referência pontual aprovada para desenvolvimento; extensão adaptativa e incerteza preservadas, sem claim de cobertura populacional |
 | 2026-10-08 | Requisitos S e dimensionamento | A3, seções 5.1/4.1 e decisões datadas correspondentes | S1–S4 aprovados; 400 campanhas nominais por método, sem expansão automática |
 | 2026-10-08 | Preparação autorizada até configuração | A3, seção 7.1; `piloto-nominal-config.json` e decisão de configuração | Configuração declarativa preparada; validação de streams/referência sem cenário; execução bloqueada e integração operacional pendente |
+
+| 2026-10-08 | Piloto nominal v1 | `a4-resultados.md`; `outputs/pilot-nominal-400-20261008/` | 400 campanhas × 12 métodos, zero falhas técnicas. Revelou conflito entre `d` e o limiar do S2 |
+| 2026-10-09 | Piloto nominal v2 | `a4-resultados-v2.md`; `outputs/pilot-nominal-400-v2-20261009-restart/` | `d` alinhado ao S2; mesmos planos; exploratório |
+| 2026-10-19 | Metodologia v0.3 e A3 da campanha principal | `docs/metodologia-experimental-v0.3.md`; `a3-campanha-principal.md`; decisões de 19/10 | Lista única U01–U29; D1–D7 decididos pelo autor; Gate 3 pendente |
+| 2026-10-20 | Código, referências e caso simples | Merge `45ef52e` na `develop`; `outputs/referencias-adversas-20261020/`; `outputs/caso-simples-c03-20261020/` | Módulo `study/` com 494 testes; referências das três condições; C03 adequado na nominal com as duas regras |
+| 2026-10-20 | A2 e checklist | A2, seção 11; este checklist | Atualização pedida pelo autor; Etapa 3 e Fase 4A marcadas com evidência |
+| 2026-10-20 | Gate 3 | A3 principal, §2; `pacote-pre-execucao.md`; tag `a3-campanha-principal-congelado` | Autor aprovou U01–U29 e autorizou a campanha principal; A3 congelado como `cenario01-principal-v1` |
 
 Adicionar uma linha ao concluir/reabrir item ou registrar desvio. Incluir versão/ID da rodada e seção/arquivo da evidência quando houver execução.
