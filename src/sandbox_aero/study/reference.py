@@ -1,0 +1,245 @@
+"""Reference ``r`` per condition (A3 U01, v0.3 §9): preliminary, fixed final size, extension.
+
+Same rule as the nominal reference of 2026-10-08: an independent MC preliminary
+sizes the final reference for a relative half-width target at a normal-approximation
+confidence level; the final reference uses new streams. If the target is missed,
+one extension continues the final streams up to the size planned from the final
+sample. Summary keys and formulas follow the 2026-10-08 scripts exactly.
+"""
+
+import logging
+import resource
+from collections.abc import Mapping, Sequence
+from math import ceil, sqrt
+from pathlib import Path
+from statistics import NormalDist
+from time import perf_counter
+from typing import Any
+
+import numpy as np
+
+from sandbox_aero.study.conditioned_route import (
+    StudyScenario,
+    build_samples,
+    execute_conditioned_sample,
+)
+from sandbox_aero.study.conditions import Condition
+from sandbox_aero.study.config import ConditionSpec, StudyConfig
+from sandbox_aero.study.run_outputs import (
+    artifact_hashes,
+    code_provenance,
+    utc_now,
+    write_new_csv,
+    write_new_json,
+)
+from sandbox_aero.study.streams import COMPONENTS, SeedStreams, assert_distinct_streams
+
+logger = logging.getLogger(__name__)
+EXTENSION_STAGE = "extension-01"
+INTERVAL_CAVEAT = "Normal approximation; no guaranteed finite-sample coverage"
+EXTENSION_CAVEAT = "Adaptive extension: normal approximation, no guaranteed 99% coverage"
+
+
+def simulate_reference_rows(
+    *,
+    scenario: StudyScenario,
+    condition: Condition,
+    streams: SeedStreams,
+    first_sample_id: int,
+    last_sample_id: int,
+) -> list[dict[str, Any]]:
+    """Scenario calls for ``first..last``; draws always start at sample 1 (continuation)."""
+    if not 1 <= first_sample_id <= last_sample_id:
+        raise ValueError("require 1 <= first_sample_id <= last_sample_id")
+    samples = build_samples(
+        scenario=scenario,
+        condition=condition,
+        streams=streams,
+        count=last_sample_id,
+        campaign_id=1,
+        campaign_seed=streams.master_seed,
+    )
+    rows = []
+    for sample in samples[first_sample_id - 1 :]:
+        observation = execute_conditioned_sample(sample)
+        payload = sample.payload
+        rows.append(
+            {
+                "sample_id": sample.sample_id,
+                "altitude_ft": payload.altitude_ft,
+                "speed_kt": payload.speed_kt,
+                **observation.diagnostics,
+                **{f"condition_{name}": value for name, value in payload.condition.items()},
+            }
+        )
+    return rows
+
+
+def summarize_reference(
+    responses: Sequence[float], *, confidence_level: float, relative_target: float
+) -> dict[str, Any]:
+    values = np.asarray(responses, dtype=float)
+    if values.size < 2 or not np.isfinite(values).all() or not (values > 0).all():
+        raise ValueError("reference responses must be at least two finite positive values")
+    mean = float(values.mean())
+    standard_deviation = float(values.std(ddof=1))
+    standard_error = standard_deviation / sqrt(values.size)
+    critical = NormalDist().inv_cdf((1 + confidence_level) / 2)
+    half_width = critical * standard_error
+    return {
+        "sample_count": int(values.size),
+        "mean": mean,
+        "standard_deviation": standard_deviation,
+        "standard_error": standard_error,
+        "normal_approximation_confidence_level": confidence_level,
+        "critical_value": critical,
+        "half_width": half_width,
+        "relative_half_width": half_width / abs(mean),
+        "interval_lower": mean - half_width,
+        "interval_upper": mean + half_width,
+        "target_relative_half_width": relative_target,
+        "precision_target_met": bool(half_width / abs(mean) <= relative_target),
+        "planning_absolute_half_width": relative_target * abs(mean),
+        "planned_reference_size_approximation": ceil(
+            (critical * standard_deviation / (relative_target * abs(mean))) ** 2
+        ),
+    }
+
+
+def run_condition_reference(
+    *, config: StudyConfig, condition: ConditionSpec, output_dir: Path, command: str
+) -> dict[str, Any]:
+    """Run the three stages into ``output_dir/<stage>``; return the final summary.
+
+    TODO(autor): a single extension follows the 2026-10-08 nominal; no rule exists for a
+    second one. A missed target after it stays recorded as precision_target_met false.
+    """
+    plan = config.reference_plan
+    preliminary = SeedStreams(config.master_seed, (plan.preliminary_purpose, condition.index))
+    final = SeedStreams(config.master_seed, (plan.final_purpose, condition.index))
+    keys = [s.key(c) for s in (preliminary, final) for c in COMPONENTS.values()]
+    assert_distinct_streams(config.master_seed, keys)
+    output_dir.mkdir(parents=True, exist_ok=False)
+    stage = _ReferenceStages(config, condition, output_dir, command)
+    rows = stage.run("preliminary", preliminary, 1, plan.preliminary_sample_count)
+    summary = stage.summarize("preliminary", rows, preliminary)
+    final_size = summary["planned_reference_size_approximation"]
+    final_rows = stage.run("final", final, 1, final_size)
+    summary = stage.summarize("final", final_rows, final)
+    if summary["precision_target_met"]:
+        return summary
+    extended_size = summary["planned_reference_size_approximation"]
+    extra = stage.run(EXTENSION_STAGE, final, final_size + 1, extended_size)
+    return stage.summarize(EXTENSION_STAGE, final_rows + extra, final, new_rows=extra)
+
+
+class _ReferenceStages:
+    def __init__(self, config: StudyConfig, condition: ConditionSpec, root: Path, command: str):
+        self.config, self.condition, self.root, self.command = config, condition, root, command
+        self.seconds: dict[str, float] = {}
+
+    def run(self, name: str, streams: SeedStreams, first: int, last: int) -> list[dict]:
+        logger.info("Reference %s/%s: samples %d..%d", self.condition.name, name, first, last)
+        start = perf_counter()
+        rows = simulate_reference_rows(
+            scenario=self.config.scenario,
+            condition=self.condition.reference_model,
+            streams=streams,
+            first_sample_id=first,
+            last_sample_id=last,
+        )
+        self.seconds[name] = perf_counter() - start
+        return rows
+
+    def summarize(
+        self,
+        name: str,
+        rows: list[dict],
+        streams: SeedStreams,
+        *,
+        new_rows: list[dict] | None = None,
+    ) -> dict[str, Any]:
+        plan = self.config.reference_plan
+        written = rows if new_rows is None else new_rows
+        _check_rows(written, first=written[0]["sample_id"])
+        summary = summarize_reference(
+            [row["fuel_consumed"] for row in rows],
+            confidence_level=plan.confidence_level,
+            relative_target=plan.relative_half_width_target,
+        )
+        summary["interval_caveat"] = EXTENSION_CAVEAT if new_rows else INTERVAL_CAVEAT
+        summary["simulation_seconds"] = self.seconds[name]
+        directory = self.root / name
+        directory.mkdir()
+        observations = "additional_observations.csv" if new_rows else "observations.csv"
+        write_new_csv(directory / observations, written)
+        write_new_json(directory / "summary.json", summary)
+        manifest = _stage_manifest(self, name=name, streams=streams, rows=written, summary=summary)
+        manifest["artifacts"] = artifact_hashes(directory, [observations, "summary.json"])
+        write_new_json(directory / "manifest.json", manifest)
+        (directory / "verification-report.md").write_text(_report(name, manifest, summary))
+        return summary
+
+
+def _check_rows(rows: Sequence[Mapping[str, Any]], *, first: int) -> None:
+    ids = [row["sample_id"] for row in rows]
+    if ids != list(range(first, first + len(rows))):
+        raise RuntimeError("reference sample IDs must be contiguous")
+    if not all(row["fuel_consumed"] > 0 for row in rows):
+        raise RuntimeError("reference responses must be positive")
+
+
+def _stage_manifest(
+    stages: "_ReferenceStages",
+    *,
+    name: str,
+    streams: SeedStreams,
+    rows: Sequence[Mapping[str, Any]],
+    summary: Mapping[str, Any],
+) -> dict[str, Any]:
+    condition, config = stages.condition, stages.config
+    return {
+        "status": "completed",
+        "completed_at": utc_now(),
+        "stage": name,
+        "protocol_version": config.protocol_version,
+        "condition": {
+            "name": condition.name,
+            "index": condition.index,
+            "model": dict(condition.settings),
+            "reference_model": repr(condition.reference_model),
+        },
+        "master_seed": config.master_seed,
+        "stream_keys": {label: list(streams.key(c)) for label, c in COMPONENTS.items()},
+        "stream_key_definition": "(purpose, condition, component)",
+        "bit_generator": "PCG64",
+        "sample_ids": [rows[0]["sample_id"], rows[-1]["sample_id"]],
+        "scenario_calls": len(rows),
+        "failures": 0,
+        "scenario": repr(config.scenario),
+        "reference_plan": repr(config.reference_plan),
+        "simulation_seconds": summary["simulation_seconds"],
+        "process_peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "code": code_provenance(),
+        "command": stages.command,
+    }
+
+
+def _report(name: str, manifest: Mapping[str, Any], summary: Mapping[str, Any]) -> str:
+    met = "atendida" if summary["precision_target_met"] else "NÃO atendida"
+    return "\n".join(
+        [
+            f"# Verificação da referência: {manifest['condition']['name']}, etapa {name}",
+            "",
+            f"- Chamadas do cenário: {manifest['scenario_calls']}; falhas: 0.",
+            f"- IDs: {manifest['sample_ids'][0]} a {manifest['sample_ids'][1]}, contíguos.",
+            f"- Seed-mestra {manifest['master_seed']}; chaves: {manifest['stream_keys']}.",
+            f"- Média {summary['mean']!r}; desvio amostral {summary['standard_deviation']!r}.",
+            f"- Semi-largura relativa: {summary['relative_half_width']!r}; meta {met}.",
+            f"- N planejado: {summary['planned_reference_size_approximation']}.",
+            f"- Simulação: {summary['simulation_seconds']:.3f} s.",
+            f"- Ressalva: {summary['interval_caveat']}.",
+            f"- Comando: `{manifest['command']}`.",
+            "",
+        ]
+    )
