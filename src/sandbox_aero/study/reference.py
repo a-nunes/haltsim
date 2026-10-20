@@ -2,9 +2,10 @@
 
 Same rule as the nominal reference of 2026-10-08: an independent MC preliminary
 sizes the final reference for a relative half-width target at a normal-approximation
-confidence level; the final reference uses new streams. If the target is missed,
-one extension continues the final streams up to the size planned from the final
-sample. Summary keys and formulas follow the 2026-10-08 scripts exactly.
+confidence level; the final reference uses new streams. While the target is missed,
+an extension continues the final streams up to the size planned from the cumulative
+sample (author decision, 2026-10-20). Summary keys and formulas follow the 2026-10-08
+scripts exactly.
 """
 
 import logging
@@ -35,7 +36,6 @@ from sandbox_aero.study.run_outputs import (
 from sandbox_aero.study.streams import COMPONENTS, SeedStreams, assert_distinct_streams
 
 logger = logging.getLogger(__name__)
-EXTENSION_STAGE = "extension-01"
 INTERVAL_CAVEAT = "Normal approximation; no guaranteed finite-sample coverage"
 EXTENSION_CAVEAT = "Adaptive extension: normal approximation, no guaranteed 99% coverage"
 
@@ -109,10 +109,10 @@ def summarize_reference(
 def run_condition_reference(
     *, config: StudyConfig, condition: ConditionSpec, output_dir: Path, command: str
 ) -> dict[str, Any]:
-    """Run the three stages into ``output_dir/<stage>``; return the final summary.
+    """Run preliminary, final and extensions into ``output_dir/<stage>``; return the last summary.
 
-    TODO(autor): a single extension follows the 2026-10-08 nominal; no rule exists for a
-    second one. A missed target after it stays recorded as precision_target_met false.
+    Each extension strictly grows the sample: a missed target means the planned size
+    ``ceil((z * s / (target * mean)) ** 2)`` exceeds the current size.
     """
     plan = config.reference_plan
     preliminary = SeedStreams(config.master_seed, (plan.preliminary_purpose, condition.index))
@@ -126,11 +126,15 @@ def run_condition_reference(
     final_size = summary["planned_reference_size_approximation"]
     final_rows = stage.run("final", final, 1, final_size)
     summary = stage.summarize("final", final_rows, final)
-    if summary["precision_target_met"]:
-        return summary
-    extended_size = summary["planned_reference_size_approximation"]
-    extra = stage.run(EXTENSION_STAGE, final, final_size + 1, extended_size)
-    return stage.summarize(EXTENSION_STAGE, final_rows + extra, final, new_rows=extra)
+    extension = 0
+    while not summary["precision_target_met"]:
+        extension += 1
+        name = f"extension-{extension:02d}"
+        planned = summary["planned_reference_size_approximation"]
+        extra = stage.run(name, final, len(final_rows) + 1, planned)
+        final_rows = final_rows + extra
+        summary = stage.summarize(name, final_rows, final, new_rows=extra)
+    return summary
 
 
 class _ReferenceStages:

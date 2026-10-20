@@ -37,14 +37,19 @@ def test_reference_stages_size_the_final_run_and_extend_the_same_streams(tmp_pat
     )
     root = tmp_path / "nominal"
     stages = {p.name: json.loads((p / "summary.json").read_text()) for p in root.iterdir()}
-    assert set(stages) == {"preliminary", "final", "extension-01"}  # target missed in this seed
+    extensions = sorted(name for name in stages if name.startswith("extension-"))
+    assert extensions  # the final stage misses the target in this seed
+    assert set(stages) == {"preliminary", "final", *extensions}
     planned_final = stages["preliminary"]["planned_reference_size_approximation"]
-    planned_extension = stages["final"]["planned_reference_size_approximation"]
     assert read_ids(root / "final" / "observations.csv") == list(range(1, planned_final + 1))
-    extra = read_ids(root / "extension-01" / "additional_observations.csv")
-    assert extra == list(range(planned_final + 1, planned_extension + 1))
-    assert final == stages["extension-01"]
-    assert final["sample_count"] == planned_extension
+    previous = stages["final"]
+    for name in extensions:
+        extra = read_ids(root / name / "additional_observations.csv")
+        planned = previous["planned_reference_size_approximation"]
+        assert extra == list(range(previous["sample_count"] + 1, planned + 1))
+        previous = stages[name]
+    assert final == previous
+    assert final["precision_target_met"] is True
     for stage in stages:
         manifest = json.loads((root / stage / "manifest.json").read_text())
         for name, digest in manifest["artifacts"].items():
