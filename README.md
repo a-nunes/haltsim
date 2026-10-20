@@ -26,12 +26,14 @@ Documentos centrais:
 
 - `src/sandbox_aero/cli.py` — CLI `sandbox-aero`.
 - `src/sandbox_aero/online_cli.py` — composição da campanha online.
+- `src/sandbox_aero/study_cli.py` — subcomandos do estudo de simulação (`study-*`).
 - `src/sandbox_aero/models/` — modelos puros do cenário.
 - `src/sandbox_aero/scenarios/` — cenário de rota e adaptador de execução.
 - `src/sandbox_aero/sampling/` — porta de amostragem (MC, LHS), planos salvos, fontes de amostras e trajetória gravada (replay).
 - `src/sandbox_aero/stopping/` — contratos e procedimentos de parada, um módulo por procedimento.
 - `src/sandbox_aero/experiments/` — runner da campanha e comparação de procedimentos.
 - `src/sandbox_aero/reporting/campaign_results.py` — exportação e leitura verificada de resultados.
+- `src/sandbox_aero/study/` — estudo de simulação da campanha principal: condições, referência, campanha pareada e avaliação.
 - `repro/sige-2026/` — reprodução do artigo SIGE 2026.
 - `tests/` — testes, espelhando o pacote.
 - `outputs/` — resultados gerados localmente; não versionar.
@@ -83,6 +85,26 @@ uv run pytest tests/repro/test_sige_2026_empirical_coverage.py
 ```
 
 O script usa o runner online e os procedimentos atuais. A referência LHS e as decisões de orçamento fixo, Naive e Confirmed coincidem com o artigo. O AsaPy-inspired diverge, porque a regra mudou em 05/10/2026. Os números exatos do artigo vêm da tag `sige-2026-publicado`. Ver [`repro/sige-2026/README.md`](repro/sige-2026/README.md).
+
+## Estudo de simulação (campanha principal)
+
+O módulo `study/` roda a campanha principal do cenário 01. Uma configuração JSON define as condições, os métodos, as seeds e as regras do A3. Os 4 subcomandos leem essa configuração:
+
+```bash
+uv run sandbox-aero study-reference --config <config.json> --output-dir outputs/<nova-referencia> --conditions heavy_tail dependence
+uv run sandbox-aero study-campaign --config <config.json> --output-dir outputs/<nova-rodada>
+uv run sandbox-aero study-resume --run-dir outputs/<rodada-interrompida>
+uv run sandbox-aero study-evaluate --run-dir outputs/<rodada> --output-dir outputs/<nova-avaliacao> --campaigns 400
+```
+
+- `study-reference` roda a referência `r` de cada condição: preliminar, tamanho final fixado pela preliminar e, se a meta falhar, uma extensão. Grava `observations.csv`, `summary.json`, `manifest.json` e `verification-report.md` por etapa.
+- `study-campaign` roda todos os métodos sobre as mesmas amostras de cada campanha (pareamento). A parada é operacional e o custo é realizado. `--conditions` e `--methods` escolhem subconjuntos, por exemplo só C03 na nominal.
+- Cada campanha grava `plan.json`, um diretório por método (formato do piloto v2) e `record.json`. O `record.json` é gravado por último e marca a campanha como completa.
+- `study-resume` continua uma rodada interrompida com a configuração gravada. Ele recusa código diferente do código da primeira tentativa. Uma campanha parcial é renomeada para `<id>.interrupted-<k>` e refeita.
+- `study-evaluate` calcula S1, S2, exatidão, D, P, A5 e a seleção condicional nas campanhas `1..k`. Grava `summary.json`, `table.csv` e `manifest.json`.
+- Uma falha técnica preserva a evidência e para a rodada, sem retry. `n_max_reached` nunca conta como sucesso.
+
+A condição sem referência `r` não roda: rode `study-reference` antes e copie `r` para a configuração. Uma configuração reduzida, só para testes, está em `tests/fixtures/study-config-reduced.json`.
 
 ## Campanha online independente
 
