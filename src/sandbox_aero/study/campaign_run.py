@@ -9,6 +9,7 @@ A technical failure (U17) keeps its evidence and stops the run without retry.
 
 import json
 import logging
+import resource
 from dataclasses import asdict
 from itertools import count as counter
 from pathlib import Path
@@ -126,6 +127,7 @@ def _execute(
         raise
     manifest["status"] = attempt["status"] = "completed"
     attempt["finished_at"] = utc_now()
+    attempt["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     manifest["error"] = None
     replace_json(output_dir / MANIFEST, manifest)
     return manifest
