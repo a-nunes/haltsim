@@ -46,9 +46,8 @@ def decide_a5(
 ) -> A5Decision:
     """Decision order of v0.3 Step 5: scope, compatibility, T validity, sufficiency, S.
 
-    TODO(autor): Step 5 lists sufficiency (4) before substantive failure (5), so one
-    inconclusive requirement gives evidencia_insuficiente even when another fails
-    conclusively. The pilot v2 script used the opposite order. Literal order kept.
+    A conclusive failure beats an inconclusive requirement, because no further evidence
+    could make the method adequate (Step 5 amendment of 2026-10-20).
     """
     if not eligible:
         return A5Decision(None, NO_A5_OUTSIDE_SCOPE, (), None)
@@ -57,11 +56,14 @@ def decide_a5(
     if not technically_valid:
         return A5Decision(None, NO_A5_TECHNICALLY_INVALID, (), None)
     inconclusive = [name for name, outcome in requirements.items() if outcome == INCONCLUSIVE]
-    if inconclusive:
-        return _decision(INSUFFICIENT_EVIDENCE, "not judgeable: " + ", ".join(inconclusive))
     failed = [name for name, outcome in requirements.items() if outcome == FAILS]
     if failed:
-        return _decision(INADEQUATE, "conclusive failure: " + ", ".join(failed))
+        reason = "conclusive failure: " + ", ".join(failed)
+        if inconclusive:
+            reason += "; not judgeable: " + ", ".join(inconclusive)
+        return _decision(INADEQUATE, reason)
+    if inconclusive:
+        return _decision(INSUFFICIENT_EVIDENCE, "not judgeable: " + ", ".join(inconclusive))
     tolerated = [n for n, outcome in requirements.items() if outcome == MEETS_WITH_TOLERANCE]
     caveats = (TOLERANCE_CAVEAT,) if tolerated else ()
     return _decision(ADEQUATE, "all S requirements met", caveats)

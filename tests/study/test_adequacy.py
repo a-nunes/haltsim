@@ -58,8 +58,10 @@ def test_no_a5_outside_scope_or_with_technical_failure():
     assert (invalid.state, invalid.recommended_action) == (None, None)
 
 
-def test_literal_step_order_puts_insufficiency_before_failure():
-    assert decide(S1=INCONCLUSIVE, S2=FAILS, accuracy=MEETS).state == INSUFFICIENT_EVIDENCE
+def test_conclusive_failure_beats_an_inconclusive_requirement():
+    decision = decide(S1=INCONCLUSIVE, S2=FAILS, accuracy=MEETS)
+    assert decision.state == INADEQUATE
+    assert decision.reason == "conclusive failure: S2; not judgeable: S1"
 
 
 def test_selection_keeps_every_tied_adequate_candidate():
