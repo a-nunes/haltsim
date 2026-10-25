@@ -174,8 +174,9 @@ def test_pilot_uses_a_new_seed_purpose_and_adds_it_to_the_used_purposes(tmp_path
         pilot_command(registry, frozen, folders.pilot("p3"), campaign_count=0)
 
 
+@pytest.mark.slow
 def test_demo_study_runs_reference_campaign_pilot_and_evaluation_through_the_adapter(tmp_path):
-    """Integration: about 25 s on the author's machine (reference 6 s, campaign 16 s)."""
+    """Integration: about 30 s on the author's machine; marked slow, run with `-m slow`."""
     folders = StudyFolders(tmp_path / "estudo")
     registry = load_registry(DEMO)
     reference = folders.reference("ref-1")
