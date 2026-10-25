@@ -9,6 +9,7 @@ U24 and U26 come from the frozen study registry, not from constants.
 divergence between data, manifests, summary and frozen A3 into a ``ValueError``: it
 blocks the A5 (v0.3 §5.4). The ``render_*`` functions are pure; ``report_files`` checks,
 then renders the four files, and ``write_report`` writes them into a new folder.
+``generate_report`` runs the three for one evaluation; ``a5_overview`` summarizes it.
 """
 
 import json
@@ -128,11 +129,7 @@ class ReportInputs:
 
     @property
     def labels(self) -> dict[str, str]:
-        return {
-            m["name"]: m["label"]
-            for c in self.summary["conditions"]
-            for m in c["methods"] + c["excluded_methods"]
-        }
+        return _labels(self.summary)
 
 
 def load_report_inputs(
@@ -188,6 +185,30 @@ def report_files(inputs: ReportInputs, *, generated_on: str) -> dict[str, str]:
         EXPECTATIONS_FILE: render_expectations(inputs),
         METHODOLOGY_FILE: render_methodology_assessment(inputs),
     }
+
+
+def generate_report(
+    *,
+    evaluation_dir: Path,
+    frozen_dir: Path,
+    registry: Mapping[str, Any],
+    out_dir: Path,
+    generated_on: str,
+) -> list[Path]:
+    """Check an evaluation and write its four files into the new folder ``out_dir``.
+
+    The run is the one that the evaluation manifest names; a divergence blocks the A5
+    before anything is written.
+    """
+    run_dir = Path(_read(evaluation_dir / MANIFEST)["inputs"]["run_dir"])
+    if not run_dir.is_absolute():  # a relative path would depend on the current directory
+        raise ValueError(
+            f"O manifesto da avaliação guarda a rodada sem caminho absoluto: {run_dir}."
+        )
+    inputs = load_report_inputs(
+        run_dir=run_dir, evaluation_dir=evaluation_dir, frozen_dir=frozen_dir, registry=registry
+    )
+    return write_report(report_files(inputs, generated_on=generated_on), out_dir)
 
 
 def write_report(files: Mapping[str, str], out_dir: Path) -> list[Path]:
@@ -637,21 +658,8 @@ def render_a5(inputs: ReportInputs, *, generated_on: str) -> str:
         "",
         "## Resumo: estado A5 por candidato e condição",
         "",
-        "| Candidato | " + " | ".join(c["condition"] for c in conditions) + " |",
-        "|---|" + "---|" * len(conditions),
+        *_a5_table(s),
     ]
-    cells: dict[str, list[str]] = {}
-    for i, c in enumerate(conditions):
-        for m in [m for m in c["methods"] if m["eligible_for_a5"]] + c["excluded_methods"]:
-            cells.setdefault(m["label"], ["—"] * len(conditions))[i] = _a5_word(m)
-    out += [f"| {label} | " + " | ".join(row) + " |" for label, row in cells.items()]
-    out.append(
-        "| **Seleção condicional** | "
-        + " | ".join(
-            _names(inputs, c["selection"]["winners"]) or "nenhum vencedor" for c in conditions
-        )
-        + " |"
-    )
     for c in conditions:
         out += ["", *_a5_condition(inputs, c), "", *_selection_block(inputs, c)]
     out += [
@@ -661,6 +669,42 @@ def render_a5(inputs: ReportInputs, *, generated_on: str) -> str:
         "**Lacuna.** O autor registra aqui as limitações que a regra automática não cobre.",
     ]
     return "\n".join(out) + "\n"
+
+
+def a5_overview(summary: Mapping[str, Any]) -> str:
+    """Summary of an evaluation for a screen: the A5 state table, with the selection
+    winners per condition (the same table as the A5), and the caveats of each candidate."""
+    caveats = [
+        f"- {c['condition']}, {m['label']}: {'; '.join(m['a5']['limitations'])}."
+        for c in summary["conditions"]
+        for m in _a5_candidates(c)
+        if m["a5"]["limitations"]
+    ]
+    return "\n".join([*_a5_table(summary), "", "Ressalvas:", "", *(caveats or ["- nenhuma."])])
+
+
+def _a5_table(summary: Mapping[str, Any]) -> list[str]:
+    """A5 state per candidate and condition, and the selection winners (U11)."""
+    conditions, labels = summary["conditions"], _labels(summary)
+    cells: dict[str, list[str]] = {}
+    for i, c in enumerate(conditions):
+        for m in _a5_candidates(c):
+            cells.setdefault(m["label"], ["—"] * len(conditions))[i] = _a5_word(m)
+    return [
+        "| Candidato | " + " | ".join(c["condition"] for c in conditions) + " |",
+        "|---|" + "---|" * len(conditions),
+        *(f"| {label} | " + " | ".join(row) + " |" for label, row in cells.items()),
+        "| **Seleção condicional** | "
+        + " | ".join(
+            _label_names(labels, c["selection"]["winners"]) or "nenhum vencedor" for c in conditions
+        )
+        + " |",
+    ]
+
+
+def _a5_candidates(c: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Eligible candidates and excluded methods: the ones with an A5 declaration."""
+    return [m for m in c["methods"] if m["eligible_for_a5"]] + c["excluded_methods"]
 
 
 def _a5_condition(inputs: ReportInputs, c: Mapping[str, Any]) -> list[str]:
@@ -908,9 +952,20 @@ def _a5_word(method: Mapping[str, Any]) -> str:
 
 
 def _names(inputs: ReportInputs, names: Sequence[str]) -> str:
+    return _label_names(inputs.labels, names)
+
+
+def _label_names(labels: Mapping[str, str], names: Sequence[str]) -> str:
     """Labels joined in Portuguese ("A, B e C"); empty for no name."""
-    labels = inputs.labels
     return _joined([labels[name] for name in names]) if names else ""
+
+
+def _labels(summary: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        m["name"]: m["label"]
+        for c in summary["conditions"]
+        for m in c["methods"] + c["excluded_methods"]
+    }
 
 
 def _joined(items: Sequence[str]) -> str:
