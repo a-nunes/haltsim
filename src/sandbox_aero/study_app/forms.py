@@ -15,6 +15,7 @@ from sandbox_aero.study.protocol_registry import JUSTIFICATIONS
 from sandbox_aero.study.protocol_schema import FieldSpec, FieldType, Part
 
 BOOLEAN_LABELS = {True: "Sim", False: "Não"}
+LIST_SEPARATOR = ";"
 
 
 def section_input(
@@ -34,9 +35,9 @@ def section_input(
             justifications.get(spec.key),
             key=f"{key}.{spec.key}",
         )
-        _put(result, spec.key, value)
+        put(result, spec.key, value)
         if spec.requires_justification:
-            _put(justifications, spec.key, justification)
+            put(justifications, spec.key, justification)
     if justifications or JUSTIFICATIONS in values:
         result[JUSTIFICATIONS] = justifications
     return result
@@ -46,12 +47,10 @@ def field_input(spec: FieldSpec, value: Any, justification: Any, *, key: str) ->
     """Draw one field; return its value and its justification (None without one)."""
     disabled = not spec.editable
     with st.container(border=True):
-        label = f"{spec.id} {spec.label}"
-        extension = "" if spec.core else " · extensão"
-        st.caption(f"Classe: {spec.item_class.value} · v0.3 {spec.section}{extension}")
-        if spec.parts:
+        label = _header(spec)
+        if spec.parts and spec.field_type is FieldType.MAPPING:
             st.markdown(f"**{label}**", help=spec.help)
-            value = _parts_input(spec.parts, value, disabled=disabled, key=key)
+            value = parts_input(spec.parts, value, disabled=disabled, key=key)
         else:
             value = _control(
                 label,
@@ -59,20 +58,54 @@ def field_input(spec: FieldSpec, value: Any, justification: Any, *, key: str) ->
                 value,
                 choices=spec.choices,
                 item_type=spec.item_type,
+                parts=spec.parts,
                 help=spec.help,
                 disabled=disabled,
                 key=key,
             )
-        st.caption(f"Exemplo do cenário 01: {_example_text(spec)}")
+        _example(spec)
         if not spec.requires_justification:
             return value, None
         text = st.text_area(f"Justificativa: {label}", justification or "", key=f"{key}.why")
         return value, text or None
 
 
-def _parts_input(
-    parts: tuple[Part, ...], value: Any, *, disabled: bool, key: str
+def grid_input(
+    spec: FieldSpec, value: Any, *, rows: tuple[str, ...], columns: tuple[str, ...], key: str
 ) -> dict[str, Any] | None:
+    """Draw a mapping of mappings as a grid of texts, one per row and column (U26).
+
+    Rows and columns come from the core. Keys outside them stay as they are.
+    """
+    original = value if isinstance(value, dict) else {}
+    result = dict(original)
+    with st.container(border=True):
+        st.markdown(f"**{_header(spec)}**", help=spec.help)
+        for column, name in zip(st.columns(len(columns) + 1), ("", *columns)):
+            column.markdown(f"**{name}**")
+        for row in rows:
+            cells = st.columns(len(columns) + 1)
+            cells[0].markdown(f"**{row}**")
+            current = original.get(row) if isinstance(original.get(row), dict) else {}
+            entry = dict(current)
+            for cell, column in zip(cells[1:], columns):
+                text = cell.text_area(
+                    f"{row} · {column}",
+                    current.get(column) or "",
+                    key=f"{key}.{row}.{column}",
+                    label_visibility="collapsed",
+                )
+                put(entry, column, text or None)
+            if entry or row in original:
+                result[row] = entry
+        _example(spec)
+    return result if result or value is not None else None
+
+
+def parts_input(
+    parts: tuple[Part, ...], value: Any, *, key: str, disabled: bool = False
+) -> dict[str, Any] | None:
+    """Draw the fixed keys of a mapping; keys outside the parts stay as they are."""
     original = value if isinstance(value, dict) else {}
     shown = {
         part.key: _control(
@@ -80,6 +113,7 @@ def _parts_input(
             part.field_type,
             original.get(part.key),
             choices=part.choices,
+            item_type=part.item_type,
             help=None,
             disabled=disabled,
             key=f"{key}.{part.key}",
@@ -90,7 +124,7 @@ def _parts_input(
         return value  # an absent or malformed value stays as it is until a part is filled
     result = dict(original)  # keeps keys outside the parts; Gate checks report them
     for name, item in shown.items():
-        _put(result, name, item)  # an absent part stays absent while it is empty
+        put(result, name, item)  # an absent part stays absent while it is empty
     return result
 
 
@@ -101,6 +135,7 @@ def _control(
     *,
     choices: tuple[str, ...],
     item_type: FieldType | None = None,
+    parts: tuple[Part, ...] = (),
     help: str | None,
     disabled: bool,
     key: str,
@@ -125,15 +160,66 @@ def _control(
                 label, options, default=chosen, placeholder="Escolha", **common
             )
             return selected if selected or value is not None else None
+        case FieldType.LIST if item_type in (FieldType.NUMBER, FieldType.INTEGER):
+            return _numbers_input(label, value, item_type, **common)
+        case FieldType.LIST if parts:
+            return _mappings_input(label, parts, value, **common)
         case FieldType.MAPPING:
             # A free mapping is edited through parts that the screen gets from the core
             # (for example, the parameters of the method); without parts it is read-only.
             st.markdown(f"**{label}**", help=help)
             st.json(value or {})
             return value
-    # shortcut: lists of numbers or of mappings (A3 U08, U27) have no control yet; add one
-    # with the screen that needs it.
     raise NotImplementedError(f"No form control for {field_type.value} without parts: {label}")
+
+
+def _numbers_input(
+    label: str, value: Any, item_type: FieldType, *, help: str | None, disabled: bool, key: str
+) -> list[Any] | None:
+    """A list of numbers as one text. An item that is not a number stays as text, so the
+    check reports it; a blank text is an empty list (or stays absent)."""
+    text = f"{LIST_SEPARATOR} ".join(map(str, value)) if isinstance(value, list) else ""
+    note = f"Separe os itens com '{LIST_SEPARATOR}'."
+    help = f"{help} {note}" if help else note
+    shown = st.text_input(label, text, help=help, disabled=disabled, key=key)
+    if not shown.strip():
+        return None if value is None else []
+    return [_number(item.strip(), item_type) for item in shown.split(LIST_SEPARATOR)]
+
+
+def _number(text: str, item_type: FieldType) -> Any:
+    try:
+        return int(text) if item_type is FieldType.INTEGER else float(text)
+    except ValueError:
+        return text
+
+
+def _mappings_input(
+    label: str, parts: tuple[Part, ...], value: Any, *, help: str | None, disabled: bool, key: str
+) -> list[Any] | None:
+    """A list of mappings: the parts of each item, plus an empty item to add one.
+
+    The list only grows: an item, once saved, stays (for example, the U27 amendments).
+    """
+    st.markdown(f"**{label}**", help=help)
+    items = value if isinstance(value, list) else []
+    shown = []
+    for number, item in enumerate([*items, {}], start=1):
+        st.caption(f"Item {number}" if number <= len(items) else "Item novo")
+        result = parts_input(parts, item, disabled=disabled, key=f"{key}.{number}")
+        if result or number <= len(items):
+            shown.append(result)
+    return shown if shown or value is not None else None
+
+
+def _header(spec: FieldSpec) -> str:
+    extension = "" if spec.core else " · extensão"
+    st.caption(f"Classe: {spec.item_class.value} · v0.3 {spec.section}{extension}")
+    return f"{spec.id} {spec.label}"
+
+
+def _example(spec: FieldSpec) -> None:
+    st.caption(f"Exemplo do cenário 01: {_example_text(spec)}")
 
 
 def _select(label: str, options: tuple[Any, ...], value: Any, **kwargs: Any) -> Any:
@@ -157,6 +243,7 @@ def _example_text(spec: FieldSpec) -> str:
     return str(example)
 
 
-def _put(target: dict[str, Any], key: str, value: Any) -> None:
+def put(target: dict[str, Any], key: str, value: Any) -> None:
+    """Set ``key``; an absent key stays absent while its value is empty."""
     if value is not None or key in target:
         target[key] = value

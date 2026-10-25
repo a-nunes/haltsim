@@ -6,6 +6,7 @@ Markdown export. Classes follow the revised item classification of 2026-10-25; t
 Pure data and pure functions: no user interface, no files.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import partial
@@ -14,7 +15,15 @@ from types import MappingProxyType
 from typing import Any, get_type_hints
 
 from sandbox_aero.reporting.campaign_results import COST_STATUS_BY_MODE
-from sandbox_aero.study.config import METHOD_ROLES, PROCEDURES, derived_parameters
+from sandbox_aero.sampling.plans import SAMPLING_METHODS
+from sandbox_aero.study.config import (
+    METHOD_ROLES,
+    PROCEDURES,
+    EvaluationRules,
+    ReferencePlan,
+    derived_parameters,
+)
+from sandbox_aero.study.requirement_rules import RateRequirement
 
 EVALUATION_MODES = tuple(COST_STATUS_BY_MODE)  # operational_stop, replay (v0.3 §4.4)
 COMPATIBILITY_VALUES = ("compativel", "incerta", "incompativel_com_perfil")
@@ -69,6 +78,7 @@ class Part:
     label: str
     field_type: FieldType
     choices: tuple[str, ...] = ()
+    item_type: FieldType | None = None  # type of the items of a list part
 
 
 @dataclass(frozen=True)
@@ -117,12 +127,81 @@ def parameter_parts(method: str) -> tuple[Part, ...]:
     """Editable parameters of a method (A2.08): its procedure config fields, minus the
     parameters that the core derives per condition (``config.derived_parameters``)."""
     config_class, _ = PROCEDURES[method]
+    return _dataclass_parts(config_class, without=derived_parameters(method))
+
+
+def _dataclass_parts(
+    config_class: type, *, without: frozenset[str] = frozenset()
+) -> tuple[Part, ...]:
+    """Numeric fields of a configuration dataclass; the label is the configuration key."""
     types = get_type_hints(config_class)
-    derived = derived_parameters(method)
     return tuple(
         Part(field.name, field.name, PARAMETER_TYPES[types[field.name]])
         for field in fields(config_class)
-        if field.name not in derived
+        if field.name not in without
+    )
+
+
+def _key(key: str, field_type: FieldType, **kwargs: Any) -> Part:
+    return Part(key, key, field_type, **kwargs)
+
+
+# Execution configuration (a3.execucao) that config.parse_study_config reads. A label is
+# the configuration key, as in the exported a3-config.json.
+EXECUTION_TOP_PARTS = (
+    _key("protocol_version", FieldType.TEXT),
+    _key("master_seed", FieldType.INTEGER),
+)
+SCENARIO_PARTS = (
+    _key("label", FieldType.TEXT),
+    _key("route_distance_nm", FieldType.NUMBER),
+    _key("altitude_range_ft", FieldType.LIST, item_type=FieldType.NUMBER),
+    _key("speed_range_kt", FieldType.LIST, item_type=FieldType.NUMBER),
+    _key("sampling_method", FieldType.ENUM, choices=tuple(sorted(SAMPLING_METHODS))),
+    _key("wind_mean_kt", FieldType.NUMBER),
+    _key("wind_standard_deviation_kt", FieldType.NUMBER),
+    _key("noise_sigma", FieldType.NUMBER),
+)
+REFERENCE_PLAN_PARTS = _dataclass_parts(ReferencePlan)
+CAMPAIGN_PARTS = (_key("purpose", FieldType.INTEGER), _key("count", FieldType.INTEGER))
+RATE_REQUIREMENTS = ("S1", "S2", "accuracy")
+REQUIREMENT_PARTS = _dataclass_parts(EvaluationRules, without=frozenset({"s1", "s2", "accuracy"}))
+RATE_PARTS = _dataclass_parts(RateRequirement)
+NOMINAL = "nominal"
+CONDITION_PARTS = (
+    _key("name", FieldType.TEXT),
+    _key("index", FieldType.INTEGER),
+    _key("n_max", FieldType.INTEGER),
+)
+# Model keys that config._parse_condition reads for each condition kind.
+CONDITION_MODEL_PARTS = MappingProxyType(
+    {
+        NOMINAL: (),
+        "heavy_tail": (
+            _key("event_probability", FieldType.NUMBER),
+            _key("event_wind_mean_kt", FieldType.NUMBER),
+            _key("event_wind_standard_deviation_kt", FieldType.NUMBER),
+        ),
+        "day_factor": (
+            _key("day_factor_sigma", FieldType.NUMBER),
+            _key("block_size", FieldType.INTEGER),
+            _key("reference_block_size", FieldType.INTEGER),
+        ),
+    }
+)
+CONDITION_KIND = _key("kind", FieldType.ENUM, choices=tuple(CONDITION_MODEL_PARTS))
+# U12 parts: the reason of each unused extension.
+EXTENSION_PARTS = tuple(Part(key, label, FieldType.TEXT) for key, label in EXTENSIONS.items())
+
+
+def adverse_parts(conditions: Iterable[Any]) -> tuple[Part, ...]:
+    """U03 parts: the assumption of each named condition of a kind other than nominal."""
+    return tuple(
+        Part(condition["name"], condition["name"], FieldType.TEXT)
+        for condition in conditions
+        if isinstance(condition, dict)
+        and isinstance(condition.get("name"), str)
+        and (condition.get("model") or {}).get("kind") != NOMINAL
     )
 
 
@@ -198,7 +277,9 @@ def _mapping_problems(
         else:
             problems += [
                 f"{part.label}: {problem}"
-                for problem in _problems(value[part.key], part.field_type, choices=part.choices)
+                for problem in _problems(
+                    value[part.key], part.field_type, choices=part.choices, item_type=part.item_type
+                )
             ]
     if item_type is not None:
         for key, item in value.items():

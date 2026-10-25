@@ -16,6 +16,7 @@ from sandbox_aero.study.protocol_freeze import (
     approve,
     save_approvals,
 )
+from sandbox_aero.study.protocol_schema import Pending
 from sandbox_aero.study_app.study_session import Study, flash
 
 
@@ -58,14 +59,18 @@ def _show_approval(study: Study, gate: int, section: str) -> None:
 
 
 def _show_pendings(study: Study, gate: int) -> None:
-    pendings = GATE_CHECKS[gate](study.registry)
+    show_pendings(GATE_CHECKS[gate](study.registry), f"O Gate {gate}")
+
+
+def show_pendings(pendings: tuple[Pending, ...], subject: str) -> None:
+    """List the pendings of a check with item and v0.3 section; ``subject`` names the check."""
     if not pendings:
         st.success(
-            f"O Gate {gate} tem 0 pendências. A checagem confere presença e consistência; "
+            f"{subject} tem 0 pendências. A checagem confere presença e consistência; "
             "a aprovação continua humana."
         )
         return
-    st.error(f"O Gate {gate} tem {len(pendings)} pendência(s).")
+    st.error(f"{subject} tem {len(pendings)} pendência(s).")
     st.markdown(
         "\n".join(
             f"- **{pending.item}**: {pending.message} (v0.3 {pending.section})"
