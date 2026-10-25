@@ -56,3 +56,13 @@ def test_consumer_rule_accepts_the_app_and_rejects_other_modules(tmp_path):
     (tmp_path / "experiments").mkdir()
     (tmp_path / "experiments" / "runner.py").write_text("import sandbox_aero.study.config\n")
     assert forbidden_study_consumers(tmp_path) == {"experiments/runner.py"}
+
+
+def test_only_the_process_adapter_and_the_output_writer_call_subprocess():
+    callers = {
+        path.relative_to(PACKAGE).as_posix()
+        for path in PACKAGE.rglob("*.py")
+        if "subprocess" in {name.split(".")[0] for name in imported_modules(path)}
+    }
+    assert callers == {"study/run_outputs.py", "study_app/jobs.py"}
+    assert "study" not in set(imported_subpackages(PACKAGE / "study_app" / "jobs.py"))
