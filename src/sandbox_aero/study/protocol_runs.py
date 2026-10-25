@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from sandbox_aero.study.config import ReferenceValue, parse_study_config
-from sandbox_aero.study.protocol_registry import export_a3_config
+from sandbox_aero.study.protocol_freeze import FROZEN_CONFIG
+from sandbox_aero.study.protocol_registry import a3_hash, export_a3_config
 from sandbox_aero.study.run_outputs import REPOSITORY, sha256_file, write_new_json
 
 # cli.py has no ``__main__`` guard: ``python -m sandbox_aero.cli`` would exit 0 and do nothing.
@@ -78,6 +79,17 @@ class ReferenceStage:
 
 
 @dataclass(frozen=True)
+class FrozenA3:
+    """A frozen A3 version that a run may use: its ``a3-config.json`` matches the manifest."""
+
+    folder: Path
+    version: str
+    a3_sha256: str
+    config: Path
+    campaign_count: int
+
+
+@dataclass(frozen=True)
 class RunState:
     """State of a ``study-campaign`` run, read from its ``manifest.json``."""
 
@@ -115,6 +127,32 @@ def reference_command(registry: Mapping[str, Any], output_dir: Path) -> list[str
         "--conditions",
         *missing,
     ]
+
+
+def frozen_a3(folder: Path, manifest: Mapping[str, Any]) -> FrozenA3:
+    """The frozen A3 of ``folder``; refuses an ``a3-config.json`` changed after the freeze."""
+    config = folder / FROZEN_CONFIG
+    if not config.is_file() or sha256_file(config) != manifest["files"].get(FROZEN_CONFIG):
+        raise ValueError(
+            f"O arquivo {config} não confere com o SHA-256 do manifesto do congelamento. "
+            "Uma rodada usa só a configuração congelada."
+        )
+    count = parse_study_config(json.loads(config.read_text(encoding="utf-8"))).campaign_count
+    return FrozenA3(folder, manifest["version"], manifest["a3_sha256"], config, count)
+
+
+def refuse_changed_registry(registry: Mapping[str, Any], frozen: FrozenA3) -> None:
+    """The main campaign needs the registry as frozen (v0.3, Fase 4A).
+
+    A change after the freeze, such as the seed purpose of a pilot run (U08), needs a new
+    freeze, with a new U27 entry, before the main campaign.
+    """
+    if a3_hash(registry) != frozen.a3_sha256:
+        raise ValueError(
+            f"O registro mudou depois do congelamento da versão {frozen.version} (por exemplo, "
+            "o propósito de seed de uma rodada piloto, U08). Antes da campanha principal, "
+            "registre a mudança no U27 e congele uma versão nova (v0.3, Fase 4A)."
+        )
 
 
 def campaign_command(frozen_config: Path, output_dir: Path) -> list[str]:

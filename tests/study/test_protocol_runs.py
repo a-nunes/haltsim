@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from sandbox_aero.study import protocol_runs
-from sandbox_aero.study.protocol_registry import export_a3_config, load_registry
+from sandbox_aero.study.protocol_registry import a3_hash, export_a3_config, load_registry
 from sandbox_aero.study.protocol_runs import (
     CLI,
     StudyFolders,
@@ -15,9 +15,11 @@ from sandbox_aero.study.protocol_runs import (
     evaluation_summary,
     fill_reference_from_summary,
     final_reference,
+    frozen_a3,
     pilot_command,
     reference_command,
     reference_stages,
+    refuse_changed_registry,
     resume_command,
     run_state,
 )
@@ -174,6 +176,27 @@ def test_pilot_uses_a_new_seed_purpose_and_adds_it_to_the_used_purposes(tmp_path
         campaign_command(frozen, folders.pilot("p1"))
     with pytest.raises(ValueError, match="campaign_count"):
         pilot_command(registry, frozen, folders.pilot("p3"), campaign_count=0)
+
+
+def test_frozen_a3_refuses_a_changed_config_and_the_main_campaign_a_changed_registry(tmp_path):
+    registry = load_registry(DEMO)
+    folder = tmp_path / "congelado" / "v1"
+    folder.mkdir(parents=True)
+    config = folder / "a3-config.json"
+    config.write_text(json.dumps(export_a3_config(registry)))
+    digest = hashlib.sha256(config.read_bytes()).hexdigest()
+    manifest = {"version": "v1", "a3_sha256": a3_hash(registry), "files": {config.name: digest}}
+    frozen = frozen_a3(folder, manifest)
+    assert (frozen.config, frozen.version, frozen.campaign_count) == (config, "v1", 200)
+    refuse_changed_registry(registry, frozen)
+    _, after_pilot = pilot_command(
+        registry, config, StudyFolders(tmp_path).pilot("p1"), campaign_count=2
+    )
+    with pytest.raises(ValueError, match="U27"):
+        refuse_changed_registry(after_pilot, frozen)
+    config.write_text(config.read_text().replace('"count": 200', '"count": 201'))
+    with pytest.raises(ValueError, match="SHA-256 do manifesto"):
+        frozen_a3(folder, manifest)
 
 
 @pytest.mark.slow
