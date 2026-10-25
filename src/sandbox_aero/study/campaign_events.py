@@ -38,6 +38,11 @@ class EventRule:
     def half_width_target(self) -> float:
         return self.relative_precision * self.reference
 
+    @property
+    def declared_uncertainty_bound(self) -> float:
+        """S2 bound on the declared half-width: ``h <= d(1+epsilon)``."""
+        return self.half_width_target * (1 + self.relative_precision)
+
 
 @dataclass(frozen=True)
 class CampaignEvents:
@@ -54,12 +59,12 @@ def score_campaign(record: MethodRecord, rule: EventRule) -> CampaignEvents:
     A missing interval or estimate makes its event false (absence, never zero).
     Containment is conditional: None when no interval exists.
     """
-    r, d, epsilon = rule.reference, rule.half_width_target, rule.relative_precision
+    r, d, bound = rule.reference, rule.half_width_target, rule.declared_uncertainty_bound
     interval = record.interval
     half_width = None if interval is None else (interval[1] - interval[0]) / 2
     return CampaignEvents(
         completed=record.status == COMPLETED_STATUS,
-        declared_uncertainty=half_width is not None and half_width <= d * (1 + epsilon),
+        declared_uncertainty=half_width is not None and half_width <= bound,
         accurate=record.estimate is not None and abs(record.estimate - r) <= d,
         interval_available=interval is not None,
         contains_reference=None if interval is None else interval[0] <= r <= interval[1],

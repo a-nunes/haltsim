@@ -18,9 +18,25 @@ from pathlib import Path
 from typing import Any
 
 from sandbox_aero.study.adequacy import INCOMPATIBLE
-from sandbox_aero.study.config import METHOD_ROLES, ReferencePlan, ReferenceValue
-from sandbox_aero.study.protocol_schema import A1_FIELDS, CARD_FIELDS, PROTOCOL_FIELDS, FieldSpec
-from sandbox_aero.study.requirement_rules import RateRequirement
+from sandbox_aero.study.config import METHOD_ROLES, ReferenceValue
+from sandbox_aero.study.protocol_schema import (
+    A1_FIELDS,
+    CAMPAIGN_PARTS,
+    CARD_FIELDS,
+    CONDITION_KIND,
+    CONDITION_MODEL_PARTS,
+    CONDITION_PARTS,
+    PROTOCOL_FIELDS,
+    RATE_PARTS,
+    RATE_REQUIREMENTS,
+    REFERENCE_PLAN_PARTS,
+    REQUIREMENT_PARTS,
+    SCENARIO_PARTS,
+    FieldSpec,
+    Part,
+    Source,
+    UItem,
+)
 from sandbox_aero.study.run_outputs import replace_json
 
 JUSTIFICATIONS = "justificativas"
@@ -38,19 +54,14 @@ def _fields_shape(specs: tuple[FieldSpec, ...]) -> dict[str, Shape]:
     return shape
 
 
-# Model keys that config._parse_condition reads for each condition kind.
-CONDITION_MODEL_KEYS = {
-    "nominal": (),
-    "heavy_tail": ("event_probability", "event_wind_mean_kt", "event_wind_standard_deviation_kt"),
-    "day_factor": ("day_factor_sigma", "block_size", "reference_block_size"),
-}
-_RATE = dict.fromkeys(f.name for f in fields(RateRequirement))
+def _keys(parts: tuple[Part, ...]) -> dict[str, Shape]:
+    return dict.fromkeys(part.key for part in parts)
+
+
 CONDITION_SHAPE: dict[str, Shape] = {
-    "name": None,
-    "index": None,
-    "n_max": None,
-    "model": lambda model: dict.fromkeys(
-        ("kind", *CONDITION_MODEL_KEYS.get(model.get("kind"), ()))
+    **_keys(CONDITION_PARTS),
+    "model": lambda model: _keys(
+        (CONDITION_KIND, *CONDITION_MODEL_PARTS.get(model.get("kind"), ()))
     ),
     "reference": dict.fromkeys(f.name for f in fields(ReferenceValue)),
 }
@@ -59,28 +70,13 @@ EXECUTION_SHAPE: dict[str, Shape] = {
     "protocol_version": None,
     "status": None,
     "master_seed": None,
-    "scenario": dict.fromkeys(
-        (
-            "label",
-            "route_distance_nm",
-            "altitude_range_ft",
-            "speed_range_kt",
-            "sampling_method",
-            "wind_mean_kt",
-            "wind_standard_deviation_kt",
-            "noise_sigma",
-        )
-    ),
-    "reference_plan": dict.fromkeys(f.name for f in fields(ReferencePlan)),
-    "campaigns": dict.fromkeys(("purpose", "count")),
+    "scenario": _keys(SCENARIO_PARTS),
+    "reference_plan": _keys(REFERENCE_PLAN_PARTS),
+    "campaigns": _keys(CAMPAIGN_PARTS),
     "conditions": [CONDITION_SHAPE],
     "requirements": {
-        "relative_precision": None,
-        "rate_confidence_level": None,
-        "mean_confidence_level": None,
-        "S1": _RATE,
-        "S2": _RATE,
-        "accuracy": _RATE,
+        **_keys(REQUIREMENT_PARTS),
+        **dict.fromkeys(RATE_REQUIREMENTS, _keys(RATE_PARTS)),
     },
 }
 CARD_SHAPE = _fields_shape(CARD_FIELDS)
@@ -99,6 +95,11 @@ def new_registry() -> dict[str, Any]:
 def new_card() -> dict[str, Any]:
     """Empty A2 card from the schema: every field absent."""
     return _empty(CARD_SHAPE)
+
+
+def new_condition() -> dict[str, Any]:
+    """Empty condition of the execution configuration: every key absent, no ``r`` yet."""
+    return {**_empty(CONDITION_SHAPE), "reference": None}  # an empty r would not parse
 
 
 def load_registry(path: Path) -> dict[str, Any]:
@@ -142,6 +143,56 @@ def export_a3_config(registry: Mapping[str, Any]) -> dict[str, Any]:
             "excluded_methods": [_excluded_method(card) for card in cards if _is_excluded(card)],
         }
     )
+
+
+def comparison_set(registry: Mapping[str, Any]) -> tuple[str, ...]:
+    """Labels of the exported methods eligible to A5, in card order (U04; rows of U26)."""
+    methods = export_a3_config(registry)["methods"]
+    return tuple(method["label"] for method in methods if method["eligible_for_a5"] is True)
+
+
+def item_values(registry: Mapping[str, Any], item: UItem) -> dict[str, Any]:
+    """Filled values of one A3 item by source location (U01–U29 view).
+
+    A card source gives the value of each card by card label. A code rule or a freeze
+    output has no value in the registry. A blank value is left out.
+    """
+    a3 = registry.get("a3") or {}
+    cards = (registry.get("a2") or {}).get("metodos") or []
+    values = {}
+    for source in item.sources:
+        for where in source.where:
+            match source.kind:
+                case Source.EXECUTION:
+                    value = _resolve(a3.get("execucao"), where.split("."))
+                case Source.PROTOCOL:
+                    value = (a3.get("protocolo") or {}).get(where)
+                case Source.CARD:
+                    labels = (card_label(card, n) for n, card in enumerate(cards, start=1))
+                    value = {label: card.get(where) for label, card in zip(labels, cards)} or None
+                case _:
+                    continue
+            if _filled(value):
+                values[where] = value
+    return values
+
+
+def _resolve(value: Any, path: list[str]) -> Any:
+    """Value at a dotted path; ``name[]`` maps the rest of the path over a list."""
+    for position, segment in enumerate(path):
+        if segment.endswith("[]"):
+            items = value.get(segment[:-2]) if isinstance(value, dict) else None
+            return [_resolve(item, path[position + 1 :]) for item in items or []] or None
+        value = value.get(segment) if isinstance(value, dict) else None
+    return value
+
+
+def _filled(value: Any) -> bool:
+    """A stored empty list or mapping is an answer ("none"); None and blank text are not."""
+    if isinstance(value, dict | list):
+        items = list(value.values() if isinstance(value, dict) else value)
+        return not items or any(map(_filled, items))
+    return value is not None and not (isinstance(value, str) and not value.strip())
 
 
 def a3_hash(registry: Mapping[str, Any]) -> str:

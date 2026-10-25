@@ -96,11 +96,23 @@ def check_gate2(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
 
 
 def check_gate3(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
-    """Gate 3, freezable protocol (v0.3 §5.3 and §6).
+    """Gate 3, freezable protocol (v0.3 §5.3 and §6): the pre-check plus ``r`` (U01).
+
+    Each condition needs its reference ``r``, which T4 runs and records.
+    """
+    try:
+        config = parse_study_config(export_a3_config(registry))
+    except CONFIG_ERRORS:
+        return precheck_gate3(registry)  # it reports the invalid configuration
+    return (*precheck_gate3(registry), *_reference_pendings(config))
+
+
+def precheck_gate3(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
+    """Gate 3 without the missing references ``r``; it guides the filling of the A3.
 
     The protocol fields come from the schema; U12 there gives the reason of each unused
-    extension. The execution configuration must parse; then each condition needs ``r``
-    (U01) and valid method parameters (U06), with checks of U14, U26 and U08.
+    extension. The execution configuration must parse; then the method parameters of
+    each condition with ``r`` must be valid (U06), with checks of U14, U26 and U08.
     """
     protocol = (registry.get("a3") or {}).get("protocolo") or {}
     pendings = [pending for spec in PROTOCOL_FIELDS for pending in _validate(spec, protocol)]
@@ -111,11 +123,20 @@ def check_gate3(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
         return (*pendings, Pending("A3", message, "§5.3"))
     return (
         *pendings,
-        *_reference_and_parameter_pendings(config),
+        *_parameter_pendings(config),
         *_campaign_count_pendings(config),
         *_expectation_pendings(config, protocol.get("prior_expectations")),
         *_seed_pendings(config, protocol.get("used_seed_purposes")),
     )
+
+
+def campaign_count_requirements(config: StudyConfig) -> dict[str, RateRequirement]:
+    """Requirements under the campaign count rule (U14): three outcomes, ``t < m``."""
+    return {
+        name: requirement
+        for name, requirement in config.rules.requirements().items()
+        if requirement.tolerance < requirement.target
+    }
 
 
 def inconclusive_possible(
@@ -250,7 +271,7 @@ def _comparability_pendings(cards: list[Mapping[str, Any]]) -> Iterator[Pending]
         )
 
 
-def _reference_and_parameter_pendings(config: StudyConfig) -> Iterator[Pending]:
+def _reference_pendings(config: StudyConfig) -> Iterator[Pending]:
     for condition in config.conditions:
         if condition.reference is None:
             yield Pending(
@@ -259,6 +280,12 @@ def _reference_and_parameter_pendings(config: StudyConfig) -> Iterator[Pending]:
                 "registre o valor.",
                 _U_SECTIONS["U01"],
             )
+
+
+def _parameter_pendings(config: StudyConfig) -> Iterator[Pending]:
+    """U06 per condition with ``r``: ``prepare_methods`` needs ``r`` to derive ``d``."""
+    for condition in config.conditions:
+        if condition.reference is None:
             continue
         for method in config.methods:
             try:
@@ -274,10 +301,8 @@ def _reference_and_parameter_pendings(config: StudyConfig) -> Iterator[Pending]:
 def _campaign_count_pendings(config: StudyConfig) -> Iterator[Pending]:
     """U14 for each three-outcome requirement (tolerance below the target)."""
     confidence = config.rules.rate_confidence_level
-    for name, requirement in config.rules.requirements().items():
-        if requirement.tolerance == requirement.target or meets_campaign_count_rule(
-            config.campaign_count, requirement, confidence
-        ):
+    for name, requirement in campaign_count_requirements(config).items():
+        if meets_campaign_count_rule(config.campaign_count, requirement, confidence):
             continue
         minimum = stable_campaign_count(requirement, confidence, horizon=CAMPAIGN_COUNT_HORIZON)
         advice = (

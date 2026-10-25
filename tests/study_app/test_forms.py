@@ -54,3 +54,36 @@ def test_an_unanswered_boolean_decision_stays_absent_and_an_answer_is_kept():
     assert app.markdown[-1].value == "None"
     app.selectbox[0].set_value(False).run()
     assert app.markdown[-1].value == "False"
+
+
+def draw_protocol_field(key, value):
+    """App that draws one A3 protocol field and writes the value it returns."""
+    import streamlit as st
+
+    from sandbox_aero.study.protocol_schema import PROTOCOL_FIELDS
+    from sandbox_aero.study_app.forms import field_input
+
+    spec = next(spec for spec in PROTOCOL_FIELDS if spec.key == key)
+    st.write(repr(field_input(spec, value, None, key="field")[0]))
+
+
+def test_a_list_of_integers_is_one_text_and_an_item_that_is_not_a_number_stays_for_the_check():
+    app = AppTest.from_function(draw_protocol_field, args=("used_seed_purposes", [0, 1, 4])).run()
+    assert not app.exception
+    (text,) = app.text_input
+    assert (text.label, text.value) == ("U08 Propósitos de seed já usados", "0; 1; 4")
+    assert app.markdown[-1].value == "[0, 1, 4]"
+    text.set_value("0; 3; x").run()
+    assert app.markdown[-1].value == "[0, 3, 'x']"
+    text.set_value(" ").run()
+    assert app.markdown[-1].value == "[]"
+
+
+def test_a_list_of_mappings_grows_from_its_empty_item():
+    amendment = {"date": "2026-10-25", "change": "c", "reason": "r", "decision": "d"}
+    app = AppTest.from_function(draw_protocol_field, args=("amendments", [amendment])).run()
+    assert not app.exception
+    assert [area.value for area in app.text_area] == ["2026-10-25", "c", "r", "d", "", "", "", ""]
+    assert app.markdown[-1].value == repr([amendment])
+    app.text_area[4].set_value("2026-10-26").run()
+    assert app.markdown[-1].value == repr([amendment, {"date": "2026-10-26"}])
