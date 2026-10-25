@@ -3,11 +3,12 @@
 The core builds the argument lists; the process adapter (``study_app/jobs.py``) runs them,
 so the CLI stays the only way to execute a run. Every folder comes from the study folder
 received by parameter (``referencia/<nome>/``, ``rodadas/<nome>/``, ``avaliacoes/<nome>/``,
-``logs/``). Every state comes from the files that the commands write; nothing here
-recalculates them, deletes them or writes into a run folder.
+``congelado/<versao>/``, ``logs/``). Every state comes from the files that the commands
+write; nothing here recalculates them, deletes them or writes into a run folder.
 """
 
 import json
+import os
 import sys
 from collections.abc import Mapping
 from copy import deepcopy
@@ -17,7 +18,7 @@ from typing import Any
 
 from sandbox_aero.study.config import ReferenceValue, parse_study_config
 from sandbox_aero.study.protocol_registry import export_a3_config
-from sandbox_aero.study.run_outputs import sha256_file, write_new_json
+from sandbox_aero.study.run_outputs import REPOSITORY, sha256_file, write_new_json
 
 # cli.py has no ``__main__`` guard: ``python -m sandbox_aero.cli`` would exit 0 and do nothing.
 CLI = (sys.executable, "-c", "import sys; from sandbox_aero.cli import main; sys.exit(main())")
@@ -50,6 +51,14 @@ class StudyFolders:
 
     def evaluation(self, name: str) -> Path:
         return self.root / "avaliacoes" / _folder_name(name)
+
+    @property
+    def frozen_root(self) -> Path:
+        """Frozen A3 versions (Etapa 3): siblings, so a freeze sees the earlier versions."""
+        return self.root / "congelado"
+
+    def frozen(self, name: str) -> Path:
+        return self.frozen_root / _folder_name(name)
 
     @property
     def logs(self) -> Path:
@@ -178,7 +187,10 @@ def final_reference(reference_dir: Path, condition: str) -> ReferenceStage:
 def fill_reference_from_summary(
     registry: Mapping[str, Any], condition: str, summary_path: Path
 ) -> dict[str, Any]:
-    """New registry with ``r`` of ``condition`` taken from a reference ``summary.json``."""
+    """New registry with ``r`` of ``condition`` taken from a reference ``summary.json``.
+
+    The source is the path of the summary relative to the repository root.
+    """
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     if summary["precision_target_met"] is not True:
         raise ValueError("Este estágio não atingiu a meta de precisão. Use o último estágio.")
@@ -186,7 +198,9 @@ def fill_reference_from_summary(
     for item in updated["a3"]["execucao"]["conditions"]:
         if item["name"] == condition:
             sha256 = sha256_file(summary_path)
-            item["reference"] = asdict(ReferenceValue(summary["mean"], str(summary_path), sha256))
+            # Relative to the repository root, as in the scenario 01 example; ".." outside it.
+            source = os.path.relpath(summary_path, REPOSITORY)
+            item["reference"] = asdict(ReferenceValue(summary["mean"], source, sha256))
             return updated
     raise ValueError(f"Condição desconhecida: {condition}.")
 

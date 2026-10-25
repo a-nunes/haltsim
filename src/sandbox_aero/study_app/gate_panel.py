@@ -42,6 +42,22 @@ def render_gate(study: Study, gate: int, *, unsaved: bool) -> None:
         flash(f"Gate {gate} aprovado por {approver.strip()}.")
 
 
+def show_gate_states(study: Study) -> dict[int, str]:
+    """Table of Gates 1–3 with the approval state and the pendings; return the states."""
+    status = approval_status(study.registry, study.approvals)
+    st.table(
+        [
+            {
+                "Gate": f"Gate {gate}",
+                "Aprovação": status[gate],
+                "Pendências": len(check(study.registry)),
+            }
+            for gate, check in GATE_CHECKS.items()
+        ]
+    )
+    return status
+
+
 def _show_approval(study: Study, gate: int, section: str) -> None:
     state = approval_status(study.registry, study.approvals)[gate]
     if state == ABSENT:

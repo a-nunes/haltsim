@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from sandbox_aero.study import protocol_runs
 from sandbox_aero.study.protocol_registry import export_a3_config, load_registry
 from sandbox_aero.study.protocol_runs import (
     CLI,
@@ -118,13 +119,14 @@ def test_reference_command_writes_the_exported_config_and_names_the_conditions_w
         reference_command(load_registry(EXAMPLES / "estudo-cenario-01.json"), tmp_path / "r2")
 
 
-def test_fill_reference_from_summary_records_value_source_and_sha256(tmp_path):
+def test_fill_reference_from_summary_records_value_source_and_sha256(tmp_path, monkeypatch):
+    monkeypatch.setattr(protocol_runs, "REPOSITORY", tmp_path)
     registry = load_registry(DEMO)
     summary = _write_stage(tmp_path, "final", met=True, mean=1114.7)
     filled = fill_reference_from_summary(registry, "nominal", summary)
     assert filled["a3"]["execucao"]["conditions"][0]["reference"] == {
         "value": 1114.7,
-        "source": str(summary),
+        "source": "nominal/final/summary.json",  # relative to the repository root
         "summary_sha256": hashlib.sha256(summary.read_bytes()).hexdigest(),
     }
     assert registry["a3"]["execucao"]["conditions"][0]["reference"] is None

@@ -25,6 +25,7 @@ ROOT = Path(__file__).parents[2]
 SCENARIO_01 = ROOT / "examples" / "estudo-cenario-01.json"
 FROZEN_CONFIG = ROOT / "metodology" / "cenario-01-combustivel" / "a3-campanha-principal-config.json"
 FROZEN_FILES = {"a3-config.json", "a1.md", "a2.md", "a3.md", "manifest.json"}
+VERSION = "cenario01-principal-v1"  # a3.execucao.protocol_version of the example (U25)
 AMENDMENT = {
     "date": "2026-10-26",
     "change": "Nova versão para o teste.",
@@ -134,7 +135,7 @@ def test_scenario_01_freeze_writes_the_frozen_config_markdown_and_manifest(
     out_dir = tmp_path / "congelado" / "v1"
     approvals = approve_all(registry)
 
-    manifest = freeze(registry, approvals, out_dir=out_dir, version="v1")
+    manifest = freeze(registry, approvals, out_dir=out_dir, version=VERSION)
 
     assert {path.name for path in out_dir.iterdir()} == FROZEN_FILES
     frozen = json.loads(FROZEN_CONFIG.read_text(encoding="utf-8"))
@@ -144,16 +145,31 @@ def test_scenario_01_freeze_writes_the_frozen_config_markdown_and_manifest(
     assert manifest["files"] == {
         name: sha256_file(out_dir / name) for name in FROZEN_FILES - {"manifest.json"}
     }
-    assert manifest["version"] == "v1" and manifest["a3_sha256"] == a3_hash(registry)
+    assert manifest["version"] == VERSION and manifest["a3_sha256"] == a3_hash(registry)
     assert manifest["approvals"] == approvals and manifest["code"] == provenance()
-    assert manifest["suggested_tag_command"].startswith("git tag -a a3-v1 0123abc")
+    repository_files = ("uv.lock", "docs/metodologia-experimental-v0.3.md")
+    assert manifest["repository_files"] == {
+        name: sha256_file(ROOT / name) for name in repository_files
+    }
+    assert manifest["suggested_tag_command"].startswith(f"git tag -a a3-{VERSION} 0123abc")
+
+
+def test_the_freeze_version_is_the_protocol_version_of_the_registry(tmp_path, registry, clean_tree):
+    approvals = approve_all(registry)
+
+    with pytest.raises(ValueError, match=f"difere da versão do protocolo \\(U25\\): {VERSION}"):
+        freeze(registry, approvals, out_dir=tmp_path / "v1", version="v1")
+    registry["a3"]["execucao"]["protocol_version"] = " "
+    with pytest.raises(ValueError, match="Preencha a versão do protocolo"):
+        freeze(registry, approvals, out_dir=tmp_path / "v1", version=" ")
+    assert not (tmp_path / "v1").exists()
 
 
 def test_two_freezes_of_the_same_registry_give_the_same_a3_hash(tmp_path, registry, clean_tree):
     approvals = approve_all(registry)
 
-    first = freeze(registry, approvals, out_dir=tmp_path / "a" / "v1", version="v1")
-    second = freeze(registry, approvals, out_dir=tmp_path / "b" / "v2", version="v2")
+    first = freeze(registry, approvals, out_dir=tmp_path / "a" / "v1", version=VERSION)
+    second = freeze(registry, approvals, out_dir=tmp_path / "b" / "v1", version=VERSION)
 
     assert first["a3_sha256"] == second["a3_sha256"]
 
@@ -163,17 +179,18 @@ def test_freeze_refuses_an_existing_folder(tmp_path, registry, clean_tree):
     out_dir.mkdir()
 
     with pytest.raises(ValueError, match="já existe"):
-        freeze(registry, approve_all(registry), out_dir=out_dir, version="v1")
+        freeze(registry, approve_all(registry), out_dir=out_dir, version=VERSION)
     assert list(out_dir.iterdir()) == []
 
 
 def test_freeze_refuses_a_dirty_tree_and_lists_the_files(tmp_path, registry, monkeypatch):
-    porcelain = " M src/sandbox_aero/cli.py\n?? notas.txt"
+    # Stripped, as code_provenance gives it: the first status lost its leading space.
+    porcelain = "M src/sandbox_aero/cli.py\n M README.md\n?? notas.txt"
     monkeypatch.setattr(protocol_freeze, "code_provenance", lambda: provenance(porcelain))
 
     with pytest.raises(ValueError, match="U22") as refusal:
-        freeze(registry, approve_all(registry), out_dir=tmp_path / "v1", version="v1")
-    assert "src/sandbox_aero/cli.py, notas.txt" in str(refusal.value)
+        freeze(registry, approve_all(registry), out_dir=tmp_path / "v1", version=VERSION)
+    assert "src/sandbox_aero/cli.py, README.md, notas.txt" in str(refusal.value)
     assert not (tmp_path / "v1").exists()
 
 
@@ -182,22 +199,28 @@ def test_freeze_refuses_a_gate_without_a_valid_approval(tmp_path, registry, clea
     registry["a3"]["protocolo"]["outliers"] = "Outra regra."
 
     with pytest.raises(ValueError, match=r"Gate 3 \(inválida\)"):
-        freeze(registry, approvals, out_dir=tmp_path / "v1", version="v1")
+        freeze(registry, approvals, out_dir=tmp_path / "v1", version=VERSION)
 
 
 def test_a_new_version_needs_a_new_u27_entry_and_a_new_version_name(tmp_path, registry, clean_tree):
     frozen_dir = tmp_path / "congelado"
     approvals = approve_all(registry)
-    freeze(registry, approvals, out_dir=frozen_dir / "v1", version="v1")
+    freeze(registry, approvals, out_dir=frozen_dir / "v1", version=VERSION)
 
+    execution = registry["a3"]["execucao"]
+    execution["protocol_version"] = "v2"
+    approvals = approve(registry, approvals, 3, approver="Teste")
     with pytest.raises(ValueError, match="entrada nova no U27"):
         freeze(registry, approvals, out_dir=frozen_dir / "v2", version="v2")
 
     registry["a3"]["protocolo"]["amendments"].append(AMENDMENT)
+    execution["protocol_version"] = VERSION
     approvals = approve(registry, approvals, 3, approver="Teste")
     with pytest.raises(ValueError, match="já foi congelada"):
-        freeze(registry, approvals, out_dir=frozen_dir / "v1-bis", version="v1")
+        freeze(registry, approvals, out_dir=frozen_dir / "v1-bis", version=VERSION)
 
+    execution["protocol_version"] = "v2"
+    approvals = approve(registry, approvals, 3, approver="Teste")
     manifest = freeze(registry, approvals, out_dir=frozen_dir / "v2", version="v2")
     assert manifest["amendments"][-1] == AMENDMENT
 
@@ -213,4 +236,4 @@ def test_freeze_rechecks_gate_3_after_a_new_gate_2_approval(tmp_path, registry, 
     approvals = approve(registry, approvals, 2, approver="Teste")
 
     with pytest.raises(ValueError, match="O Gate 3 tem .* U26"):
-        freeze(registry, approvals, out_dir=tmp_path / "v1", version="v1")
+        freeze(registry, approvals, out_dir=tmp_path / "v1", version=VERSION)

@@ -3,9 +3,10 @@
 An approval records the Gate, the approver, the date and the SHA-256 of the Gate section
 (Gate 1 = ``a1``, Gate 2 = ``a2``, Gate 3 = ``a3``); it is invalid once that section
 changes. The freeze writes, in a new folder, the ``study-*`` configuration, A1–A3 in
-Markdown and a manifest with hashes and provenance. The frozen folders of a study are
-siblings (``congelado/<versao>/``). Nothing here runs a Git command that changes the
-repository: the tag command is only suggested.
+Markdown and a manifest with hashes and provenance. The version is the protocol version
+of the registry (U25). The frozen folders of a study are siblings (``congelado/<versao>/``).
+Nothing here runs a Git command that changes the repository: the tag command is only
+suggested.
 """
 
 import json
@@ -33,6 +34,7 @@ from sandbox_aero.study.protocol_schema import (
     Source,
 )
 from sandbox_aero.study.run_outputs import (
+    REPOSITORY,
     artifact_hashes,
     code_provenance,
     replace_json,
@@ -49,6 +51,8 @@ GATE_SECTIONS = dict(zip((1, 2, 3), SECTIONS, strict=True))
 GATE_CHECKS = {1: check_gate1, 2: check_gate2, 3: check_gate3}
 APPROVAL_FIELDS = frozenset({"gate", "approver", "approved_at", "section_hash"})
 NOT_FILLED = "não preenchido"
+# Repository files that a frozen run depends on (U21), as the scenario 01 freeze recorded.
+REPOSITORY_FILES = ("uv.lock", "docs/metodologia-experimental-v0.3.md")
 _PROTOCOL = {spec.key: spec for spec in PROTOCOL_FIELDS}
 
 
@@ -131,6 +135,7 @@ def freeze_manifest(
     created_at: str,
     provenance: Mapping[str, Any],
     file_hashes: Mapping[str, str],
+    repository_hashes: Mapping[str, str],
 ) -> dict[str, Any]:
     """Manifest of a frozen A3 (U21–U23, U25); the U27 entries let a next version check."""
     digest = a3_hash(registry)
@@ -142,6 +147,7 @@ def freeze_manifest(
         "amendments": registry["a3"]["protocolo"].get("amendments") or [],
         "code": dict(provenance),
         "files": dict(file_hashes),
+        "repository_files": dict(repository_hashes),
         "suggested_tag_command": suggested_tag_command(version, provenance["revision"], digest),
     }
 
@@ -157,12 +163,19 @@ def freeze(
 ) -> dict[str, Any]:
     """Freeze the A3 in ``out_dir`` (new) and return the manifest; nothing is overwritten.
 
-    Refuses: a Gate without a valid approval or with a pending; an existing folder; a
-    version used by a sibling frozen folder; a new version without a new U27 entry; a
-    dirty or unreadable Git tree (U22).
+    Refuses: a version other than the protocol version of the registry (U25); a Gate
+    without a valid approval or with a pending; an existing folder; a version used by a
+    sibling frozen folder; a new version without a new U27 entry; a dirty or unreadable
+    Git tree (U22).
     """
-    if not version.strip():
-        raise ValueError("Informe a versão do A3.")
+    expected = frozen_version(registry)
+    if expected is None:
+        raise ValueError("Preencha a versão do protocolo (a3.execucao.protocol_version, U25).")
+    if version != expected:
+        raise ValueError(
+            f"A versão {version} difere da versão do protocolo (U25): {expected}. "
+            "O congelamento usa a versão do registro."
+        )
     status = approval_status(registry, approvals)
     missing = [f"Gate {gate} ({state})" for gate, state in status.items() if state != VALID]
     if missing:
@@ -173,7 +186,7 @@ def freeze(
         _refuse_pendings(registry, gate)
     if out_dir.exists():
         raise ValueError(f"A pasta {out_dir} já existe. Escolha uma pasta nova.")
-    previous = _frozen_manifests(out_dir.parent)
+    previous = list(frozen_manifests(out_dir.parent).values())
     if any(manifest["version"] == version for manifest in previous):
         raise ValueError(f"A versão {version} já foi congelada neste estudo. Use uma versão nova.")
     if previous and not _has_new_amendment(registry, previous):
@@ -183,6 +196,7 @@ def freeze(
         )
     provenance = code_provenance()
     _refuse_unclean_tree(provenance)
+    repository_hashes = artifact_hashes(REPOSITORY, REPOSITORY_FILES)
     markdown = artifact_markdown(registry)
     out_dir.mkdir(parents=True)
     write_new_json(out_dir / FROZEN_CONFIG, export_a3_config(registry))
@@ -195,9 +209,26 @@ def freeze(
         created_at=utc_now(),
         provenance=provenance,
         file_hashes=artifact_hashes(out_dir, [FROZEN_CONFIG, *markdown]),
+        repository_hashes=repository_hashes,
     )
     write_new_json(out_dir / MANIFEST, manifest)
     return manifest
+
+
+def frozen_version(registry: Mapping[str, Any]) -> str | None:
+    """Version of a freeze: the protocol version of the execution configuration (U25)."""
+    execution = (registry.get("a3") or {}).get("execucao") or {}
+    version = execution.get("protocol_version")
+    return version if isinstance(version, str) and version.strip() else None
+
+
+def frozen_manifests(frozen_dir: Path) -> dict[Path, dict[str, Any]]:
+    """Manifests of the frozen folders in ``frozen_dir``, by folder, in name order."""
+    manifests = {
+        path.parent: json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(frozen_dir.glob(f"*/{MANIFEST}"))
+    }
+    return {folder: manifest for folder, manifest in manifests.items() if "a3_sha256" in manifest}
 
 
 def _refuse_pendings(registry: Mapping[str, Any], gate: int) -> None:
@@ -224,14 +255,6 @@ def _check_approvals(approvals: Any) -> None:
             raise ValueError(f"{APPROVALS_FILE}: {key} records gate {record['gate']}")
 
 
-def _frozen_manifests(study_frozen_dir: Path) -> list[dict[str, Any]]:
-    manifests = (
-        json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted(study_frozen_dir.glob(f"*/{MANIFEST}"))
-    )
-    return [manifest for manifest in manifests if "a3_sha256" in manifest]
-
-
 def _has_new_amendment(registry: Mapping[str, Any], previous: list[dict[str, Any]]) -> bool:
     frozen = [entry for manifest in previous for entry in manifest.get("amendments") or []]
     current = registry["a3"]["protocolo"].get("amendments") or []
@@ -243,7 +266,8 @@ def _refuse_unclean_tree(provenance: Mapping[str, Any]) -> None:
     if provenance["revision"] is None or porcelain is None:
         raise ValueError("Não foi possível ler a revisão e o estado da árvore Git (U22).")
     if porcelain:
-        files = ", ".join(line[3:] for line in porcelain.splitlines())
+        # code_provenance strips the porcelain text, so the first status may lose its space.
+        files = ", ".join(line.split(maxsplit=1)[1] for line in porcelain.splitlines())
         raise ValueError(
             f"A árvore Git está suja (U22). Faça commit ou remova as mudanças de: {files}."
         )
