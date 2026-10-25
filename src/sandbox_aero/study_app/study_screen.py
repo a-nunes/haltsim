@@ -5,12 +5,13 @@ from typing import Any
 
 import streamlit as st
 
-from sandbox_aero.study.protocol_freeze import GATE_CHECKS, VALID, approval_status
+from sandbox_aero.study.protocol_freeze import VALID
 from sandbox_aero.study.protocol_registry import create_study, load_registry, new_registry
 from sandbox_aero.study_app import (
     cards_screen,
     contract_screen,
     freeze_screen,
+    gate_panel,
     profile_screen,
     reference_screen,
     study_session,
@@ -59,17 +60,7 @@ def _show_state() -> None:
     if study is None:
         return
     st.subheader(f"Estudo aberto: {study.folder}")
-    status = approval_status(study.registry, study.approvals)
-    st.table(
-        [
-            {
-                "Gate": f"Gate {gate}",
-                "Aprovação": status[gate],
-                "Pendências": len(check(study.registry)),
-            }
-            for gate, check in GATE_CHECKS.items()
-        ]
-    )
+    status = gate_panel.show_gate_states(study)
     next_gate = next((gate for gate, state in status.items() if state != VALID), None)
     st.info(f"Próximo passo, {NEXT_STEPS[next_gate]}")
 

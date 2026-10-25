@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = PACKAGE_ROOT.parents[1]  # src/sandbox_aero -> repository root
 
 
 def utc_now() -> str:
