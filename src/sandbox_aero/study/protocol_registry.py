@@ -163,6 +163,14 @@ def _sha256(value: Any) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def card_label(card: Mapping[str, Any], number: int) -> str:
+    """Name of a card on screen and in pendings: its label, its method or its position."""
+    identifier = card.get("identifier")
+    if isinstance(identifier, dict) and (identifier.get("label") or identifier.get("name")):
+        return identifier.get("label") or identifier["name"]
+    return f"Cartão {number}"
+
+
 def _is_excluded(card: Mapping[str, Any]) -> bool:
     return card.get("compatibility") == INCOMPATIBLE
 

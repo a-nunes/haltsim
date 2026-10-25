@@ -6,15 +6,15 @@ Markdown export. Classes follow the revised item classification of 2026-10-25; t
 Pure data and pure functions: no user interface, no files.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import partial
 from math import isfinite
 from types import MappingProxyType
-from typing import Any
+from typing import Any, get_type_hints
 
 from sandbox_aero.reporting.campaign_results import COST_STATUS_BY_MODE
-from sandbox_aero.study.config import METHOD_ROLES, PROCEDURES
+from sandbox_aero.study.config import METHOD_ROLES, PROCEDURES, derived_parameters
 
 EVALUATION_MODES = tuple(COST_STATUS_BY_MODE)  # operational_stop, replay (v0.3 §4.4)
 COMPATIBILITY_VALUES = ("compativel", "incerta", "incompativel_com_perfil")
@@ -108,6 +108,22 @@ class FieldSpec:
     def required(self) -> bool:
         """A person must fill it; automatic and derived values come from the tool."""
         return self.core and self.item_class in HUMAN_CLASSES
+
+
+PARAMETER_TYPES = MappingProxyType({int: FieldType.INTEGER, float: FieldType.NUMBER})
+
+
+def parameter_parts(method: str) -> tuple[Part, ...]:
+    """Editable parameters of a method (A2.08): its procedure config fields, minus the
+    parameters that the core derives per condition (``config.derived_parameters``)."""
+    config_class, _ = PROCEDURES[method]
+    types = get_type_hints(config_class)
+    derived = derived_parameters(method)
+    return tuple(
+        Part(field.name, field.name, PARAMETER_TYPES[types[field.name]])
+        for field in fields(config_class)
+        if field.name not in derived
+    )
 
 
 @dataclass(frozen=True)

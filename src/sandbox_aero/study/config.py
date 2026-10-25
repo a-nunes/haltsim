@@ -70,6 +70,7 @@ PROCEDURES: Mapping[str, tuple[type, type]] = MappingProxyType(
 )
 METHOD_ROLES = frozenset({"candidate", "diagnostic_baseline", "fixed_budget_baseline"})
 DERIVED_HALF_WIDTH = "absolute_half_width"  # d = relative_precision * r of the condition
+FIXED_BUDGET_SIZE = "sample_count"  # n_max of the condition, for the fixed budget
 
 
 @dataclass(frozen=True)
@@ -206,19 +207,25 @@ class StudyConfig:
         )
 
 
+def derived_parameters(name: str) -> frozenset[str]:
+    """Procedure parameters that ``procedure_settings`` sets per condition, never the config."""
+    config_class, _ = PROCEDURES[name]
+    if config_class is FixedBudgetConfig:
+        return frozenset({FIXED_BUDGET_SIZE})
+    return frozenset({DERIVED_HALF_WIDTH} & {f.name for f in fields(config_class)})
+
+
 def procedure_settings(method: MethodSpec, *, n_max: int, half_width_target: float) -> Any:
     """Resolve per-condition values: ``d`` for absolute-width rules, ``n_max`` for Fixed."""
     config_class, _ = PROCEDURES[method.name]
     parameters = dict(method.parameters)
-    names = {f.name for f in fields(config_class)}
-    if DERIVED_HALF_WIDTH in parameters or (
-        config_class is FixedBudgetConfig and "sample_count" in parameters
-    ):
+    derived = derived_parameters(method.name)
+    if parameters.keys() & (derived | {DERIVED_HALF_WIDTH}):
         raise ValueError(f"{method.name}: derived parameters must not be set in the config")
-    if DERIVED_HALF_WIDTH in names:
+    if DERIVED_HALF_WIDTH in derived:
         parameters[DERIVED_HALF_WIDTH] = half_width_target
-    if config_class is FixedBudgetConfig:
-        parameters["sample_count"] = n_max
+    if FIXED_BUDGET_SIZE in derived:
+        parameters[FIXED_BUDGET_SIZE] = n_max
     return config_class(**parameters)
 
 

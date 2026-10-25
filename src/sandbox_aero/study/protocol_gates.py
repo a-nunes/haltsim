@@ -15,7 +15,7 @@ from sandbox_aero.study.adequacy import INCOMPATIBLE
 from sandbox_aero.study.config import StudyConfig, parse_study_config
 from sandbox_aero.study.monte_carlo_precision import wilson_interval
 from sandbox_aero.study.paired_campaign import prepare_methods
-from sandbox_aero.study.protocol_registry import JUSTIFICATIONS, export_a3_config
+from sandbox_aero.study.protocol_registry import JUSTIFICATIONS, card_label, export_a3_config
 from sandbox_aero.study.protocol_schema import (
     A1_FIELDS,
     CARD_FIELDS,
@@ -90,7 +90,7 @@ def check_gate2(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
     pendings = [
         pending
         for number, card in enumerate(cards, start=1)
-        for pending in _card_pendings(card, _card_name(card, number))
+        for pending in card_pendings(card, number)
     ]
     return (*pendings, *_comparability_pendings(cards))
 
@@ -197,11 +197,9 @@ def _budget_pendings(budget: Any) -> Iterator[Pending]:
         yield Pending("G1.07", "A1.11: o tamanho do lote precisa ser pelo menos 1.", "§6, §5.1")
 
 
-def _card_name(card: Mapping[str, Any], number: int) -> str:
-    identifier = card.get("identifier")
-    if isinstance(identifier, dict) and (identifier.get("label") or identifier.get("name")):
-        return identifier.get("label") or identifier["name"]
-    return f"Cartão {number}"
+def card_pendings(card: Mapping[str, Any], number: int) -> tuple[Pending, ...]:
+    """Gate 2 pendings of one card at position ``number``; G2.C1 needs the whole set."""
+    return tuple(_card_pendings(card, card_label(card, number)))
 
 
 def _card_pendings(card: Mapping[str, Any], name: str) -> Iterator[Pending]:
@@ -233,7 +231,7 @@ def _card_pendings(card: Mapping[str, Any], name: str) -> Iterator[Pending]:
 def _comparability_pendings(cards: list[Mapping[str, Any]]) -> Iterator[Pending]:
     """G2.C1: different terminal objectives in the comparison set need a justification."""
     compared = [
-        (_card_name(card, number), card)
+        (card_label(card, number), card)
         for number, card in enumerate(cards, start=1)
         if card.get("eligible_for_a5") is True and card.get("compatibility") != INCOMPATIBLE
     ]
