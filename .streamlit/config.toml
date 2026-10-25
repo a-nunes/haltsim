@@ -1,0 +1,6 @@
+# Local prototype without login: serve only this machine and send no usage statistics.
+[server]
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
