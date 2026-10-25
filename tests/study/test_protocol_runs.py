@@ -70,6 +70,31 @@ def test_evaluate_arguments_carry_the_run_the_output_and_the_campaign_count(tmp_
     ]
 
 
+def test_pilot_data_stay_out_of_the_evaluation_and_only_a_completed_run_is_not_resumable(
+    tmp_path,
+):
+    folders = StudyFolders(tmp_path)
+    with pytest.raises(ValueError, match="rodada piloto não entram na avaliação"):
+        evaluate_command(folders.pilot("1"), folders.evaluation("avaliacao"), campaigns=3)
+    for run, status, evaluable, resumable in [
+        (folders.run("campanha"), "completed", True, False),
+        (folders.pilot("1"), "completed", False, False),
+        (folders.run("falhou"), "failed", False, True),
+        (folders.run("parou"), "running", False, True),
+    ]:
+        run.mkdir(parents=True)
+        manifest = {
+            "status": status,
+            "campaign_count": 3,
+            "selection": {"methods": ["c03"]},
+            "conditions": {"nominal": {"completed_campaigns": 1, "elapsed_seconds": 1.0}},
+            "error": None,
+        }
+        (run / "manifest.json").write_text(json.dumps(manifest))
+        state = run_state(run)
+        assert (state.evaluable, state.resumable) == (evaluable, resumable), run.name
+
+
 def test_folders_come_from_the_study_folder_and_not_from_the_current_directory(
     tmp_path, monkeypatch
 ):

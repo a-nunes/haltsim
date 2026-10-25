@@ -28,6 +28,8 @@ CONFIG_SUFFIX = ".config.json"
 MANIFEST = "manifest.json"
 SUMMARY = "summary.json"
 PRELIMINARY = "preliminary"
+COMPLETED = "completed"  # status of a completed run in its manifest
+EVALUATIONS = "avaliacoes"
 
 
 @dataclass(frozen=True)
@@ -51,7 +53,11 @@ class StudyFolders:
         return self.run(PILOT_PREFIX + _folder_name(name))
 
     def evaluation(self, name: str) -> Path:
-        return self.root / "avaliacoes" / _folder_name(name)
+        return self.root / EVALUATIONS / _folder_name(name)
+
+    def report(self, evaluation: str) -> Path:
+        """A4, A5, U26 and U29 of one evaluation (Etapas 5 e 7), written once."""
+        return self.root / "relatorios" / _folder_name(evaluation)
 
     @property
     def frozen_root(self) -> Path:
@@ -106,6 +112,16 @@ class RunState:
         """Campaign–method pairs done: a completed campaign holds every method of the run."""
         return sum(self.completed_campaigns.values()) * len(self.methods)
 
+    @property
+    def resumable(self) -> bool:
+        """``study-resume`` continues any run that is not completed (interrupted or failed)."""
+        return self.status != COMPLETED
+
+    @property
+    def evaluable(self) -> bool:
+        """Only a completed main campaign is evaluated: pilot data stay out (v0.3, Etapa 4)."""
+        return self.status == COMPLETED and not self.exploratory
+
 
 def reference_command(registry: Mapping[str, Any], output_dir: Path) -> list[str]:
     """``study-reference`` for the conditions without ``r``, on the exported A3 configuration.
@@ -142,7 +158,7 @@ def frozen_a3(folder: Path, manifest: Mapping[str, Any]) -> FrozenA3:
 
 
 def refuse_changed_registry(registry: Mapping[str, Any], frozen: FrozenA3) -> None:
-    """The main campaign needs the registry as frozen (v0.3, Fase 4A).
+    """The main campaign needs the registry as frozen (v0.3, Etapa 4, fase piloto).
 
     A change after the freeze, such as the seed purpose of a pilot run (U08), needs a new
     freeze, with a new U27 entry, before the main campaign.
@@ -151,7 +167,7 @@ def refuse_changed_registry(registry: Mapping[str, Any], frozen: FrozenA3) -> No
         raise ValueError(
             f"O registro mudou depois do congelamento da versão {frozen.version} (por exemplo, "
             "o propósito de seed de uma rodada piloto, U08). Antes da campanha principal, "
-            "registre a mudança no U27 e congele uma versão nova (v0.3, Fase 4A)."
+            "registre a mudança no U27 e congele uma versão nova (v0.3, Etapa 4, fase piloto)."
         )
 
 
@@ -191,6 +207,11 @@ def resume_command(run_dir: Path) -> list[str]:
 
 
 def evaluate_command(run_dir: Path, output_dir: Path, *, campaigns: int) -> list[str]:
+    if run_dir.name.startswith(PILOT_PREFIX):
+        raise ValueError(
+            "Os dados da rodada piloto não entram na avaliação final (v0.3, Etapa 4). "
+            "Avalie uma rodada da campanha principal."
+        )
     return [
         *CLI,
         "study-evaluate",
@@ -266,6 +287,11 @@ def evaluation_summary(evaluation_dir: Path) -> dict[str, Any] | None:
     if not (evaluation_dir / MANIFEST).exists():
         return None
     return json.loads((evaluation_dir / SUMMARY).read_text(encoding="utf-8"))
+
+
+def completed_evaluations(folders: StudyFolders) -> tuple[Path, ...]:
+    """Evaluation folders of the study with their manifest (written last), by name."""
+    return tuple(sorted(p.parent for p in (folders.root / EVALUATIONS).glob(f"*/{MANIFEST}")))
 
 
 def _stage(directory: Path) -> ReferenceStage:

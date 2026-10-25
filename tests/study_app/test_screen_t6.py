@@ -159,6 +159,18 @@ def test_t6_a_failed_process_shows_failed_with_the_exit_code_and_the_log(demo):
     assert by_label(app.text_input, "Nome da rodada da campanha principal").value == "campanha-2"
 
 
+def test_t6_a_failed_run_with_its_manifest_can_be_resumed(demo, started):
+    freeze_demo(demo)
+    code = "import sys; sys.exit(1)"
+    start_job([sys.executable, "-c", code], jobs_dir=demo / "logs", name="rodada-campanha-1")
+    wait(demo / "logs", "rodada-campanha-1")
+    write_manifest(demo / "rodadas" / "campanha-1", status="failed", completed=40)
+    app = app_at(demo)
+    by_label(app.button, "Retomar campanha-1").click().run()
+    assert not app.exception
+    assert started == [resume_command(demo / "rodadas" / "campanha-1")]
+
+
 def test_t6_a_running_run_keeps_its_state_after_a_reload_and_resumes_once_interrupted(
     demo, tmp_path, started
 ):

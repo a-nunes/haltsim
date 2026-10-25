@@ -44,6 +44,15 @@ def render() -> None:
         _show_manifest(folder, manifest, expanded=number == 0)
 
 
+def select_version(label: str, manifests: dict[Path, dict[str, Any]]) -> Path:
+    """Selector of a frozen A3 version, the newest first."""
+    return st.selectbox(
+        label,
+        tuple(reversed(manifests)),
+        format_func=lambda path: f"Versão {manifests[path]['version']} ({path.name})",
+    )
+
+
 def _freeze_form(
     study: study_session.Study,
     folders: StudyFolders,
