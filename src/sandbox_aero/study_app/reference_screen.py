@@ -17,7 +17,7 @@ from sandbox_aero.study.protocol_runs import (
     reference_command,
     reference_stages,
 )
-from sandbox_aero.study_app import gate_panel, jobs, study_session
+from sandbox_aero.study_app import contract_screen, gate_panel, jobs, study_session
 
 TITLE = "T4 Referência e Gate 3"
 GATE = 3
@@ -63,7 +63,7 @@ def _conditions(registry: dict[str, Any]) -> list[dict[str, Any]]:
 def _show_conditions(conditions: list[dict[str, Any]]) -> None:
     st.header("Condições")
     if not conditions:
-        st.info("O estudo não tem condições. Inclua as condições na tela T3 Contrato.")
+        st.info(f"O estudo não tem condições. Inclua as condições na tela {contract_screen.TITLE}.")
         return
     rows = []
     for condition in conditions:

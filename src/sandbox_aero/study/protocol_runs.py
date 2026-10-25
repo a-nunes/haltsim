@@ -199,7 +199,7 @@ def fill_reference_from_summary(
         if item["name"] == condition:
             sha256 = sha256_file(summary_path)
             # Relative to the repository root, as in the scenario 01 example; ".." outside it.
-            source = os.path.relpath(summary_path, REPOSITORY)
+            source = os.path.relpath(summary_path.resolve(), REPOSITORY)
             item["reference"] = asdict(ReferenceValue(summary["mean"], source, sha256))
             return updated
     raise ValueError(f"Condição desconhecida: {condition}.")

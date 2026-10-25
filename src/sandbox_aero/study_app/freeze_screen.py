@@ -85,7 +85,7 @@ def _show_manifest(folder: Path, manifest: dict[str, Any], *, expanded: bool) ->
         hashes = {**manifest["files"], **manifest.get("repository_files", {})}
         st.table([{"Arquivo": name, "SHA-256": digest} for name, digest in hashes.items()])
         st.caption(
-            "Comando de tag sugerido. O assistente não roda comandos Git. Rode o comando no "
+            "Comando de tag sugerido. O HaltSim não roda comandos Git. Rode o comando no "
             "terminal, se quiser a tag."
         )
         st.code(manifest["suggested_tag_command"], language="bash")

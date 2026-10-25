@@ -50,6 +50,7 @@ def freeze_folder(folder, registry, config):
         created_at=TODAY,
         provenance={"revision": "test"},
         file_hashes=artifact_hashes(folder, [FROZEN_CONFIG]),
+        repository_hashes={},  # the generator does not read them
     )
     write_new_json(folder / "manifest.json", manifest)
     return folder
