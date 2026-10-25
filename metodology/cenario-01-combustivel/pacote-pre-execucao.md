@@ -90,7 +90,7 @@ Regra determinística (A3, U08): `SeedSequence(20261008, spawn_key=(3, condiçã
 - Componentes: 0 entradas, 1 vento, 2 ruído, 3 evento da mistura, 4 fator do dia.
 - O executor confere que os estados iniciais dos streams são distintos e grava o resultado em `stream_check`, no manifesto.
 
-## 7. Schemas, fórmulas, invariantes e tolerâncias
+## 7. Schemas, fórmulas, invariantes e tolerâncias numéricas
 
 | Item | Onde está |
 |---|---|
@@ -101,7 +101,7 @@ Regra determinística (A3, U08): `SeedSequence(20261008, spawn_key=(3, condiçã
 | Estados e ação do A5 | `src/sandbox_aero/study/adequacy.py`; A3, U20 |
 | Avaliação da metodologia | `src/sandbox_aero/study/methodology_assessment.py`; A3, U29 |
 | Invariantes | Pareamento: os métodos de uma campanha usam o mesmo plano e os mesmos streams (A3, U09). O manifesto grava hash da configuração, revisão, estado da árvore e hash de cada fonte do código |
-| Tolerâncias de repetição | Campos exatos: entradas, ids, chaves de stream, contagens, estado. Numéricos: `rtol 1e-12`, `atol 1e-10` (A3, U09) |
+| Tolerâncias numéricas de repetição | Campos exatos: entradas, ids, chaves de stream, contagens, estado. Numéricos: `rtol 1e-12`, `atol 1e-10` (A3, U09) |
 
 ## 8. Checksums (SHA-256)
 
@@ -109,13 +109,22 @@ Regra determinística (A3, U08): `SeedSequence(20261008, spawn_key=(3, condiçã
 |---|---|
 | `uv.lock` | `55c0fa50cf288765ccb61966d2e91705a3bdfba23470d0a69b5e7b49d9ac7ef4` |
 | `a3-campanha-principal-config.json` | `a6a166ae202f7c5552f75bd67fd92a575d1af8d687be8f67c5f282e7516600b0` |
-| `a1-perfil-campanha.md` | `5b933edf4804332804914d53cbbf587ec4ab622e36a5bfc957700d113c9aaa38` |
-| `a2-candidatos.md` | `f166633931a4f0353b338eebe194c0e6736dc84801a4436ed63e68cb2a3af0d6` |
-| `a3-campanha-principal.md` | `585ceb2c61e265e221f8aabced3cf1234831f974ab06a31458cf962b13358495` |
-| `docs/metodologia-experimental-v0.3.md` | `26125be88a72d0c2b0f45ac12b851d4cc74219bb6b64479f5c9e0effd0f8a6b4` |
+| `a1-perfil-campanha.md` | `48bade68be0f515ad5dd34d8cdce20f8346c7d3c343857fa89141457759a6678` |
+| `a2-candidatos.md` | `d97d9a9b0eb6459cb9deb7ea7fcd6e3a2fde66f39c1a3cc435fecce43dfb99b6` |
+| `a3-campanha-principal.md` | `f308dc83ad0126a827d6e7891540bce8b63f6a9b2866474546da8e1e6dcd84ef` |
+| `docs/metodologia-experimental-v0.3.md` | `328a4be38f61bb728b3e396e503d5e6b4da4c3ef9ccaac220cbd1d51fc4ee358` |
 | Referência nominal: `outputs/reference-nominal-20261008-extension-01/summary.json` | `3555f894c667123b003f8e1cfc8a0f65e9793e179dda749d4266c40e3f148d82` |
 | Referência cauda pesada: `outputs/referencias-adversas-20261020/run/heavy_tail/final/summary.json` | `aabe1b0654a59885c28fb955f68843afef841dff43ef36991ecbb95bb9c68d3d` |
 | Referência dependência: `outputs/referencias-adversas-20261020/run/dependence/extension-02/summary.json` | `37878111d51959072d7b1c62ebb859eba0a6831a155446690a9b968ee7951905` |
+
+**Emenda de 25/10/2026 (linguagem ubíqua).** A1, A2, A3 e v0.3 mudaram só nos termos ([glossário](../glossario.md); A3, U27; v0.3, §12.4). Regras, parâmetros, configuração e resultados não mudaram. A tabela acima traz os hashes novos. Para conferir a tag `a3-campanha-principal-congelado`, use os hashes antigos:
+
+| Arquivo | SHA-256 antigo (Gate 3, 20/10/2026) | SHA-256 novo (25/10/2026) |
+|---|---|---|
+| `a1-perfil-campanha.md` | `5b933edf4804332804914d53cbbf587ec4ab622e36a5bfc957700d113c9aaa38` | `48bade68be0f515ad5dd34d8cdce20f8346c7d3c343857fa89141457759a6678` |
+| `a2-candidatos.md` | `f166633931a4f0353b338eebe194c0e6736dc84801a4436ed63e68cb2a3af0d6` | `d97d9a9b0eb6459cb9deb7ea7fcd6e3a2fde66f39c1a3cc435fecce43dfb99b6` |
+| `a3-campanha-principal.md` | `585ceb2c61e265e221f8aabced3cf1234831f974ab06a31458cf962b13358495` | `f308dc83ad0126a827d6e7891540bce8b63f6a9b2866474546da8e1e6dcd84ef` |
+| `docs/metodologia-experimental-v0.3.md` | `26125be88a72d0c2b0f45ac12b851d4cc74219bb6b64479f5c9e0effd0f8a6b4` | `328a4be38f61bb728b3e396e503d5e6b4da4c3ef9ccaac220cbd1d51fc4ee358` |
 
 Os arquivos das referências ficam em `outputs/`, fora do Git. Para refazê-los, rode `study-reference` com a configuração e confira o hash.
 

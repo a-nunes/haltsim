@@ -1,6 +1,6 @@
 # Registro das aplicações da metodologia
 
-Esta pasta reúne as evidências curadas da aplicação da [metodologia experimental v0.2](../docs/metodologia-experimental-v0.2.md). Cada cenário tem seu próprio perfil, protocolo, resultados interpretados e checklist.
+Esta pasta reúne as evidências curadas da aplicação da [metodologia experimental v0.2](../docs/metodologia-experimental-v0.2.md). Cada cenário tem seu próprio perfil, protocolo, resultados interpretados e checklist. Os termos seguem o [glossário](glossario.md).
 
 ## Aplicações
 

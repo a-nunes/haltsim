@@ -1,7 +1,7 @@
 # A1 — Perfil da campanha: cenário 01, combustível
 
 - **Início:** 5 de outubro de 2026.
-- **Status:** perfil nominal reconciliado em 2026-10-08 com os recortes online aprovados em 2026-10-07. Nenhum piloto científico novo executado; verificações de software não constituem avaliação de cobertura. Política de RNG e protocolo de evidência permanecem pendentes em A3.
+- **Status:** perfil nominal reconciliado em 2026-10-08 com os recortes para parada operacional aprovados em 2026-10-07. Nenhum piloto científico novo executado; verificações de software não constituem avaliação de cobertura. Política de RNG e protocolo de evidência permanecem pendentes em A3.
 - **Base:** [Metodologia experimental v0.2](../../docs/metodologia-experimental-v0.2.md).
 - **Acompanhamento:** [Checklist da aplicação](checklist.md).
 - **Finalidade:** aplicar a metodologia passo a passo, registrar decisões e evidências e identificar excessos e lacunas antes da campanha principal.
@@ -38,15 +38,15 @@ Fontes locais:
 | Resposta | `fuel_consumed`, escalar positivo, em unidades sintéticas |
 | Estimando | Esperança de `fuel_consumed` para rota de 150 NM sob a distribuição nominal definida na seção 3.1; não é média de um grid nem consumo em condição fixa |
 | Unidade amostral | Uma execução identificada do cenário, com suas entradas e seed |
-| Estrutura das observações | Desenho nominal pretendido: replicações iid com altitude, velocidade, vento e ruído independentes. Política de seeds/streams e implementação sequencial ainda precisam de verificação antes da execução |
+| Estrutura das execuções | Desenho nominal pretendido: execuções iid com altitude, velocidade, vento e ruído independentes. Política de seeds/streams e implementação sequencial ainda precisam de verificação antes da rodada |
 | Entradas | Confirmado em 2026-10-05: altitude uniforme entre 10.000–35.000 ft e velocidade uniforme entre 350–550 kt, independentes entre si; rota fixa de 150 NM |
 | Amostragem | Monte Carlo confirmado para esta primeira aplicação. LHS permanece disponível no sandbox, mas não está incluído nesta rodada nem deve ser tratado como iid |
 | Condição nominal | Preservar o modelo atual: vento normal com média 0 e desvio 20 kt, ruído multiplicativo lognormal centrado com sigma 0,03 e piso de velocidade de solo de 50 kt; detalhes na seção 3.1 |
 | Condição adversa | Pendente; escolher característica e intensidade com base nos pressupostos dos candidatos, sem modificar o histórico |
 | Meta de qualidade | Confirmada para desenvolvimento: semi-largura relativa de 2% e nível nominal de intervalo de 95%; avaliar cobertura entre campanhas, sem supor garantia sequencial. Regras substantivas, limiares de aceitação e incerteza ainda serão definidos em A3 |
 | Custo | Número de execuções efetivamente realizadas por campanha até a parada; medir separadamente execuções de referência ou verificação |
-| Modo | Online, confirmado: executar um lote, avaliar o critério e não iniciar outro lote após a parada; não interromper uma execução individual pela metade |
-| Orçamento e checkpoints | Cap externo comum de 300 execuções. Perfil inicial: mínimo 50 e lote 5; não é restrição universal do motor. Recortes autorizados em 2026-10-07 preservam pilotos, unidades, grupos e etapas próprios; quadro na seção 3.4 e registros em A2 |
+| Modo | Parada operacional, confirmado: executar um lote, avaliar o critério e não iniciar outro lote após a parada; não interromper uma execução individual pela metade |
+| Orçamento e checkpoints | Cap externo comum de 300 execuções. Perfil inicial: mínimo 50 e lote 5; não é restrição universal do motor. Recortes autorizados em 2026-10-07 preservam estágios iniciais, unidades, grupos e etapas próprios; quadro na seção 3.4 e registros em A2 |
 | Cap e fallback | Confirmado: avaliar o critério antes do limite, inclusive em 300. Se a condição terminal do procedimento for atendida, registrar parada pelo critério; caso contrário, registrar `n_max_reached`. Preservar estimativa e intervalo observado, quando disponível. Parada pelo critério não equivale à declaração de adequação A5 |
 | Referência | Pendente: tipo, construção, incerteza e suficiência |
 | Parada precoce | Pode produzir estimativa imprecisa ou intervalo com confiabilidade insuficiente |
@@ -69,7 +69,7 @@ Desenho confirmado pelo usuário em 2026-10-05, preservando o cenário atual:
 | Fator residual R | `exp(ε − 0,03²/2)`, positivo, lognormal com esperança 1 |
 | Velocidade de solo G | `max(V + W, 50)` kt; piso na grandeza derivada, não truncamento do vento |
 
-A distribuição-alvo assume independência entre H, V, W e ε e entre replicações. O estimando nominal é `μ = E[fuel_consumed(H, V, W, R; D=150)]` nessa distribuição e nessa versão do modelo. As marginais uniformes do código usam intervalos semiabertos no limite superior, sem diferença para a distribuição contínua ideal.
+A distribuição-alvo assume independência entre H, V, W e ε e entre execuções. O estimando nominal é `μ = E[fuel_consumed(H, V, W, R; D=150)]` nessa distribuição e nessa versão do modelo. As marginais uniformes do código usam intervalos semiabertos no limite superior, sem diferença para a distribuição contínua ideal.
 
 **Motivo:** manter uma bancada nominal já disponível, tornar explícita a população da qual estimamos a média e isolar intervenções adversas posteriores. A escolha não pretende representar frequências reais de operação aeronáutica.
 
@@ -84,23 +84,23 @@ MC foi confirmado para esta aplicação. Essa escolha não altera o papel histó
 - Cobertura/confiabilidade deverá ser avaliada entre campanhas, incluindo incerteza da referência e precisão Monte Carlo.
 - A3 ainda definirá o denominador da métrica relativa, os limiares de aceitação, a regra de incerteza e os casos inconclusivos.
 
-A tolerância é uma escolha inicial de bancada, não requisito operacional de aeronave. Para procedimentos de largura absoluta, A2/A3 devem justificar uma parametrização comparável definida antes das campanhas. Não converter 2% em tolerância absoluta usando a média observada depois dos resultados, nem reescrever silenciosamente a regra original.
+A semi-largura relativa alvo de 2% é uma escolha inicial de bancada, não requisito operacional de aeronave. Para procedimentos de largura absoluta, A2/A3 devem justificar uma parametrização comparável definida antes das campanhas. Não converter 2% em semi-largura alvo absoluta usando a média observada depois dos resultados, nem reescrever silenciosamente a regra original.
 
 ### 3.3 Pendência técnica do desenho amostral
 
-A implementação atual gera as entradas MC e, depois, seeds inteiras por amostra no mesmo gerador do plano. Seeds podem colidir; uma repetição reaplica vento e ruído ao reiniciar o RNG do cenário. Mudar o tamanho do plano também muda as seeds atribuídas ao seu prefixo. O cenário sorteia vento e ruído sucessivamente em seu RNG local.
+A implementação atual gera as entradas MC e, depois, seeds inteiras por execução no mesmo gerador do plano. Seeds podem colidir; uma repetição reaplica vento e ruído ao reiniciar o RNG do cenário. Mudar o tamanho do plano também muda as seeds atribuídas ao seu prefixo. O cenário sorteia vento e ruído sucessivamente em seu RNG local.
 
 **Decisão refinada pelo usuário em 2026-10-05:** gerar um plano MC por campanha e salvá-lo em CSV. Todos os critérios usam esse mesmo arquivo naquela campanha, sem regeneração. Campanhas diferentes têm identificadores e seeds próprias. O requisito anterior de regenerar planos de tamanhos diferentes com prefixo estável deixa de ser necessário: o arquivo salvo preserva as linhas. Se futuramente houver ampliação, acrescentar linhas sem alterar as existentes; essa operação não está implementada nem é necessária para o limite atual de 300.
 
 **Implementação:** `generate-campaign-plans` grava os CSVs e um manifesto de configuração e hashes; `load_campaign_plan` e `inspect-campaign-plan` carregam e validam as entradas sem executar o cenário. A seed de campanha é `seed_inicial + campaign_id - 1`. O gerador MC/LHS legado não foi alterado. Os testes verificam igualdade exata das entradas/seeds após gravação e leitura e recusa de sobrescrita.
 
-Essa persistência resolve a reutilização dos mesmos dados de entrada. Não elimina colisões de seeds do gerador atual nem comprova independência estatística. A política foi revisada na seção 3.5; limitações e regras pré-execução permanecem explícitas. Preparar planos não autoriza executar a campanha principal. A execução online está implementada; o protocolo de avaliação ainda precisa de aprovação. As 1.000 campanhas discutidas são proposta, não dimensionamento principal congelado.
+Essa persistência resolve a reutilização dos mesmos dados de entrada. Não elimina colisões de seeds do gerador atual nem comprova independência estatística. A política foi revisada na seção 3.5; limitações e regras definidas antes da rodada permanecem explícitas. Preparar planos não autoriza executar a campanha principal. A parada operacional está implementada; o protocolo de avaliação ainda precisa de aprovação. As 1.000 campanhas discutidas são proposta, não dimensionamento principal congelado.
 
-### 3.4 Parada durante a execução confirmada
+### 3.4 Parada operacional confirmada
 
 Decisão humana de 2026-10-05:
 
-- **Modo:** online; a campanha termina quando o procedimento atinge a condição terminal.
+- **Modo:** parada operacional; a campanha termina quando o procedimento atinge a condição terminal.
 - **Limite:** no máximo **300 execuções por campanha**, não 300 campanhas.
 - **Lote:** **5 execuções**. Os checkpoints elegíveis começam em 50 e seguem em 55, 60, …, 300.
 - **Parada:** concluir o lote atual e não iniciar o seguinte. Cada execução individual produz seu resultado completo.
@@ -111,20 +111,20 @@ Decisão humana de 2026-10-05:
 
 #### Reconciliação dos recortes aprovados em 07/10/2026
 
-As decisões de implementação posteriores admitem aquisição unitária, grupos e etapas dimensionadas. Não impor lote 5 a procedimentos cuja regra original é diferente. O cap conta todas as chamadas do cenário, inclusive auxiliares; a quantidade usada na estimativa deve ser registrada separadamente.
+As decisões de implementação posteriores admitem aquisição unitária, grupos e etapas dimensionadas. Não impor lote 5 a procedimentos cuja regra original é diferente. O cap conta todas as execuções do cenário, inclusive auxiliares; a quantidade usada na estimativa deve ser registrada separadamente.
 
 | Procedimento | Aquisição de desenvolvimento autorizada | Precisão/saída |
 |---|---|---|
 | C01 — T₂ iid | Mínimo 50, checkpoints de 5 | Largura total relativa 0,04, salvaguarda 1/n; IC normal observado |
-| C02 — STSb relativo | Primeiro checkpoint 230, depois de 10 em 10 | Tolerância relativa 0,02; intervalo multiplicativo somente terminal |
-| C03 — Chow–Robbins | Piloto 50, depois unidades | Média ± d somente terminal; regularizador 1/n |
+| C02 — STSb relativo | Primeiro checkpoint 230, depois de 10 em 10 | Semi-largura relativa 0,02; intervalo multiplicativo somente terminal |
+| C03 — Chow–Robbins | Estágio inicial 50, depois unidades | Média ± d somente terminal; regularizador 1/n |
 | C04 — Steland–Chang | 3 preliminares, estágio inicial dimensionado com mínimo principal 50, complementação inteira | Média principal ± d somente terminal; preliminares excluídas da estimativa, incluídas no custo |
-| C05 — Hu corrigido P5 | Piloto 51, grupos 5, complementação congelada | Média ± d somente terminal |
-| C06 — Hu P₁ | Piloto 51, grupos 5, depois unidades | Média ± d somente terminal |
-| C07/C08 — Agrupados | Piloto de 10 grupos de 5, depois grupos de 5 | Média ± d somente terminal; estimadores de escala distintos |
+| C05 — Hu corrigido P5 | Estágio inicial 51, grupos 5, complementação congelada | Média ± d somente terminal |
+| C06 — Hu P₁ | Estágio inicial 51, grupos 5, depois unidades | Média ± d somente terminal |
+| C07/C08 — Agrupados | Estágio inicial de 10 grupos de 5, depois grupos de 5 | Média ± d somente terminal; estimadores de escala distintos |
 | Naive/Confirmed FWCI | Mínimo 50, checkpoints de 5 | Semi-largura relativa 0,02; confirmed exige confirmações |
 | AsaPy-inspired | Checkpoints de 5, mínimo local 50 | Estabilidade de média e desvio; IC apenas diagnóstico |
-| Fixed budget | Orçamento próprio, referência comparativa de 300 chamadas | Consumo de orçamento, não reconhecimento de precisão |
+| Fixed budget | Orçamento próprio, referência comparativa de 300 execuções | Consumo de orçamento, não reconhecimento de precisão |
 
 Nos recortes C03–C08, `d = 22.31214314840166` e nível nominal 0,95 foram aprovados para desenvolvimento. O valor deriva de 2% de uma referência histórica, não da média acumulada da campanha; não equivale a meta relativa dinâmica nem resolve a referência de A3. Fontes e parâmetros completos: [A2, reconciliação](a2-candidatos.md#8-reconciliação-dos-ports-em-08102026).
 
@@ -152,7 +152,7 @@ O cálculo é teórico, não resultado de campanhas executadas. Uma repetição 
 
 | Cenário | Condição | Quantidade analisada | Pergunta | Situação |
 |---|---|---|---|---|
-| Combustível sintético | Nominal | Média de `fuel_consumed` sob a distribuição da seção 3.1 | Como os procedimentos se comportam sob o perfil de referência? | Distribuição, MC, meta inicial, modo online, mínimo 50, limite 300, lote 5 e regra no limite confirmados; planos persistidos disponíveis; execução online implementada com aquisições próprias; política de seeds e avaliação científica pendentes |
+| Combustível sintético | Nominal | Média de `fuel_consumed` sob a distribuição da seção 3.1 | Como os procedimentos se comportam sob o perfil de referência? | Distribuição, MC, meta inicial, modo de parada operacional, mínimo 50, limite 300, lote 5 e regra no limite confirmados; planos persistidos disponíveis; parada operacional implementada com aquisições próprias; política de seeds e avaliação científica pendentes |
 | Mesmo modelo, com intervenção explícita | Adversa | Média da resposta sob a condição adversa | Qual característica altera precisão, confiabilidade ou custo? | Intervenção e intensidade pendentes |
 
 A condição adversa define sua própria distribuição e média de referência. Não comparar seu erro com a média da condição nominal como se fossem o mesmo alvo.
@@ -172,11 +172,11 @@ Uma hipótese de robustez fora dos pressupostos deve ser registrada prospectivam
 
 | Data | Etapa | Ação e evidência | Resultado ou pendência |
 |---|---|---|---|
-| 2026-10-05 | Preparação / A1 | Consulta à v0.2, ao README e à API do cenário; criação deste registro | Identificado um cenário reutilizável. Proposta de combustível e perfil parcial, sem execução nova |
+| 2026-10-05 | Preparação / A1 | Consulta à v0.2, ao README e à API do cenário; criação deste registro | Identificado um cenário reutilizável. Proposta de combustível e perfil parcial, sem rodada nova |
 | 2026-10-05 | Diagnóstico metodológico | A descrição genérica de “média de combustível” admite entradas fixas ou aleatórias | Explicitar o estimando antes de selecionar procedimentos; não tratar essa escolha como detalhe de implementação |
 | 2026-10-05 | Decisão humana / A1 | Escolhida “Média na campanha” em vez de “Média em condição fixa” | Primeiro cenário: combustível com altitude e velocidade variáveis, vento e ruído; definir distribuição e ranges a seguir |
 
-Nas próximas etapas, registrar a evidência no artefato correspondente e atualizar o checklist com data e referência. Este diário preserva a abertura de A1; o histórico das demais etapas ficará no checklist e em A2–A5. Artefatos gerados ficam em `outputs/`, ligados pelo ID da rodada. Resultados não devem ser preenchidos antes da execução.
+Nas próximas etapas, registrar a evidência no artefato correspondente e atualizar o checklist com data e referência. Este diário preserva a abertura de A1; o histórico das demais etapas ficará no checklist e em A2–A5. Artefatos gerados ficam em `outputs/`, ligados pelo ID da rodada. Resultados não devem ser preenchidos antes da rodada.
 
 ## 7. Revisão da metodologia durante a aplicação
 
