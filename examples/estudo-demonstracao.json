@@ -1,0 +1,310 @@
+{
+  "a1": {
+    "supported_decision": "Nenhuma decisão externa. Estudo de demonstração do HaltSim: ele percorre o plano completo da metodologia em poucos minutos, no cenário sintético de combustível. Os resultados não são evidência sobre os métodos.",
+    "estimand": "Esperança de fuel_consumed na rota de 150 NM, sob a distribuição das entradas da condição nominal.",
+    "response": "fuel_consumed; unidade sintética; escalar positivo.",
+    "sampling_unit": "Uma execução identificada do cenário, com as entradas e a seed dela.",
+    "execution_structure": "independencia",
+    "evaluated_condition": {
+      "scenario": "synthetic-route-model-v1",
+      "inputs": "Altitude uniforme entre 10.000 e 35.000 ft; velocidade uniforme entre 350 e 550 kt; rota fixa de 150 NM.",
+      "sampling": "Monte Carlo (mc).",
+      "nominal_condition": "Vento normal com média 0 kt e desvio-padrão 20 kt; ruído lognormal com sigma 0,03; piso de 50 kt na velocidade de solo.",
+      "mode": "operational_stop"
+    },
+    "quality_target": "Semi-largura relativa alvo de 4% e nível nominal de 95%. A exatidão |x̄ − r| ≤ d tem meta de 95% e tolerância de 85%.",
+    "cost_unit": "Execuções do cenário realizadas na campanha, inclusive as auxiliares.",
+    "early_stop_consequence": "Estimativa imprecisa ou intervalo com confiabilidade insuficiente.",
+    "late_stop_consequence": "Consome execuções além das necessárias para o requisito definido.",
+    "budget": {
+      "n_min": 50,
+      "n_max": 150,
+      "batch_size": 5,
+      "checkpoints": "A cada lote, a partir de n_min: 50, 55, …, 150."
+    },
+    "cap_and_fallback": "Avaliar o critério antes do teto, inclusive em 150. Sem atendimento, registrar n_max_reached e preservar a estimativa e o intervalo observado.",
+    "domain_limits": "Estudo de demonstração do HaltSim. Não transferir a conclusão para outros cenários, condições, metas, lotes ou n_max, nem para o cenário 01.",
+    "justificativas": {
+      "estimand": "Estudo de demonstração do HaltSim: o mesmo estimando do cenário 01 (média na campanha), num cenário que o HaltSim já conhece.",
+      "response": "Nome e unidade vêm do cenário synthetic-route-model-v1. A resposta é positiva por construção.",
+      "sampling_unit": "Estudo de demonstração do HaltSim: a mesma unidade do cenário 01.",
+      "execution_structure": "Na condição nominal, entradas, vento e ruído são independentes entre execuções. O estudo de demonstração não tem condição adversa.",
+      "evaluated_condition": "Estudo de demonstração do HaltSim: só a condição nominal do cenário 01, para a rodada ser curta. O study-campaign só executa parada operacional.",
+      "quality_target": "Estudo de demonstração do HaltSim. A meta de 4% é o dobro da meta do cenário 01: os critérios param perto de 60 execuções. A meta de 95% é o nível nominal dos procedimentos. A tolerância de 85% deixa 10 pontos entre meta e tolerância. Pela regra do Wilson (docs/decisions/2026-10-19-numero-de-campanhas.md), bastam 195 campanhas, e o A3 usa 200.",
+      "cost_unit": "A mesma unidade do cenário 01. O modo parada operacional dá custo realizado.",
+      "budget": "Estudo de demonstração do HaltSim: n_min e lote do cenário 01. O n_max de 150 execuções é cerca de 2,5 vezes a parada esperada (perto de 60), para a rodada caber em poucos minutos.",
+      "cap_and_fallback": "A mesma regra do cenário 01 (A1.12)."
+    }
+  },
+  "a2": {
+    "metodos": [
+      {
+        "identifier": {
+          "name": "chow_robbins",
+          "label": "C03"
+        },
+        "family": "absolute",
+        "role": "candidate",
+        "terminal_objective": "Precisão absoluta da média: semi-largura alvo d = 0,04 · r.",
+        "output_class": null,
+        "observed_evidence": "Variância amostral com regularizador 1/n, testada a cada execução depois do estágio inicial.",
+        "assumptions": "Execuções iid, variância não degenerada e quarto momento finito.",
+        "parameters": {
+          "pilot_size": 50,
+          "confidence_level": 0.95
+        },
+        "declared_guarantee": "Assintótica: limite do tempo de parada. A fonte não demonstra cobertura no índice aleatório.",
+        "available_evidence": "Simulações publicadas com distribuições não normais; regra descrita, sem código nem seeds (metodology/cenario-01-combustivel/a2-candidatos.md, §4).",
+        "supported_modes": [
+          "operational_stop"
+        ],
+        "batch_dependence": "Estágio inicial de 50 execuções, depois aquisição unitária. A regra não usa o lote da campanha.",
+        "cap_and_fallback": null,
+        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
+        "known_risks": "Exatidão abaixo do nível nominal em amostra finita. Com d = 0,04 · r, o estágio inicial de 50 fica perto do tamanho de parada.",
+        "compatibility": "compativel",
+        "eligible_for_a5": true,
+        "forbidden_transfer": "Não estender a garantia para precisão relativa, outra semi-largura alvo ou condições adversas.",
+        "justificativas": {
+          "identifier": "Estudo de demonstração do HaltSim: critério estatístico de precisão absoluta, com decisão própria (docs/decisions/2026-10-07-c03-chow-robbins.md).",
+          "role": "Estudo de demonstração do HaltSim: critério estatístico avaliado no A5.",
+          "terminal_objective": "Estudo de demonstração do HaltSim. Conjunto de comparação único, como no cenário 01 (A3 U20): mesma saída (estimativa da média), mesmos requisitos S e mesmo teto.",
+          "parameters": "Estudo de demonstração do HaltSim: os mesmos valores do cenário 01. A semi-largura alvo d = 0,04 · r vem da condição.",
+          "supported_modes": "Estudo de demonstração do HaltSim: o study-campaign só executa parada operacional.",
+          "related_baseline": "Estudo de demonstração do HaltSim: o orçamento fixo é o comparador de custo.",
+          "compatibility": "Objetivo (precisão da média) e saída (estimativa e intervalo nativo) compatíveis com o perfil. Na condição nominal, as execuções são iid.",
+          "eligible_for_a5": "Estudo de demonstração do HaltSim. Objetivo avaliado: precisão absoluta da média."
+        }
+      },
+      {
+        "identifier": {
+          "name": "naive_fwci",
+          "label": "Naive"
+        },
+        "family": "relative",
+        "role": "candidate",
+        "terminal_objective": "Precisão relativa da média: semi-largura relativa ε = 0,04 do intervalo t.",
+        "output_class": null,
+        "observed_evidence": "Semi-largura do intervalo t relativa à média, a cada lote a partir de n_min.",
+        "assumptions": "Execuções iid e média não nula.",
+        "parameters": {
+          "n_min": 50,
+          "batch_size": 5,
+          "relative_epsilon": 0.04,
+          "confidence_level": 0.95
+        },
+        "declared_guarantee": "Nenhuma: o intervalo t convencional não garante cobertura no índice de parada.",
+        "available_evidence": "Critério estatístico local do HaltSim (stopping/naive_fwci_procedure.py), avaliado no cenário 01.",
+        "supported_modes": [
+          "operational_stop"
+        ],
+        "batch_dependence": "Testa a cada lote de 5 execuções, a partir de n_min = 50. Exige lotes completos.",
+        "cap_and_fallback": null,
+        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
+        "known_risks": "Parada prematura: o primeiro checkpoint com semi-largura abaixo de ε pode vir de uma variância subestimada.",
+        "compatibility": "compativel",
+        "eligible_for_a5": true,
+        "forbidden_transfer": "Não estender o resultado para outra ε, outro lote ou outra condição.",
+        "justificativas": {
+          "identifier": "Estudo de demonstração do HaltSim: critério estatístico local de precisão relativa.",
+          "role": "Estudo de demonstração do HaltSim: critério estatístico avaliado no A5.",
+          "terminal_objective": "Estudo de demonstração do HaltSim. Conjunto de comparação único, como no cenário 01 (A3 U20): mesma saída (estimativa da média), mesmos requisitos S e mesmo teto.",
+          "parameters": "Estudo de demonstração do HaltSim: n_min, lote e nível do cenário 01. ε = 0,04 é igual à precisão relativa do A3.",
+          "supported_modes": "Estudo de demonstração do HaltSim: o study-campaign só executa parada operacional.",
+          "related_baseline": "Estudo de demonstração do HaltSim: o orçamento fixo é o comparador de custo.",
+          "compatibility": "Objetivo (precisão da média) e saída (estimativa e intervalo t) compatíveis com o perfil. Sem garantia sequencial: o A3 julga a exatidão.",
+          "eligible_for_a5": "Estudo de demonstração do HaltSim. Objetivo avaliado: precisão relativa da média."
+        }
+      },
+      {
+        "identifier": {
+          "name": "asapy_relative_change",
+          "label": "AsaPy-inspired"
+        },
+        "family": "stability",
+        "role": "diagnostic_baseline",
+        "terminal_objective": "Estabilidade relativa da média e do desvio-padrão entre lotes.",
+        "output_class": null,
+        "observed_evidence": "Variação relativa da média e do desvio-padrão entre lotes consecutivos.",
+        "assumptions": "Nenhum pressuposto estatístico declarado: heurística local inspirada no basic_stop do AsaPy.",
+        "parameters": {
+          "n_min": 50,
+          "batch_size": 5,
+          "asapy_threshold": 0.02,
+          "confidence_level": 0.95
+        },
+        "declared_guarantee": "Nenhuma: estabilidade não garante precisão.",
+        "available_evidence": "Heurística local do HaltSim (stopping/asapy_inspired_procedure.py), sem importar o AsaPy; avaliada no cenário 01.",
+        "supported_modes": [
+          "operational_stop"
+        ],
+        "batch_dependence": "Compara lotes consecutivos de 5 execuções, a partir de n_min = 50.",
+        "cap_and_fallback": null,
+        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
+        "known_risks": "Falso platô: a média fica estável longe de r.",
+        "compatibility": "incerta",
+        "eligible_for_a5": true,
+        "forbidden_transfer": "Não atribuir o resultado ao AsaPy original.",
+        "justificativas": {
+          "identifier": "Estudo de demonstração do HaltSim: comparador da prática atual (docs/decisions/2026-10-07-online-confirmed-asapy.md).",
+          "role": "Estudo de demonstração do HaltSim: comparador da prática atual (U28 e U29), como no cenário 01.",
+          "terminal_objective": "Estudo de demonstração do HaltSim. Conjunto de comparação único, como no cenário 01 (A3 U20): mesma saída (estimativa da média), mesmos requisitos S e mesmo teto.",
+          "parameters": "Estudo de demonstração do HaltSim: os mesmos valores do cenário 01. O limiar AsaPy mede estabilidade e não equivale à precisão relativa ε.",
+          "supported_modes": "Estudo de demonstração do HaltSim: o study-campaign só executa parada operacional.",
+          "related_baseline": "Estudo de demonstração do HaltSim: o orçamento fixo é o comparador de custo.",
+          "compatibility": "Objetivo terminal diferente: estabilidade. Hipótese avaliada no A3: a estimativa da regra de estabilidade cumpre a exatidão |x̄ − r| ≤ d. O A5 não supõe que estabilidade implique precisão.",
+          "eligible_for_a5": "Estudo de demonstração do HaltSim. Objetivo avaliado: a mesma exatidão dos critérios estatísticos."
+        }
+      },
+      {
+        "identifier": {
+          "name": "fixed_budget",
+          "label": "Fixed"
+        },
+        "family": "fixed_budget",
+        "role": "fixed_budget_baseline",
+        "terminal_objective": "Consumo do orçamento: n_max da condição (150 execuções).",
+        "output_class": null,
+        "observed_evidence": "Nenhuma: conta as execuções até o orçamento.",
+        "assumptions": "Nenhum.",
+        "parameters": {},
+        "declared_guarantee": "Nenhuma sobre precisão.",
+        "available_evidence": "Comparador local do HaltSim (stopping/fixed_budget_procedure.py).",
+        "supported_modes": [
+          "operational_stop"
+        ],
+        "batch_dependence": "Executa o orçamento inteiro; o lote não muda o resultado.",
+        "cap_and_fallback": null,
+        "related_baseline": "Nenhum: o orçamento fixo é o comparador de custo.",
+        "known_risks": "Custo máximo em toda campanha; não reconhece precisão.",
+        "compatibility": "compativel",
+        "eligible_for_a5": false,
+        "forbidden_transfer": "Não usar a média do orçamento fixo como referência r.",
+        "justificativas": {
+          "identifier": "Estudo de demonstração do HaltSim: comparador de custo.",
+          "role": "Estudo de demonstração do HaltSim: comparador de custo, como no cenário 01.",
+          "terminal_objective": "Estudo de demonstração do HaltSim: consumir o orçamento; fora do conjunto de comparação do A5.",
+          "parameters": "Sem parâmetros no cartão: o orçamento vem do n_max da condição.",
+          "supported_modes": "Estudo de demonstração do HaltSim: o study-campaign só executa parada operacional.",
+          "related_baseline": "Estudo de demonstração do HaltSim: é a base de comparação dos outros métodos.",
+          "compatibility": "Comparador de custo realizado no mesmo desenho; fora do escopo A5.",
+          "eligible_for_a5": "Estudo de demonstração do HaltSim: não persegue o objetivo de precisão e não recebe A5."
+        }
+      }
+    ]
+  },
+  "a3": {
+    "execucao": {
+      "protocol_version": "demonstracao-v1",
+      "master_seed": 20261008,
+      "scenario": {
+        "label": "synthetic-route-model-v1",
+        "route_distance_nm": 150.0,
+        "altitude_range_ft": [
+          10000.0,
+          35000.0
+        ],
+        "speed_range_kt": [
+          350.0,
+          550.0
+        ],
+        "sampling_method": "mc",
+        "wind_mean_kt": 0.0,
+        "wind_standard_deviation_kt": 20.0,
+        "noise_sigma": 0.03
+      },
+      "reference_plan": {
+        "preliminary_purpose": 10,
+        "final_purpose": 11,
+        "preliminary_sample_count": 1000,
+        "relative_half_width_target": 0.002,
+        "confidence_level": 0.99
+      },
+      "campaigns": {
+        "purpose": 12,
+        "count": 200
+      },
+      "conditions": [
+        {
+          "name": "nominal",
+          "index": 0,
+          "n_max": 150,
+          "model": {
+            "kind": "nominal"
+          },
+          "reference": null
+        }
+      ],
+      "requirements": {
+        "relative_precision": 0.04,
+        "rate_confidence_level": 0.95,
+        "mean_confidence_level": 0.95,
+        "S1": {
+          "target": 0.9,
+          "tolerance": 0.9
+        },
+        "S2": {
+          "target": 0.9,
+          "tolerance": 0.9
+        },
+        "accuracy": {
+          "target": 0.95,
+          "tolerance": 0.85
+        }
+      }
+    },
+    "protocolo": {
+      "reference_sufficiency": "Uma referência MC independente na condição nominal: preliminar de 1.000 execuções e tamanho final fixado pela preliminar, com semi-largura relativa alvo de 0,2% a 99%. Se o alvo falhar, estender pela mesma regra até atingi-lo.",
+      "adverse_assumptions": {},
+      "used_seed_purposes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "numeric_tolerances": {
+        "rtol": 1e-12,
+        "atol": 1e-10
+      },
+      "selection": {
+        "rule": "Vence o candidato adequado com menor custo médio. Custo médio idêntico é empate, e todos os empatados vencem.",
+        "delta": 0
+      },
+      "unused_extensions": {
+        "post_stop_retreat": "A parada operacional não coleta a trajetória depois da parada.",
+        "batch_sensitivity": "O estudo fixa o lote de 5 execuções e declara outros lotes fora da transferência (U24).",
+        "false_plateau": "A v0.3 não o define de forma operacional.",
+        "local_stability": "A v0.3 não a define de forma operacional.",
+        "overshoot": "A v0.3 não o define de forma operacional."
+      },
+      "failures_and_exclusions": "Sem retry automático. Uma falha técnica preserva a evidência e interrompe a rodada para diagnóstico. n_max_reached e budget_insufficient entram nas taxas e falham o S1. source_exhausted e failed são investigação T.",
+      "outliers": "Nenhuma exclusão de outliers.",
+      "transfer_limits": "Estudo de demonstração do HaltSim. Cenário sintético; o consumo é métrica da bancada. O resultado não é evidência sobre os métodos e não vale para o cenário 01, outras metas, outro lote, outro n_max ou condições adversas.",
+      "prior_expectations": {
+        "C03": {
+          "nominal": "Adequado, com ou sem ressalva de tolerância. Motivo: o U26 do cenário 01 espera exatidão nominal perto de 94%, acima da tolerância de 85%."
+        },
+        "Naive": {
+          "nominal": "Adequado. Motivo: o U26 do cenário 01 espera exatidão nominal perto de 95%."
+        },
+        "AsaPy-inspired": {
+          "nominal": "Inadequado. Motivo: o U26 do cenário 01 espera exatidão nominal perto de 68%, abaixo da tolerância de 85%."
+        }
+      },
+      "amendments": [],
+      "sensitivity_and_favoritism": "Checagem documental: (1) a condição nominal vem do cenário 01, escolhida sem rodar critérios; (2) não há condição adversa, então nenhum pressuposto é testado; (3) o comparador da prática atual (AsaPy-inspired) foi fixado antes da rodada. Sensibilidade: limitação declarada.",
+      "justificativas": {
+        "reference_sufficiency": "Estudo de demonstração do HaltSim. A razão entre a incerteza da referência e d é a do cenário 01: 0,2% contra 4% (no cenário 01, 0,1% contra 2%). A referência leva poucos segundos.",
+        "adverse_assumptions": "Estudo de demonstração do HaltSim: só a condição nominal, sem condição adversa. A falta de condição adversa é limitação declarada (U24 e U28).",
+        "used_seed_purposes": "Estudo de demonstração do HaltSim com a seed-mestra do cenário 01 (20261008). Os propósitos 0–4 já foram usados no cenário 01 e não são reutilizados. Este estudo usa propósitos novos: 10 e 11 na referência e 12 na campanha.",
+        "numeric_tolerances": "Estudo de demonstração do HaltSim: as mesmas tolerâncias do cenário 01 (U09).",
+        "selection": "Estudo de demonstração do HaltSim: a mesma regra do cenário 01 (U11), fixada antes da rodada.",
+        "unused_extensions": "Estudo de demonstração do HaltSim: as mesmas extensões não usadas do cenário 01 (U12).",
+        "failures_and_exclusions": "Estudo de demonstração do HaltSim: a mesma regra do cenário 01 (U17).",
+        "outliers": "Estudo de demonstração do HaltSim: a mesma regra do cenário 01 (U18).",
+        "sensitivity_and_favoritism": "Estudo de demonstração do HaltSim: a mesma checagem do cenário 01 (U28)."
+      }
+    }
+  }
+}

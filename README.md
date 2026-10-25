@@ -121,6 +121,12 @@ uv run streamlit run src/sandbox_aero/study_app/main.py
 - O `.streamlit/config.toml` limita o app a esta máquina (`localhost`) e desliga a telemetria do Streamlit.
 - Nesta versão, as 8 telas só mostram o título e o que vão fazer.
 
+Dois registros de estudo prontos ficam em `examples/`:
+
+- `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `metodology/cenario-01-combustivel/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
+- `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela T4 calcular.
+- Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
+
 <a id="campanha-online-independente"></a>
 
 ## Campanha independente em parada operacional
