@@ -28,6 +28,7 @@ Documentos centrais:
 - `src/sandbox_aero/cli.py` — CLI `sandbox-aero`.
 - `src/sandbox_aero/online_cli.py` — composição da campanha independente em parada operacional.
 - `src/sandbox_aero/study_cli.py` — subcomandos do estudo de simulação (`study-*`).
+- `src/sandbox_aero/study_app/` — assistente da metodologia (protótipo em Streamlit).
 - `src/sandbox_aero/models/` — modelos puros do cenário.
 - `src/sandbox_aero/scenarios/` — cenário de rota e adaptador de execução.
 - `src/sandbox_aero/sampling/` — porta de amostragem (MC, LHS), planos salvos, fontes de amostras e trajetória gravada (replay).
@@ -106,6 +107,19 @@ uv run sandbox-aero study-evaluate --run-dir outputs/<rodada> --output-dir outpu
 - Uma falha técnica preserva a evidência e para a rodada, sem retry. `n_max_reached` nunca conta como sucesso.
 
 A condição sem referência `r` não roda: rode `study-reference` antes e copie `r` para a configuração. Uma configuração reduzida, só para testes, está em `tests/fixtures/study-config-reduced.json`.
+
+## Assistente da metodologia (protótipo)
+
+O assistente é um app Streamlit local. Ele leva uma pessoa pelas etapas da metodologia, da tela T0 Estudo à tela T7 Resultados. Ele é um adaptador de entrada, como a CLI: só chama o módulo `study/`.
+
+```bash
+uv run streamlit run src/sandbox_aero/study_app/main.py
+```
+
+- O Streamlit fica no grupo de dependências `ui`. O `uv` instala os grupos `dev` e `ui` por padrão.
+- O comando abre o app no navegador. Use a barra lateral para trocar de tela.
+- O `.streamlit/config.toml` limita o app a esta máquina (`localhost`) e desliga a telemetria do Streamlit.
+- Nesta versão, as 8 telas só mostram o título e o que vão fazer.
 
 <a id="campanha-online-independente"></a>
 
