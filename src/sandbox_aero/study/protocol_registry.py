@@ -25,6 +25,7 @@ from sandbox_aero.study.run_outputs import replace_json
 
 JUSTIFICATIONS = "justificativas"
 SECTIONS = ("a1", "a2", "a3")
+REGISTRY_FILE = "estudo.json"  # registry file inside a study folder (context §5.2)
 
 # A shape is None (leaf), a mapping of allowed keys, a one-item list (shape of every item)
 # or a function of the mapping value that returns its allowed keys.
@@ -111,6 +112,15 @@ def save_registry(registry: Mapping[str, Any], path: Path) -> Path:
     """Atomic write; refuses a registry that ``load_registry`` would refuse."""
     _check(registry, REGISTRY_SHAPE, "")
     return replace_json(path, registry)
+
+
+def create_study(registry: Mapping[str, Any], folder: Path) -> Path:
+    """Write ``registry`` as the registry of a new study folder; an existing folder is refused."""
+    _check(registry, REGISTRY_SHAPE, "")
+    if folder.exists():
+        raise ValueError(f"A pasta {folder} já existe. Escolha uma pasta nova.")
+    folder.mkdir(parents=True)
+    return save_registry(registry, folder / REGISTRY_FILE)
 
 
 def export_a3_config(registry: Mapping[str, Any]) -> dict[str, Any]:

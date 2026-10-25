@@ -5,7 +5,9 @@ import pytest
 
 from sandbox_aero.study.config import parse_study_config
 from sandbox_aero.study.protocol_registry import (
+    REGISTRY_FILE,
     a3_hash,
+    create_study,
     export_a3_config,
     load_registry,
     new_card,
@@ -201,3 +203,15 @@ def test_section_hash_changes_only_with_its_own_section(reduced):
     assert section_hash(registry, "a2") != before["a2"]
     with pytest.raises(ValueError, match="aprovacoes"):
         section_hash(registry, "aprovacoes")
+
+
+def test_create_study_writes_the_registry_in_a_new_folder_and_refuses_an_existing_one(tmp_path):
+    folder = tmp_path / "estudos" / "novo"
+    path = create_study(new_registry(), folder)
+    assert path == folder / REGISTRY_FILE
+    assert load_registry(path) == new_registry()
+    with pytest.raises(ValueError, match="já existe"):
+        create_study(new_registry(), folder)
+    with pytest.raises(ValueError, match="unknown key extra"):
+        create_study({**new_registry(), "extra": 1}, tmp_path / "invalido")
+    assert not (tmp_path / "invalido").exists()  # an invalid registry leaves no folder
