@@ -14,6 +14,8 @@ import streamlit as st
 from sandbox_aero.study.protocol_registry import JUSTIFICATIONS
 from sandbox_aero.study.protocol_schema import FieldSpec, FieldType, Part
 
+BOOLEAN_LABELS = {True: "Sim", False: "Não"}
+
 
 def section_input(
     specs: tuple[FieldSpec, ...], values: Mapping[str, Any], *, key: str
@@ -56,6 +58,7 @@ def field_input(spec: FieldSpec, value: Any, justification: Any, *, key: str) ->
                 spec.field_type,
                 value,
                 choices=spec.choices,
+                item_type=spec.item_type,
                 help=spec.help,
                 disabled=disabled,
                 key=key,
@@ -85,7 +88,10 @@ def _parts_input(
     }
     if not isinstance(value, dict) and all(item is None for item in shown.values()):
         return value  # an absent or malformed value stays as it is until a part is filled
-    return {**original, **shown}  # keeps keys outside the parts; Gate checks report them
+    result = dict(original)  # keeps keys outside the parts; Gate checks report them
+    for name, item in shown.items():
+        _put(result, name, item)  # an absent part stays absent while it is empty
+    return result
 
 
 def _control(
@@ -94,6 +100,7 @@ def _control(
     value: Any,
     *,
     choices: tuple[str, ...],
+    item_type: FieldType | None = None,
     help: str | None,
     disabled: bool,
     key: str,
@@ -107,14 +114,37 @@ def _control(
         case FieldType.INTEGER:
             return st.number_input(label, value=value, step=1, **common)
         case FieldType.BOOLEAN:
-            return st.checkbox(label, value=bool(value), **common)
+            # Three states: an absent answer stays None, so the Gate check reports it.
+            return _select(label, tuple(BOOLEAN_LABELS), value, format_func=_yes_no, **common)
         case FieldType.ENUM:
-            # A value outside the domain stays visible; the Gate check reports it.
-            options = choices if value is None or value in choices else (*choices, value)
-            index = None if value is None else options.index(value)
-            return st.selectbox(label, options, index=index, placeholder="Escolha", **common)
-    # shortcut: lists and free mappings have no control yet; add one when a screen needs it.
+            return _select(label, choices, value, **common)
+        case FieldType.LIST if item_type is FieldType.ENUM:
+            chosen = value if isinstance(value, list) else []
+            options = (*choices, *(item for item in chosen if item not in choices))
+            selected = st.multiselect(
+                label, options, default=chosen, placeholder="Escolha", **common
+            )
+            return selected if selected or value is not None else None
+        case FieldType.MAPPING:
+            # A free mapping is edited through parts that the screen gets from the core
+            # (for example, the parameters of the method); without parts it is read-only.
+            st.markdown(f"**{label}**", help=help)
+            st.json(value or {})
+            return value
+    # shortcut: lists of numbers or of mappings (A3 U08, U27) have no control yet; add one
+    # with the screen that needs it.
     raise NotImplementedError(f"No form control for {field_type.value} without parts: {label}")
+
+
+def _select(label: str, options: tuple[Any, ...], value: Any, **kwargs: Any) -> Any:
+    # A value outside the domain stays visible; the Gate check reports it.
+    options = options if value is None or value in options else (*options, value)
+    index = None if value is None else options.index(value)
+    return st.selectbox(label, options, index=index, placeholder="Escolha", **kwargs)
+
+
+def _yes_no(option: Any) -> str:
+    return BOOLEAN_LABELS.get(option, str(option))
 
 
 def _example_text(spec: FieldSpec) -> str:

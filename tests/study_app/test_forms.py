@@ -34,3 +34,23 @@ def test_a_decision_field_is_editable_and_asks_for_its_justification():
         "Exemplo do cenário 01: Execuções do cenário realizadas na campanha, "
         "inclusive as auxiliares."
     ]
+
+
+def draw_eligibility(value):
+    """App that draws the A2.17 boolean decision and writes the value it returns."""
+    import streamlit as st
+
+    from sandbox_aero.study.protocol_schema import CARD_FIELDS
+    from sandbox_aero.study_app.forms import field_input
+
+    spec = next(spec for spec in CARD_FIELDS if spec.id == "A2.17")
+    st.write(repr(field_input(spec, value, None, key="field")[0]))
+
+
+def test_an_unanswered_boolean_decision_stays_absent_and_an_answer_is_kept():
+    app = AppTest.from_function(draw_eligibility, args=(None,)).run()
+    assert not app.exception
+    assert app.selectbox[0].value is None
+    assert app.markdown[-1].value == "None"
+    app.selectbox[0].set_value(False).run()
+    assert app.markdown[-1].value == "False"

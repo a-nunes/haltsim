@@ -19,6 +19,7 @@ from sandbox_aero.study.protocol_registry import (
     JUSTIFICATIONS,
     SECTIONS,
     a3_hash,
+    card_label,
     export_a3_config,
     section_hash,
 )
@@ -108,7 +109,7 @@ def artifact_markdown(registry: Mapping[str, Any]) -> dict[str, str]:
     a1 = [line for spec in A1_FIELDS for line in _field(spec, registry["a1"], "##")]
     a2 = []
     for number, card in enumerate(registry["a2"]["metodos"], start=1):
-        a2 += [f"## Cartão {number}: {_card_label(card, number)}", ""]
+        a2 += [f"## Cartão {number}: {card_label(card, number)}", ""]
         a2 += [line for spec in CARD_FIELDS for line in _field(spec, card, "###")]
     a3 = []
     for item in U_ITEMS:
@@ -272,7 +273,7 @@ def _source(source: ItemSource, registry: Mapping[str, Any]) -> list[str]:
         lines += _value(
             "Valor",
             {
-                _card_label(card, number): {key: card.get(key) for key in source.where}
+                card_label(card, number): {key: card.get(key) for key in source.where}
                 for number, card in enumerate(cards, start=1)
             },
         )
@@ -297,11 +298,6 @@ def _resolve(value: Any, path: str) -> Any:
         }
     child = value.get(head)
     return _resolve(child, rest) if rest and isinstance(child, dict) else child
-
-
-def _card_label(card: Mapping[str, Any], number: int) -> str:
-    identifier = card.get("identifier") or {}
-    return identifier.get("label") or identifier.get("name") or f"Cartão {number}"
 
 
 def _value(label: str, value: Any) -> list[str]:

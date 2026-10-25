@@ -13,8 +13,10 @@ from sandbox_aero.study.protocol_schema import (
     PROTOCOL_FIELDS,
     U_ITEMS,
     Artifact,
+    FieldType,
     ItemClass,
     Source,
+    parameter_parts,
     validate_value,
 )
 
@@ -140,3 +142,12 @@ def test_labels_and_help_use_glossary_terms():
 def test_every_scenario_01_example_passes_its_own_validation():
     for spec in ALL_FIELDS:
         assert validate_value(spec, spec.example, justification="Exemplo do cenário 01.") == ()
+
+
+def test_editable_parameters_of_chow_robbins_leave_out_the_derived_half_width():
+    parts = {part.key: part.field_type for part in parameter_parts("chow_robbins")}
+    assert parts == {"pilot_size": FieldType.INTEGER, "confidence_level": FieldType.NUMBER}
+
+
+def test_fixed_budget_has_no_editable_parameter_because_sample_count_is_n_max():
+    assert parameter_parts("fixed_budget") == ()
