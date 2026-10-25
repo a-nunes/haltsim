@@ -7,7 +7,7 @@ Sandbox experimental mínimo para avaliar critérios de parada em simulações e
 Este projeto é uma bancada experimental local e reprodutível (HaltSim) para avaliar critérios de parada de campanhas Monte Carlo. Ele oferece:
 
 - amostragem como porta, com adaptadores Monte Carlo (MC) e LHS;
-- procedimentos de parada independentes, executados online em lotes;
+- procedimentos de parada independentes, executados em parada operacional, em lotes;
 - dois modos de avaliação: parada operacional e replay (trajetória gravada);
 - resultados com manifesto, hashes e custo qualificado.
 
@@ -20,12 +20,13 @@ Documentos centrais:
 - Metodologia: [`docs/metodologia-experimental-v0.3.md`](docs/metodologia-experimental-v0.3.md).
 - Decisões: [`docs/decisions/`](docs/decisions/).
 - Aplicação por cenário: [`metodology/`](metodology/README.md).
+- Termos (linguagem ubíqua): [`metodology/glossario.md`](metodology/glossario.md).
 - Arquitetura: [`docs/analise-arquitetura/`](docs/analise-arquitetura/README.md).
 
 ## Organização
 
 - `src/sandbox_aero/cli.py` — CLI `sandbox-aero`.
-- `src/sandbox_aero/online_cli.py` — composição da campanha online.
+- `src/sandbox_aero/online_cli.py` — composição da campanha independente em parada operacional.
 - `src/sandbox_aero/study_cli.py` — subcomandos do estudo de simulação (`study-*`).
 - `src/sandbox_aero/models/` — modelos puros do cenário.
 - `src/sandbox_aero/scenarios/` — cenário de rota e adaptador de execução.
@@ -84,7 +85,7 @@ uv run python repro/sige-2026/generate_boxplot_amostras.py
 uv run pytest tests/repro/test_sige_2026_empirical_coverage.py
 ```
 
-O script usa o runner online e os procedimentos atuais. A referência LHS e as decisões de orçamento fixo, Naive e Confirmed coincidem com o artigo. O AsaPy-inspired diverge, porque a regra mudou em 05/10/2026. Os números exatos do artigo vêm da tag `sige-2026-publicado`. Ver [`repro/sige-2026/README.md`](repro/sige-2026/README.md).
+O script usa o runner de parada operacional e os procedimentos atuais. A referência LHS e as decisões de orçamento fixo, Naive e Confirmed coincidem com o artigo. O AsaPy-inspired diverge, porque a regra mudou em 05/10/2026. Os números exatos do artigo vêm da tag `sige-2026-publicado`. Ver [`repro/sige-2026/README.md`](repro/sige-2026/README.md).
 
 ## Estudo de simulação (campanha principal)
 
@@ -106,9 +107,11 @@ uv run sandbox-aero study-evaluate --run-dir outputs/<rodada> --output-dir outpu
 
 A condição sem referência `r` não roda: rode `study-reference` antes e copie `r` para a configuração. Uma configuração reduzida, só para testes, está em `tests/fixtures/study-config-reduced.json`.
 
-## Campanha online independente
+<a id="campanha-online-independente"></a>
 
-O caminho online lê um plano de campanha já salvo, sem gerar entradas. Para replay, use `record_trajectory` e `RecordedTrajectory` (`sampling/recorded_trajectory.py`): a trajetória é simulada uma vez e servida a cada procedimento. O manifesto registra `evaluation_mode` e `cost_status` (`realized` ou `virtual`).
+## Campanha independente em parada operacional
+
+O caminho de parada operacional (subcomando `run-online-campaign`) lê um plano de campanha já salvo, sem gerar entradas. Para replay, use `record_trajectory` e `RecordedTrajectory` (`sampling/recorded_trajectory.py`): a trajetória é simulada uma vez e servida a cada procedimento. O manifesto registra `evaluation_mode` e `cost_status` (`realized` ou `virtual`).
 
 ```bash
 uv run sandbox-aero generate-campaign-plans --method mc --campaign-count 1 --sample-count 300 --seed 2026 --output-dir outputs/online_demo/plans
@@ -116,9 +119,9 @@ uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/ca
 uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/campaign_0001.csv --output-dir outputs/online_demo/fixed --procedure fixed_budget --n-max 300 --fixed-budget 300 --code-revision 097c0a9-dirty-development
 ```
 
-Use diretórios novos e substitua `--code-revision` pela revisão/estado real do código. As configurações são exemplos de desenvolvimento, não aprovação de A3. O custo representa chamadas realizadas; métodos separados repetem suas próprias execuções, sem cache compartilhado.
+Use diretórios novos e substitua `--code-revision` pela revisão/estado real do código. As configurações são exemplos de desenvolvimento, não aprovação de A3. O custo representa execuções realizadas; métodos separados repetem suas próprias execuções, sem cache compartilhado.
 
-O resultado contém `observations.csv`, `events.json`, `outcome.json` e `manifest.json` com configuração resolvida, hash da fonte, versões declaradas, custo, tentativas e estado operacional. Intervalo ausente é `null`, não zero nem IC t inventado. `INCOMPLETE` indica falha de exportação; um manifesto pode registrar execução `failed` com exportação completa. `load_campaign_result_files(Path(...))`, em `sandbox_aero.reporting.campaign_results`, verifica versão e hashes para reanálise sem cenário.
+O resultado contém `observations.csv`, `events.json`, `outcome.json` e `manifest.json` com configuração resolvida, hash da fonte, versões declaradas, custo, tentativas e estado operacional. Intervalo ausente é `null`, não zero nem IC t inventado. `INCOMPLETE` indica falha de exportação; um manifesto pode registrar rodada `failed` com exportação completa. `load_campaign_result_files(Path(...))`, em `sandbox_aero.reporting.campaign_results`, verifica versão e hashes para reanálise sem cenário.
 
 Estados: `completed`, `n_max_reached`, `source_exhausted`, `budget_insufficient` (pedido indivisível não cabe) e `failed`. Pedido parcial só é permitido pelo procedimento; naive exige lotes completos. No cap, terminal do método tem precedência. CLI retorna 1 em falha operacional, 2 para entrada/IO inválidos; cap/exaustão são resultados explícitos, não promessa de precisão.
 
@@ -153,7 +156,7 @@ uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/ca
 uv run pytest tests/stopping/test_chow_robbins_procedure.py tests/test_online_cli.py
 ```
 
-O plano deve existir e o destino deve ser novo. Piloto 50, seguido de aquisição unitária, quantil normal e variância amostral + 1/n. Intervalo nativo terminal é média ± d; sob cap sem atendimento, média disponível e intervalo ausente. `--n-min`, `--batch-size` e `--relative-epsilon` não parametrizam Chow–Robbins. Não confundir d absoluto com 2% dinâmicos ou garantia finita de cobertura.
+O plano deve existir e o destino deve ser novo. Estágio inicial 50, seguido de aquisição unitária, quantil normal e variância amostral + 1/n. Intervalo nativo terminal é média ± d; sob cap sem atendimento, média disponível e intervalo ausente. `--n-min`, `--batch-size` e `--relative-epsilon` não parametrizam Chow–Robbins. Não confundir d absoluto com 2% dinâmicos ou garantia finita de cobertura.
 
 ### C04 — Steland–Chang
 
@@ -175,7 +178,7 @@ uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/ca
 uv run pytest tests/stopping/test_hu_multistage_procedure.py tests/test_online_cli.py
 ```
 
-Piloto51 → grupos5 → complementação inteira calculada uma vez; correção ε=(z²+5)/(2ρ) registrada no manifesto. Arredondamento final usa ceil, não floor+1. Todas as observações entram na média. Intervalo só na conclusão; grupos/complementação não cabíveis são recusados sem uso de dados futuros. Método pressupõe iid normal: aplicação no combustível é exploratória fora dessa hipótese e não demonstra cobertura finita95%.
+Estágio inicial 51 → grupos5 → complementação inteira calculada uma vez; correção ε=(z²+5)/(2ρ) registrada no manifesto. Arredondamento final usa ceil, não floor+1. Todas as execuções entram na média. Intervalo só na conclusão; grupos/complementação não cabíveis são recusados sem uso de dados futuros. Método pressupõe iid normal: aplicação no combustível é exploratória fora dessa hipótese e não demonstra cobertura finita95%.
 
 ### C06 — Hu double-sequential
 
@@ -186,7 +189,7 @@ uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/ca
 uv run pytest tests/stopping/test_hu_double_sequential_procedure.py tests/test_online_cli.py
 ```
 
-Piloto51 → grupos5 → unidades1; condição final verificada no próprio checkpoint da transição. Não contém correção ε, regularizador1/n ou horizonte congelado. Intervalo fixo só na conclusão. Hipótese iid normal e regime de piloto crescente não são demonstrados no combustível; aplicação exploratória, sem garantia finita95%.
+Estágio inicial 51 → grupos5 → unidades1; condição final verificada no próprio checkpoint da transição. Não contém correção ε, regularizador1/n ou horizonte congelado. Intervalo fixo só na conclusão. Hipótese iid normal e regime de estágio inicial crescente não são demonstrados no combustível; aplicação exploratória, sem garantia finita95%.
 
 ### C07 — Contrastes agrupados P₁,k
 
@@ -197,7 +200,7 @@ uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/ca
 uv run pytest tests/stopping/test_grouped_contrast_procedure.py tests/test_online_cli.py
 ```
 
-Piloto10 grupos (50 pontos) → grupos5. Escala estimada por primeiro elemento de cada grupo menos média dos outros, com normalização da fonte; não variância global nem variância intragrupo comum. Preservar ordem do CSV. Média terminal usa todos os pontos; cap/refusal sem intervalo inventado. Fonte exige iid normal, k5 é parametrização local e combustível exploratório fora dessa hipótese.
+Estágio inicial de 10 grupos (50 pontos) → grupos5. Escala estimada por primeiro elemento de cada grupo menos média dos outros, com normalização da fonte; não variância global nem variância intragrupo comum. Preservar ordem do CSV. Média terminal usa todos os pontos; cap/refusal sem intervalo inventado. Fonte exige iid normal, k5 é parametrização local e combustível exploratório fora dessa hipótese.
 
 ### C08 — Variâncias intragrupo P#₁,k
 
@@ -208,7 +211,7 @@ uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/ca
 uv run pytest tests/stopping/test_grouped_variance_procedure.py tests/test_online_cli.py
 ```
 
-Escala é média das variâncias unbiased dos grupos consecutivos. Equivale aos contrastes quadráticos permutados da fonte, sem gerar permutações ou RNG adicional. Invariante à ordem dentro do grupo, não ao reagrupamento entre grupos. Piloto50→grupos5; média final de todos os pontos e intervalo só terminal. Hipótese iid normal não comprovada no combustível; não inferir dominância por menor variância do estimador.
+Escala é média das variâncias unbiased dos grupos consecutivos. Equivale aos contrastes quadráticos permutados da fonte, sem gerar permutações ou RNG adicional. Invariante à ordem dentro do grupo, não ao reagrupamento entre grupos. Estágio inicial 50 → grupos5; média final de todos os pontos e intervalo só terminal. Hipótese iid normal não comprovada no combustível; não inferir dominância por menor variância do estimador.
 
 ### C01 — Flegal–Gong T₂ iid relativo à magnitude
 
@@ -232,7 +235,7 @@ uv run pytest tests/stopping/test_sts_relative_procedure.py tests/test_online_cl
 
 Calibração STSb fixa m10/u3.45/nominal95%. Primeira inspeção230, depois10 em10. Reparticiona todo o prefixo em dez batches iguais; não usa t nem variância global. Fronteira estrita e intervalo terminal multiplicativo ±2%. Média não positiva fica inconclusiva e explicitada na definição; cap sem intervalo terminal inventado. Aproximação forte/positividade conjecturada não são demonstradas pelo port. Sem promessa finita de cobertura.
 
-### Baselines online confirmed e AsaPy-inspired
+### Confirmed e AsaPy-inspired
 
 [Decisões e preservação das regras locais](docs/decisions/2026-10-07-online-confirmed-asapy.md). Implementações separadas em `stopping/confirmed_fwci_procedure.py` e `stopping/asapy_inspired_procedure.py`.
 

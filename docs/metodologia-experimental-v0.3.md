@@ -58,7 +58,7 @@ A versão 0.3 cobre campanhas com as seguintes características:
 
 - interesse na média de uma resposta escalar;
 - resposta positiva e afastada de zero quando houver precisão relativa;
-- observações acumuladas em batches ou checkpoints explícitos;
+- execuções acumuladas em batches ou checkpoints explícitos;
 - meta de precisão expressa por largura absoluta ou relativa de intervalo;
 - orçamento mínimo e máximo explícitos;
 - custo amostral representado inicialmente pelo número de execuções;
@@ -81,11 +81,11 @@ Esses casos não são rejeitados pela pesquisa. Eles estão fora do contrato exe
 
 ### 2.2 Unidades que não devem ser confundidas
 
-- **Unidade amostral:** uma replicação independente identificada da simulação.
+- **Unidade amostral:** uma execução independente identificada da simulação.
 - **Unidade experimental:** uma campanha identificada por condição, configuração, plano e seed.
 - **Unidade da declaração A5:** um candidato elegível, avaliado sob uma condição e uma versão congelada do contrato de evidência.
 
-Uma linha de evento, snapshot ou registro intermediário não constitui automaticamente uma replicação.
+Uma linha de evento, snapshot ou registro intermediário não constitui automaticamente uma execução.
 
 ### 2.3 Condição da campanha e condição avaliada
 
@@ -106,9 +106,9 @@ Batch e checkpoints fazem parte de ambos os níveis. Evidência produzida em uma
 4. **Comparação multidimensional:** precisão, confiabilidade, erro, estabilidade e custo não devem ser fundidos em score universal.
 5. **Conclusão condicional:** toda declaração identifica campanha, condição, estimando, requisitos, orçamento, evidência e limitações.
 6. **Inconclusão legítima:** ausência de evidência não deve ser convertida em adequação ou inadequação.
-7. **Proveniência:** cada resultado deve ser rastreável até configuração, código, seed, execução, dados brutos e derivados.
+7. **Proveniência:** cada resultado deve ser rastreável até configuração, código, seed, rodada, dados brutos e derivados.
 8. **Separação de fases:** Caso Zero, piloto, congelamento, campanha principal e aplicação externa possuem papéis distintos.
-9. **Validade técnica não é adequação substantiva:** uma execução completa e correta não demonstra que um candidato atende aos requisitos da campanha.
+9. **Validade técnica não é adequação substantiva:** uma rodada completa e correta não demonstra que um candidato atende aos requisitos da campanha.
 10. **Neutralidade dos papéis:** o papel experimental não pode antecipar recomendação, preferência ou resultado.
 11. **Condição integral:** cenário, amostragem, batch, checkpoints, parâmetros e modo de avaliação delimitam a evidência.
 12. **Custo semanticamente qualificado:** custo realizado, custo virtual e economia contrafactual não são intercambiáveis.
@@ -146,7 +146,7 @@ Antes de julgar compatibilidade substantiva, A2 deve declarar se o método perte
 - objetivo terminal contra o qual foi julgada;
 - justificativa.
 
-Um método fora do escopo de A5 permanece na execução e no A4 no papel declarado. Ele não recebe artificialmente um estado substantivo. Um baseline pode ser elegível quando perseguir o mesmo objetivo e o contrato assim determinar.
+Um método fora do escopo de A5 permanece na rodada e no A4 no papel declarado. Ele não recebe artificialmente um estado substantivo. Um baseline pode ser elegível quando perseguir o mesmo objetivo e o contrato assim determinar.
 
 Para método elegível:
 
@@ -205,11 +205,11 @@ A aplicação da metodologia produz cinco artefatos lógicos: A1–A5.
 | Decisão apoiada | Decisão externa apoiada pela estimativa ou declaração explícita de que ela não existe |
 | Estimando | Média ou outra quantidade explicitamente suportada |
 | Resposta | Nome, unidade, domínio e sinal esperado |
-| Unidade amostral | O que constitui uma replicação independente |
-| Estrutura das observações | Independência, dependência, estratificação ou desconhecida |
+| Unidade amostral | O que constitui uma execução independente |
+| Estrutura das execuções | Independência, dependência, estratificação ou desconhecida |
 | Condição avaliada | Cenário, entradas, amostragem, orçamento, batch, checkpoints e modo |
 | Meta de qualidade | Precisão, cobertura, erro ou risco exigido |
-| Custo | Unidade de custo por replicação e se será virtual ou realizado |
+| Custo | Unidade de custo por execução e se será virtual ou realizado |
 | Consequência da parada precoce | Efeito de informação insuficiente |
 | Consequência da parada tardia | Efeito de custo excessivo |
 | Orçamento | `n_min`, `n_max`, batch e checkpoints |
@@ -237,7 +237,7 @@ Um cartão por método:
 | Modo suportado | Parada operacional, replay ou ambos; para replay, se o critério é tempo de parada e não altera a trajetória (§4.4) |
 | Dependência de batch | Como batch/checkpoint afeta a regra |
 | Cap e fallback | Comportamento sob não convergência |
-| Baseline relacionado | Comparador necessário |
+| Baseline relacionado | Base de comparação necessária |
 | Riscos conhecidos | Parada prematura, instabilidade, zero, dependência etc. |
 | Compatibilidade preliminar | Compatível, incompatível ou incerta, com justificativa |
 | `eligible_for_a5` | Sim ou não, objetivo avaliado e justificativa |
@@ -333,7 +333,7 @@ Limites:
 
 - Nominal não é garantia. Regras sequenciais tendem a subcobrir em amostra finita (kawai2026sequential, p. 1).
 - O evento mede exatidão contra `r`, não contra a média populacional exata.
-- A tolerância de 2 pontos percentuais é escolha de projeto. Nenhuma fonte consultada dá esse número.
+- A margem de 2 pontos percentuais é escolha de projeto. Nenhuma fonte consultada dá esse número.
 
 #### S2 — Incerteza declarada
 
@@ -355,15 +355,15 @@ Se a exatidão é atendida (`|x̄ − r| ≤ ε · r`):
 
 `h ≤ ε · r + ε · ε · r = ε · r · (1 + ε) = d · (1 + ε)`.
 
-Consequência: numa regra relativa, falhar no S2 com a tolerância `(1 + ε)` implica falhar na exatidão. A tolerância vem da definição da regra e da margem de exatidão, não dos dados. Ela vale para qualquer `ε` e qualquer cenário.
+Consequência: numa regra relativa, falhar no S2 com o fator `(1 + ε)` da régua implica falhar na exatidão. O fator vem da definição da regra e da margem de exatidão, não dos dados. Ela vale para qualquer `ε` e qualquer cenário.
 
-**Direção inversa (registrada, não usada na régua).** Uma regra fixa para quando `h ≤ ε · r`. Se a exatidão é atendida, `x̄ ≥ r · (1 − ε)`, logo `r ≤ x̄ / (1 − ε)`. Então:
+**Direção inversa (registrada, não usada na régua).** Uma regra de precisão absoluta para quando `h ≤ ε · r`. Se a exatidão é atendida, `x̄ ≥ r · (1 − ε)`, logo `r ≤ x̄ / (1 − ε)`. Então:
 
 `h ≤ ε · r ≤ ε · x̄ / (1 − ε)`.
 
-Julgada por uma régua relativa à média, a regra fixa precisaria da tolerância `1 / (1 − ε)`, cerca de 1,0204 para `ε = 0,02`. A assimetria vem de dividir por `x̄` em vez de por `r`.
+Julgada por uma régua relativa à média, a regra de precisão absoluta precisaria do fator `1 / (1 − ε)`, cerca de 1,0204 para `ε = 0,02`. A assimetria vem de dividir por `x̄` em vez de por `r`.
 
-Por que a régua mudou: sem tolerância, a régua `d = ε · r` reprovava regras relativas por até 2,3% de `d`, e só quando `x̄ > r` (piloto v2: C01 270/400, Naive 284/400). A régua `ε · x̄` reprovaria as regras fixas de forma simétrica, quando `x̄ < r` (piloto v2: C03 cairia de 400 para 215). Isso era efeito da régua, não imprecisão real.
+Por que a régua mudou: sem o fator `(1 + ε)`, a régua `d = ε · r` reprovava regras relativas por até 2,3% de `d`, e só quando `x̄ > r` (piloto v2: C01 270/400, Naive 284/400). A régua `ε · x̄` reprovaria as regras de precisão absoluta de forma simétrica, quando `x̄ < r` (piloto v2: C03 cairia de 400 para 215). Isso era efeito da régua, não imprecisão real.
 
 Limite: `r` só existe na bancada. Numa campanha real, o S2 não pode ser verificado. Ele serve para avaliar critérios em ambiente controlado.
 
@@ -693,7 +693,7 @@ Quando usado, A3 deve definir:
 - disponibilidade em parada operacional ou em replay;
 - papel do diagnóstico na decisão.
 
-Em replay, o diagnóstico usa dados posteriores que não estariam disponíveis sob parada operacional. Ele não deve ser apresentado como propriedade observada de uma execução que realmente parou, salvo desenho específico.
+Em replay, o diagnóstico usa dados posteriores que não estariam disponíveis sob parada operacional. Ele não deve ser apresentado como propriedade observada de uma campanha que realmente parou, salvo desenho específico.
 
 ## 8. Incerteza Monte Carlo e suficiência
 
@@ -723,7 +723,7 @@ A metodologia distingue:
 
 - **verdade analítica:** quantidade conhecida por construção;
 - **referência numérica:** aproximação de alta precisão com incerteza quantificada;
-- **referência empírica:** campanha de alta amostragem usada como comparador;
+- **referência empírica:** campanha de alta amostragem usada como base de comparação;
 - **ausência de referência:** situação em que somente critérios internos podem ser avaliados.
 
 A3 deve definir:
@@ -765,7 +765,7 @@ Uma rodada é auditável quando é possível determinar exatamente o que foi exe
 
 A campanha principal deve iniciar em commit identificado e árvore limpa. Configuração, código e instruções precisam estar integralmente representados por revisão identificada e artefatos versionados.
 
-Patch de working tree pode complementar piloto ou execução excepcional, mas não substitui árvore limpa na campanha principal.
+Patch de working tree pode complementar piloto ou rodada excepcional, mas não substitui árvore limpa na campanha principal.
 
 ### 10.3 Pacotes pré-execução e pós-resultados
 
@@ -789,7 +789,7 @@ Congelado antes da campanha principal, contém:
 Referencia imutavelmente o pacote pré-execução e acrescenta:
 
 - dados brutos e derivados necessários para auditar resultados divulgados;
-- manifesto da execução;
+- manifesto da rodada;
 - A4 e declarações A5 emitidas;
 - falhas, desvios e relatório de verificação;
 - checksums dos novos artefatos.
@@ -798,16 +798,16 @@ O pacote não deve depender de caminho absoluto, arquivo local não listado, con
 
 ### 10.4 Repetibilidade e reprodução independente
 
-- **Repetibilidade:** nova execução pela mesma equipe, com o mesmo código, configuração, ambiente lógico e seeds.
-- **Reprodução independente:** nova execução por pessoa que não escreveu o runner nem realizou a rodada original, a partir do pacote publicado e sem conhecimento tácito ou auxílio de LLM.
+- **Repetibilidade:** nova rodada pela mesma equipe, com o mesmo código, configuração, ambiente lógico e seeds.
+- **Reprodução independente:** nova rodada por pessoa que não escreveu o runner nem realizou a rodada original, a partir do pacote publicado e sem conhecimento tácito ou auxílio de LLM.
 
 A comparação deve separar:
 
 - campos exatos: planos, seeds, identificadores, contagens, motivos de parada e estados;
-- campos numéricos: tolerâncias absolutas/relativas congeladas no A3;
+- campos numéricos: tolerâncias numéricas absolutas/relativas congeladas no A3;
 - metadados variáveis: timestamps, hostname, caminhos e runtime, salvo quando forem requisitos substantivos.
 
-Hashes demonstram integridade dos bytes, não reprodução. Antes de uma execução independente documentada, a formulação permitida é: **pacote preparado para reprodução independente; reprodução humana ainda não demonstrada**.
+Hashes demonstram integridade dos bytes, não reprodução. Antes de uma rodada independente documentada, a formulação permitida é: **pacote preparado para reprodução independente; reprodução humana ainda não demonstrada**.
 
 ### 10.5 Independência de LLM
 
@@ -841,7 +841,7 @@ O runner específico do piloto não deve ser transformado automaticamente em fra
 
 - A1–A5 puderam ser preenchidos no recorte nominal;
 - os Gates detectaram lacunas concretas antes da rodada;
-- a execução preservou evidência por seed, configuração, arquivo e hash;
+- a rodada preservou evidência por seed, configuração, arquivo e hash;
 - papéis distintos evitaram equiparar estabilidade, precisão e orçamento;
 - custo, precisão, erro, contenção e estabilidade permaneceram separados;
 - a regra de inconclusão impediu transformar cinco campanhas em claim final;
@@ -901,6 +901,7 @@ Uma emenda é uma mudança no protocolo feita depois de ver dados de piloto. Cad
 | 19/10/2026 | Ação recomendada do A5 gerada pelo estado (mapa fixo) | v0.3 não ligava estado e ação | `docs/decisions/2026-10-19-acao-recomendada-a5.md` |
 | 19/10/2026 | Número de campanhas pela largura exata do Wilson (2.540 no cenário 01) | Eliminar o inconclusivo na faixa 93–95% | `docs/decisions/2026-10-19-numero-de-campanhas.md` |
 | 20/10/2026 | No A5, a falha conclusiva de um requisito S vence o inconclusivo de outro (Etapa 5, passo 4) | Nenhuma evidência adicional tornaria o candidato adequado | `docs/decisions/2026-10-20-falha-conclusiva-vence-inconclusivo.md` |
+| 25/10/2026 | Troca de termos para a linguagem ubíqua. Nenhuma regra, parâmetro ou resultado muda | Um termo por conceito, por decisão do autor depois da campanha principal. Os dados gravados não mudam | `metodology/glossario.md` (fonte dos termos); hashes recalculados em `metodology/cenario-01-combustivel/pacote-pre-execucao.md`, §8 |
 
 A avaliação da própria metodologia (Etapa 7) é um acréscimo, não uma emenda. Ela não muda regra já aplicada a dados.
 
@@ -930,7 +931,7 @@ A avaliação da própria metodologia (Etapa 7) é um acréscimo, não uma emend
 - transferência para contexto aeronáutico ou operacional;
 - validade para outros estimandos, cenários, batches ou dependências.
 
-Sucesso técnico da execução não deve ser apresentado como adequação substantiva nem validação completa da metodologia.
+Sucesso técnico da rodada não deve ser apresentado como adequação substantiva nem validação completa da metodologia.
 
 ## 14. Critérios para congelar a campanha principal
 
@@ -958,4 +959,4 @@ Lacunas que a v0.3 deixa marcadas para o autor:
 - ~~**Exatidão nas regras relativas.**~~ Resolvida em 19/10/2026: S3 e S4 fundidos também nas regras relativas (`docs/decisions/2026-10-19-exatidao-regras-relativas.md`).
 - ~~**"Atende com tolerância" no A5.**~~ Resolvida em 19/10/2026: `adequado`, com ressalva automática (`docs/decisions/2026-10-19-atende-com-tolerancia-no-a5.md`).
 
-Essas decisões pertencem ao protocolo da campanha principal, devem receber justificativa científica e aprovação humana explícita e precisam ser congeladas antes da execução.
+Essas decisões pertencem ao protocolo da campanha principal, devem receber justificativa científica e aprovação humana explícita e precisam ser congeladas antes da rodada.
