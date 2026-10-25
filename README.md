@@ -127,6 +127,12 @@ Dois registros de estudo prontos ficam em `examples/`:
 - `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela T4 calcular.
 - Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
 
+O teste de integração do estudo de demonstração roda a referência, a campanha, a rodada piloto e a avaliação de verdade. Ele leva cerca de 30 s e fica fora da suíte padrão (marca `slow`). Para rodar os testes lentos:
+
+```bash
+uv run pytest -m slow -q
+```
+
 <a id="campanha-online-independente"></a>
 
 ## Campanha independente em parada operacional
