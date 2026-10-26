@@ -52,6 +52,16 @@ uv run ruff format .
 uv run sandbox-aero --help
 ```
 
+## Início rápido
+
+Para abrir o assistente da metodologia pela primeira vez:
+
+1. Instale o Python 3.12 e o `uv`.
+2. Na raiz do repositório, rode `uv sync --all-groups`. O comando também instala o Streamlit (grupo `ui`).
+3. Rode `uv run streamlit run src/sandbox_aero/study_app/main.py`.
+4. Se o navegador não abrir sozinho, abra `http://localhost:8501`.
+5. Siga o [plano de demonstração](#plano-de-demonstracao). A execução leva menos de 1 minuto.
+
 ## Planos de campanha
 
 Gerar e salvar planos, um CSV por campanha, **sem executar simulações**:
@@ -112,15 +122,45 @@ A condição sem referência `r` não roda: rode `study-reference` antes e copie
 
 O assistente é um app Streamlit local. Ele leva uma pessoa por um plano completo da metodologia, da tela T0 Estudo à tela T7 Resultados, sem terminal. Ele é um adaptador de entrada, como a CLI: só chama o módulo `study/`. A decisão está em [`docs/decisions/2026-10-25-prototipo-streamlit.md`](docs/decisions/2026-10-25-prototipo-streamlit.md).
 
+### Abrir e fechar o app
+
 ```bash
+uv sync --all-groups
 uv run streamlit run src/sandbox_aero/study_app/main.py
 ```
 
+- Rode o comando na raiz do repositório. Só assim o Streamlit lê o `.streamlit/config.toml`. Esse arquivo limita o app a esta máquina (`localhost`) e desliga a telemetria do Streamlit.
+- O app abre em `http://localhost:8501`. Use a barra lateral para trocar de tela. A barra mostra o estado de aprovação de cada Gate.
+- Para fechar o app, pressione `Ctrl+C` no terminal.
 - O Streamlit fica no grupo de dependências `ui`. O `uv` instala os grupos `dev` e `ui` por padrão.
-- O comando abre o app no navegador. Use a barra lateral para trocar de tela. A barra mostra o estado de aprovação de cada Gate.
-- O `.streamlit/config.toml` limita o app a esta máquina (`localhost`) e desliga a telemetria do Streamlit.
 
-Fluxo do plano completo:
+Sem navegador (por exemplo, numa sessão remota) ou noutra porta:
+
+```bash
+uv run streamlit run src/sandbox_aero/study_app/main.py --server.headless true --server.port 8502
+curl -s localhost:8502/_stcore/health   # responde "ok" quando o app está no ar
+```
+
+<a id="plano-de-demonstracao"></a>
+
+### Plano de demonstração, passo a passo
+
+Este roteiro usa o estudo de demonstração (`examples/estudo-demonstracao.json`). Ele percorre a metodologia inteira, e a execução leva menos de 1 minuto.
+
+1. **T0 Estudo:** abra a aba "Copiar exemplo" e escolha "Estudo de demonstração". Mantenha a pasta sugerida (`outputs/estudos/estudo-demonstracao`) ou digite outra. Clique em "Copiar exemplo".
+2. **T1 Perfil:** clique em "Conferir Gate 1". Digite o seu nome em "Nome de quem aprova" e clique em "Aprovar Gate 1".
+3. **T2 Cartões:** faça o mesmo com o Gate 2.
+4. **T3 Contrato:** leia os valores derivados e a visão U01–U29. A demonstração não pede edição.
+5. **T4 Referência e Gate 3:** clique em "Rodar referência" e espere cerca de 5 s. Clique em "Usar este r". Depois, confira e aprove o Gate 3.
+6. **T5 Congelamento:** clique em "Congelar".
+7. **T6 Execução:** clique em "Rodar campanha principal" e espere cerca de 15 s. Depois, clique em "Rodar avaliação".
+8. **T7 Resultados:** clique em "Gerar A4 e A5". Leia o resumo e as abas, ou baixe cada arquivo.
+
+A T0 recusa uma pasta que já existe. Para repetir o roteiro, digite outra pasta.
+
+### Fluxo geral do plano completo
+
+Use este fluxo para um estudo próprio:
 
 1. **T0 Estudo:** abra um estudo, crie um estudo vazio ou copie um exemplo para uma pasta de trabalho nova. A tela mostra os Gates e o próximo passo.
 2. **T1 Perfil:** preencha o A1, salve, confira o Gate 1 e aprove com o seu nome.
@@ -131,12 +171,14 @@ Fluxo do plano completo:
 7. **T6 Execução:** rode a rodada piloto (opcional) e a campanha principal sobre o A3 congelado. Retome uma rodada interrompida ou com falha. Depois, avalie a campanha principal.
 8. **T7 Resultados:** escolha a avaliação concluída e clique em "Gerar A4 e A5". A tela mostra o resumo do A5 e as abas do A4, do A5, das expectativas × resultado (U26) e da avaliação da metodologia (U29), com download.
 
-Regras que a interface aplica pelo núcleo:
+### Regras que a interface aplica pelo núcleo
 
 - Uma aprovação perde a validade quando a seção aprovada muda.
 - Uma rodada piloto grava o propósito de seed novo no U08. Depois dela, a campanha principal fica bloqueada até uma entrada nova no U27 e um congelamento novo (v0.3, Etapa 4, fase piloto).
 - Os dados da rodada piloto não entram na avaliação final.
 - Uma divergência entre a rodada, a avaliação e o A3 congelado bloqueia o A5 (v0.3, §5.4). A T7 mostra a mensagem do núcleo e não grava nada.
+
+### Pasta do estudo
 
 A pasta do estudo guarda tudo em arquivos. Nada é sobrescrito:
 
@@ -153,11 +195,15 @@ A pasta do estudo guarda tudo em arquivos. Nada é sobrescrito:
 
 Use uma pasta de trabalho fora do Git, por exemplo `outputs/estudos/<nome>/`. Assim, o estudo não suja a árvore e o congelamento passa no U22.
 
+### Exemplos prontos
+
 Dois registros de estudo prontos ficam em `examples/`:
 
 - `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `metodology/cenario-01-combustivel/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
 - `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela T4 calcular.
 - Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
+
+### Testes lentos
 
 Dois testes lentos rodam a execução de verdade e ficam fora da suíte padrão (marca `slow`):
 
@@ -170,6 +216,19 @@ Para rodar os testes lentos:
 uv run pytest -m slow -q
 uv run pytest -m slow -q tests/study_app/test_end_to_end.py
 ```
+
+### Problemas comuns
+
+| Sintoma | Causa | O que fazer |
+|---|---|---|
+| A T5 recusa o congelamento por causa do U22 | O repositório tem mudança não commitada | Faça o commit da mudança ou guarde-a com nome (`git stash push -m <nome> <arquivo>`). Depois, congele de novo |
+| A T5 recusa a pasta nova | A pasta já existe dentro de `congelado/` | Digite outro nome em "Pasta nova, dentro de congelado/" |
+| O botão "Aprovar Gate" está desativado | A tela tem mudança não salva | Clique em "Salvar" e confira o Gate de novo |
+| Uma aprovação aparece como inválida | A seção aprovada mudou depois da aprovação | Confira e aprove o Gate de novo |
+| A campanha principal está bloqueada | O registro mudou depois do congelamento, por exemplo depois de uma rodada piloto | Registre a mudança no U27, aprove o Gate 3 de novo e congele numa pasta nova na T5 |
+| O estado de uma rodada não muda | A tela só se atualiza sozinha enquanto a rodada roda | Recarregue a página |
+| O app não abre em `localhost:8501` | Outro processo usa a porta 8501 | Use o endereço "Local URL" que o terminal mostra, feche o outro app ou rode com `--server.port 8502` |
+| Na primeira execução, o terminal pede um e-mail | É uma pergunta do próprio Streamlit | Pressione Enter, ou rode com `--server.headless true` |
 
 <a id="campanha-online-independente"></a>
 
