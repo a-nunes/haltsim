@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = PACKAGE_ROOT.parents[1]  # src/sandbox_aero -> repository root
 
 
 def utc_now() -> str:
@@ -27,11 +28,15 @@ def to_json(value: Any) -> str:
     return json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 
 
-def write_new_json(path: Path, value: Any) -> Path:
+def write_new_text(path: Path, text: str) -> Path:
     """Refuse to overwrite: every artifact is written once."""
     with path.open("x", encoding="utf-8") as stream:
-        stream.write(to_json(value))
+        stream.write(text)
     return path
+
+
+def write_new_json(path: Path, value: Any) -> Path:
+    return write_new_text(path, to_json(value))
 
 
 def replace_json(path: Path, value: Any) -> Path:

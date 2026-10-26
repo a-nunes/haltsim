@@ -19,6 +19,12 @@ dev = [
     "pytest",
     "ruff",
 ]
+ui = [
+    "streamlit>=1.66.1",
+]
+
+[tool.uv]
+default-groups = ["dev", "ui"]
 
 [build-system]
 requires = ["hatchling"]
@@ -27,6 +33,8 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = '-m "not slow"'
+markers = ["slow: slow test, out of the default suite; run with `uv run pytest -m slow -q`"]
 
 [tool.ruff]
 target-version = "py312"

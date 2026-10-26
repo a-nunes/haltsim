@@ -28,6 +28,7 @@ Documentos centrais:
 - `src/sandbox_aero/cli.py` — CLI `sandbox-aero`.
 - `src/sandbox_aero/online_cli.py` — composição da campanha independente em parada operacional.
 - `src/sandbox_aero/study_cli.py` — subcomandos do estudo de simulação (`study-*`).
+- `src/sandbox_aero/study_app/` — assistente da metodologia (protótipo em Streamlit).
 - `src/sandbox_aero/models/` — modelos puros do cenário.
 - `src/sandbox_aero/scenarios/` — cenário de rota e adaptador de execução.
 - `src/sandbox_aero/sampling/` — porta de amostragem (MC, LHS), planos salvos, fontes de amostras e trajetória gravada (replay).
@@ -106,6 +107,69 @@ uv run sandbox-aero study-evaluate --run-dir outputs/<rodada> --output-dir outpu
 - Uma falha técnica preserva a evidência e para a rodada, sem retry. `n_max_reached` nunca conta como sucesso.
 
 A condição sem referência `r` não roda: rode `study-reference` antes e copie `r` para a configuração. Uma configuração reduzida, só para testes, está em `tests/fixtures/study-config-reduced.json`.
+
+## Assistente da metodologia (protótipo)
+
+O assistente é um app Streamlit local. Ele leva uma pessoa por um plano completo da metodologia, da tela T0 Estudo à tela T7 Resultados, sem terminal. Ele é um adaptador de entrada, como a CLI: só chama o módulo `study/`. A decisão está em [`docs/decisions/2026-10-25-prototipo-streamlit.md`](docs/decisions/2026-10-25-prototipo-streamlit.md).
+
+```bash
+uv run streamlit run src/sandbox_aero/study_app/main.py
+```
+
+- O Streamlit fica no grupo de dependências `ui`. O `uv` instala os grupos `dev` e `ui` por padrão.
+- O comando abre o app no navegador. Use a barra lateral para trocar de tela. A barra mostra o estado de aprovação de cada Gate.
+- O `.streamlit/config.toml` limita o app a esta máquina (`localhost`) e desliga a telemetria do Streamlit.
+
+Fluxo do plano completo:
+
+1. **T0 Estudo:** abra um estudo, crie um estudo vazio ou copie um exemplo para uma pasta de trabalho nova. A tela mostra os Gates e o próximo passo.
+2. **T1 Perfil:** preencha o A1, salve, confira o Gate 1 e aprove com o seu nome.
+3. **T2 Cartões:** edite os cartões do A2, confira o Gate 2 e aprove.
+4. **T3 Contrato:** preencha a configuração de execução e os itens U do A3. A tela mostra os valores derivados e a visão U01–U29.
+5. **T4 Referência e Gate 3:** rode a referência das condições sem `r`, clique em "Usar este r", confira o Gate 3 e aprove.
+6. **T5 Congelamento:** congele o A3 numa pasta nova. A versão é a do protocolo (U25). O congelamento exige os Gates 1–3 válidos e a árvore Git limpa (U22).
+7. **T6 Execução:** rode a rodada piloto (opcional) e a campanha principal sobre o A3 congelado. Retome uma rodada interrompida ou com falha. Depois, avalie a campanha principal.
+8. **T7 Resultados:** escolha a avaliação concluída e clique em "Gerar A4 e A5". A tela mostra o resumo do A5 e as abas do A4, do A5, das expectativas × resultado (U26) e da avaliação da metodologia (U29), com download.
+
+Regras que a interface aplica pelo núcleo:
+
+- Uma aprovação perde a validade quando a seção aprovada muda.
+- Uma rodada piloto grava o propósito de seed novo no U08. Depois dela, a campanha principal fica bloqueada até uma entrada nova no U27 e um congelamento novo (v0.3, Etapa 4, fase piloto).
+- Os dados da rodada piloto não entram na avaliação final.
+- Uma divergência entre a rodada, a avaliação e o A3 congelado bloqueia o A5 (v0.3, §5.4). A T7 mostra a mensagem do núcleo e não grava nada.
+
+A pasta do estudo guarda tudo em arquivos. Nada é sobrescrito:
+
+| Arquivo ou pasta | Conteúdo |
+|---|---|
+| `estudo.json` | Registro do estudo: A1, A2 e A3. É a fonte da verdade |
+| `aprovacoes.json` | Gates aprovados, com nome, data e SHA-256 da seção |
+| `referencia/<nome>/` | Rodadas do `study-reference` |
+| `congelado/<versao>/` | `a3-config.json`, A1–A3 em Markdown e `manifest.json` |
+| `rodadas/<nome>/` | Rodadas do `study-campaign`; a rodada piloto começa com `piloto-exploratorio-` |
+| `avaliacoes/<nome>/` | Saídas do `study-evaluate` |
+| `relatorios/<avaliacao>/` | `a4.md`, `a5.md`, `expectativas-vs-resultado.md` e `avaliacao-metodologia.md` |
+| `logs/` | Log, registro e código de saída de cada processo |
+
+Use uma pasta de trabalho fora do Git, por exemplo `outputs/estudos/<nome>/`. Assim, o estudo não suja a árvore e o congelamento passa no U22.
+
+Dois registros de estudo prontos ficam em `examples/`:
+
+- `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `metodology/cenario-01-combustivel/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
+- `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela T4 calcular.
+- Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
+
+Dois testes lentos rodam a execução de verdade e ficam fora da suíte padrão (marca `slow`):
+
+- `tests/study/test_protocol_runs.py`: referência, campanha, rodada piloto e avaliação do estudo de demonstração, pelo adaptador de processos (cerca de 30 s).
+- `tests/study_app/test_end_to_end.py`: o plano completo do estudo de demonstração, só pela interface, da T0 à T7 (cerca de 30 s). Ele termina com o A5 gerado.
+
+Para rodar os testes lentos:
+
+```bash
+uv run pytest -m slow -q
+uv run pytest -m slow -q tests/study_app/test_end_to_end.py
+```
 
 <a id="campanha-online-independente"></a>
 
