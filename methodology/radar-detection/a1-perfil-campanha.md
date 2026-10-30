@@ -1,6 +1,6 @@
-# A1 — Perfil da campanha: detecção por radar de solo (rascunho)
+# A1 — Perfil da campanha: detecção por radar de solo
 
-Cenário 03. Status: rascunho de 30/10/2026. Os itens marcados como decididos vêm de [`2026-10-30-replica-haltsim-asa.md`](../../docs/decisions/2026-10-30-replica-haltsim-asa.md). Comparação entre plataformas: [`haltsim-asa-comparison.md`](../haltsim-asa-comparison.md).
+Cenário 03. Status: aprovado pelo autor em 30/10/2026, junto com o Gate 3. Os itens marcados como decididos vêm de [`2026-10-30-replica-haltsim-asa.md`](../../docs/decisions/2026-10-30-replica-haltsim-asa.md). Comparação entre plataformas: [`haltsim-asa-comparison.md`](../haltsim-asa-comparison.md).
 
 ## Perfil
 
@@ -37,4 +37,4 @@ Fonte: `outputs/asa-char-20261029/manifest.md` (1.000 execuções).
 ## Lacunas
 
 - LACUNA: a unidade de [reservado: ASA] não está confirmada. O catálogo diz dB.
-- LACUNA: forma exata do modelo no HaltSim. Ele usa a equação do radar e o horizonte radar, com constantes calibradas só na caracterização.
+- Resolvido: o modelo do HaltSim foi calibrado só com a caracterização. A forma é empírica e está no [A3](a3-rodada-final.md).

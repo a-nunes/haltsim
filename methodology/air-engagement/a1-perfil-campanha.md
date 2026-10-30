@@ -1,6 +1,6 @@
-# A1 — Perfil da campanha: engajamento ar-ar 1×1 (rascunho)
+# A1 — Perfil da campanha: engajamento ar-ar 1×1
 
-Cenário 02. Status: rascunho de 30/10/2026. Os itens marcados como decididos vêm de [`2026-10-30-replica-haltsim-asa.md`](../../docs/decisions/2026-10-30-replica-haltsim-asa.md). Comparação entre plataformas: [`haltsim-asa-comparison.md`](../haltsim-asa-comparison.md).
+Cenário 02. Status: aprovado pelo autor em 30/10/2026, junto com o Gate 3. Os itens marcados como decididos vêm de [`2026-10-30-replica-haltsim-asa.md`](../../docs/decisions/2026-10-30-replica-haltsim-asa.md). Comparação entre plataformas: [`haltsim-asa-comparison.md`](../haltsim-asa-comparison.md).
 
 ## Perfil
 
@@ -36,4 +36,4 @@ Fonte: `outputs/asa-char-20261029/manifest.md` (1.000 execuções).
 
 - Decidido: alvo não abatido recebe o tempo do fim da simulação, sem excluir a execução ([decisão](../../docs/decisions/2026-10-30-rodadas-finais.md)). Isso ocorreu em 5 de 1.000 execuções.
 - Decidido: execução sem disparo recebe a marca `no_shot`, conta no custo e fica fora da sequência do erro do 1º míssil. Ela não interrompe a rodada ([decisão](../../docs/decisions/2026-10-30-rodadas-finais.md)). Isso não ocorreu em 1.000 execuções.
-- LACUNA: forma exata do modelo no HaltSim. Ele deve ser calibrado só com a caracterização.
+- Resolvido: o modelo do HaltSim foi calibrado só com a caracterização. A forma está no [A3](a3-rodada-final.md).

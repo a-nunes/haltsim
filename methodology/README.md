@@ -6,11 +6,11 @@ Esta pasta reúne as evidências curadas da aplicação da [metodologia experime
 
 | Pasta | Cenário | Estado |
 |---|---|---|
-| [`fuel-route/`](fuel-route/checklist.md) | 01: combustível em rota de 150 NM | A1–A5 concluídos no HaltSim; réplica no ASA pendente |
-| [`air-engagement/`](air-engagement/a1-perfil-campanha.md) | 02: engajamento ar-ar 1×1 | A1 em rascunho; caracterização no ASA concluída |
-| [`radar-detection/`](radar-detection/a1-perfil-campanha.md) | 03: detecção por radar de solo | A1 em rascunho; caracterização no ASA concluída |
+| [`fuel-route/`](fuel-route/checklist.md) | 01: combustível em rota de 150 NM | A1–A5 da campanha principal concluídos; [rodada final](fuel-route/a3-rodada-final.md) congelada no Gate 3 |
+| [`air-engagement/`](air-engagement/a1-perfil-campanha.md) | 02: engajamento ar-ar 1×1 | A1, A2 e [A3](air-engagement/a3-rodada-final.md) congelados no Gate 3 |
+| [`radar-detection/`](radar-detection/a1-perfil-campanha.md) | 03: detecção por radar de solo | A1, A2 e [A3](radar-detection/a3-rodada-final.md) congelados no Gate 3 |
 
-A comparação entre plataformas está em [`haltsim-asa-comparison.md`](haltsim-asa-comparison.md).
+A comparação entre plataformas está em [`haltsim-asa-comparison.md`](haltsim-asa-comparison.md). O passo a passo está em [`rodadas-finais-execucao.md`](rodadas-finais-execucao.md).
 
 ## Evidências por cenário
 
