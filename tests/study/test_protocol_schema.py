@@ -22,7 +22,7 @@ from sandbox_aero.study.protocol_schema import (
 
 ALL_FIELDS = (*A1_FIELDS, *CARD_FIELDS, *PROTOCOL_FIELDS)
 REDUCED_CONFIG = Path(__file__).parents[1] / "fixtures" / "study-config-reduced.json"
-# Terms the glossary removes (metodology/glossario.md, §1 "Sai" and §4 "Preferir").
+# Terms the glossary removes (methodology/glossario.md, §1 "Sai" and §4 "Preferir").
 REMOVED_TERMS = (
     "chamada",
     "online",

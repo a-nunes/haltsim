@@ -50,7 +50,7 @@ Requisitos: Linux, Python 3.12 e `uv`.
 1. Rode as três condições num só comando. O executor roda as condições em sequência:
 
    ```bash
-   uv run sandbox-aero study-campaign --config metodology/cenario-01-combustivel/a3-campanha-principal-config.json --output-dir outputs/campanha-principal-<data>
+   uv run sandbox-aero study-campaign --config methodology/fuel-route/a3-campanha-principal-config.json --output-dir outputs/campanha-principal-<data>
    ```
 
 2. Se a rodada parar, retome com a mesma pasta. O executor recusa código diferente e refaz a campanha parcial:
@@ -112,7 +112,7 @@ Regra determinística (A3, U08): `SeedSequence(20261008, spawn_key=(3, condiçã
 | `a1-perfil-campanha.md` | `48bade68be0f515ad5dd34d8cdce20f8346c7d3c343857fa89141457759a6678` |
 | `a2-candidatos.md` | `d97d9a9b0eb6459cb9deb7ea7fcd6e3a2fde66f39c1a3cc435fecce43dfb99b6` |
 | `a3-campanha-principal.md` | `f308dc83ad0126a827d6e7891540bce8b63f6a9b2866474546da8e1e6dcd84ef` |
-| `docs/metodologia-experimental-v0.3.md` | `328a4be38f61bb728b3e396e503d5e6b4da4c3ef9ccaac220cbd1d51fc4ee358` |
+| `docs/metodologia-experimental-v0.3.md` | `6b332f65a6cf74d65b6923eb7401dfe86a57f6a73bd1c8258407d75081c0e4c5` |
 | Referência nominal: `outputs/reference-nominal-20261008-extension-01/summary.json` | `3555f894c667123b003f8e1cfc8a0f65e9793e179dda749d4266c40e3f148d82` |
 | Referência cauda pesada: `outputs/referencias-adversas-20261020/run/heavy_tail/final/summary.json` | `aabe1b0654a59885c28fb955f68843afef841dff43ef36991ecbb95bb9c68d3d` |
 | Referência dependência: `outputs/referencias-adversas-20261020/run/dependence/extension-02/summary.json` | `37878111d51959072d7b1c62ebb859eba0a6831a155446690a9b968ee7951905` |
@@ -125,6 +125,8 @@ Regra determinística (A3, U08): `SeedSequence(20261008, spawn_key=(3, condiçã
 | `a2-candidatos.md` | `f166633931a4f0353b338eebe194c0e6736dc84801a4436ed63e68cb2a3af0d6` | `d97d9a9b0eb6459cb9deb7ea7fcd6e3a2fde66f39c1a3cc435fecce43dfb99b6` |
 | `a3-campanha-principal.md` | `585ceb2c61e265e221f8aabced3cf1234831f974ab06a31458cf962b13358495` | `f308dc83ad0126a827d6e7891540bce8b63f6a9b2866474546da8e1e6dcd84ef` |
 | `docs/metodologia-experimental-v0.3.md` | `26125be88a72d0c2b0f45ac12b851d4cc74219bb6b64479f5c9e0effd0f8a6b4` | `328a4be38f61bb728b3e396e503d5e6b4da4c3ef9ccaac220cbd1d51fc4ee358` |
+
+**Emenda de 30/10/2026 (nomes de pastas).** A pasta `metodology/` virou `methodology/`, e `cenario-01-combustivel/` virou `fuel-route/` ([decisão](../../docs/decisions/2026-10-30-nomes-das-pastas-de-metodologia.md)). Só o texto dos caminhos mudou. A1, A2, A3 e a config mantêm o hash. A v0.3 mudou de `328a4be38f61…` para `6b332f65a6cf…`, porque cita esses caminhos.
 
 Os arquivos das referências ficam em `outputs/`, fora do Git. Para refazê-los, rode `study-reference` com a configuração e confira o hash.
 

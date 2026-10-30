@@ -19,8 +19,8 @@ Documentos centrais:
 
 - Metodologia: [`docs/metodologia-experimental-v0.3.md`](docs/metodologia-experimental-v0.3.md).
 - Decisões: [`docs/decisions/`](docs/decisions/).
-- Aplicação por cenário: [`metodology/`](metodology/README.md).
-- Termos (linguagem ubíqua): [`metodology/glossario.md`](metodology/glossario.md).
+- Aplicação por cenário: [`methodology/`](methodology/README.md).
+- Termos (linguagem ubíqua): [`methodology/glossario.md`](methodology/glossario.md).
 - Arquitetura: [`docs/analise-arquitetura/`](docs/analise-arquitetura/README.md).
 
 ## Organização
@@ -199,7 +199,7 @@ Use uma pasta de trabalho fora do Git, por exemplo `outputs/estudos/<nome>/`. As
 
 Dois registros de estudo prontos ficam em `examples/`:
 
-- `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `metodology/cenario-01-combustivel/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
+- `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `methodology/fuel-route/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
 - `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela T4 calcular.
 - Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
 

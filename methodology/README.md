@@ -4,9 +4,13 @@ Esta pasta reúne as evidências curadas da aplicação da [metodologia experime
 
 ## Aplicações
 
-| Cenário | Acompanhamento | Estado |
+| Pasta | Cenário | Estado |
 |---|---|---|
-| 01 — Combustível sintético | [Checklist](cenario-01-combustivel/checklist.md) | A1 revisado; A2 com oito opções provisórias e Gate 2 aberto; nenhuma campanha nova executada |
+| [`fuel-route/`](fuel-route/checklist.md) | 01: combustível em rota de 150 NM | A1–A5 concluídos no HaltSim; réplica no ASA pendente |
+| [`air-engagement/`](air-engagement/a1-perfil-campanha.md) | 02: engajamento ar-ar 1×1 | A1 em rascunho; caracterização no ASA concluída |
+| [`radar-detection/`](radar-detection/a1-perfil-campanha.md) | 03: detecção por radar de solo | A1 em rascunho; caracterização no ASA concluída |
+
+A comparação entre plataformas está em [`haltsim-asa-comparison.md`](haltsim-asa-comparison.md).
 
 ## Evidências por cenário
 

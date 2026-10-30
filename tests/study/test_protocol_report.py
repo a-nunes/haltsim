@@ -25,7 +25,7 @@ ROOT = Path(__file__).parents[2]
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
 SCENARIO_01 = ROOT / "examples" / "estudo-cenario-01.json"
 SCENARIO_01_FROZEN = (
-    ROOT / "metodology" / "cenario-01-combustivel" / "a3-campanha-principal-config.json"
+    ROOT / "methodology" / "fuel-route" / "a3-campanha-principal-config.json"
 )
 OUTPUTS = ROOT / "outputs"
 OFFICIAL = OUTPUTS / "pos-resultado-campanha-principal" / "campanha-principal-20261020"

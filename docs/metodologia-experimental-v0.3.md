@@ -901,7 +901,7 @@ Uma emenda é uma mudança no protocolo feita depois de ver dados de piloto. Cad
 | 19/10/2026 | Ação recomendada do A5 gerada pelo estado (mapa fixo) | v0.3 não ligava estado e ação | `docs/decisions/2026-10-19-acao-recomendada-a5.md` |
 | 19/10/2026 | Número de campanhas pela largura exata do Wilson (2.540 no cenário 01) | Eliminar o inconclusivo na faixa 93–95% | `docs/decisions/2026-10-19-numero-de-campanhas.md` |
 | 20/10/2026 | No A5, a falha conclusiva de um requisito S vence o inconclusivo de outro (Etapa 5, passo 4) | Nenhuma evidência adicional tornaria o candidato adequado | `docs/decisions/2026-10-20-falha-conclusiva-vence-inconclusivo.md` |
-| 25/10/2026 | Troca de termos para a linguagem ubíqua. Nenhuma regra, parâmetro ou resultado muda | Um termo por conceito, por decisão do autor depois da campanha principal. Os dados gravados não mudam | `metodology/glossario.md` (fonte dos termos); hashes recalculados em `metodology/cenario-01-combustivel/pacote-pre-execucao.md`, §8 |
+| 25/10/2026 | Troca de termos para a linguagem ubíqua. Nenhuma regra, parâmetro ou resultado muda | Um termo por conceito, por decisão do autor depois da campanha principal. Os dados gravados não mudam | `methodology/glossario.md` (fonte dos termos); hashes recalculados em `methodology/fuel-route/pacote-pre-execucao.md`, §8 |
 
 A avaliação da própria metodologia (Etapa 7) é um acréscimo, não uma emenda. Ela não muda regra já aplicada a dados.
 

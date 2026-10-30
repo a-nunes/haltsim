@@ -23,7 +23,7 @@ from sandbox_aero.study.run_outputs import sha256_file
 
 ROOT = Path(__file__).parents[2]
 SCENARIO_01 = ROOT / "examples" / "estudo-cenario-01.json"
-FROZEN_CONFIG = ROOT / "metodology" / "cenario-01-combustivel" / "a3-campanha-principal-config.json"
+FROZEN_CONFIG = ROOT / "methodology" / "fuel-route" / "a3-campanha-principal-config.json"
 FROZEN_FILES = {"a3-config.json", "a1.md", "a2.md", "a3.md", "manifest.json"}
 VERSION = "cenario01-principal-v1"  # a3.execucao.protocol_version of the example (U25)
 AMENDMENT = {
