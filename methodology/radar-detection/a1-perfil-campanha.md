@@ -9,7 +9,7 @@ Cenário 03. Status: rascunho de 30/10/2026. Os itens marcados como decididos v�
 | Pergunta | média da distância da 1ª detecção do alvo pelo `Red_ADR` | decidido |
 | Cenário ASA | `asa/radar_detection.json`, simulação [reservado: ASA] | feito |
 | Situação | 1 F-16C voa reto na direção de um radar de solo que está a 220 NM | feito |
-| Entradas | altitude 10.000–35.000 ft; velocidade 350–550 kt; RCS 1–10 m² | provisório |
+| Entradas | altitude 10.000–35.000 ft; velocidade 350–550 kt; RCS 1–10 m² | decidido |
 | Amostragem | MC uniforme | decidido |
 | Precisão relativa | 2% | decidido |
 | `n_max` | 160 | decidido |
@@ -36,6 +36,5 @@ Fonte: `outputs/asa-char-20261029/manifest.md` (1.000 execuções).
 
 ## Lacunas
 
-- LACUNA: os intervalos de entrada foram escolhidos para a caracterização. Falta aprovação em A3.
 - LACUNA: a unidade de [reservado: ASA] não está confirmada. O catálogo diz dB.
 - LACUNA: forma exata do modelo no HaltSim. Ele usa a equação do radar e o horizonte radar, com constantes calibradas só na caracterização.

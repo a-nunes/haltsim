@@ -10,7 +10,7 @@ Protocolo da réplica nas duas plataformas ([decisão](../docs/decisions/2026-10
 
 **Unidade de análise:** par cenário × critério.
 
-**Critérios levados ao ASA:** todos os da campanha principal. O desenho é pareado, então 11 métodos custam o mesmo que 1. A regra AsaPy real entra como comparador por replay.
+**Critérios levados ao ASA:** todos os da campanha principal. O desenho é pareado, então 11 métodos custam o mesmo que 1. A regra AsaPy real (`<`, sem `n_min`, limiar 0,02) substitui o port e entra como comparador por replay.
 
 ## 2. Parâmetros por cenário
 
@@ -51,6 +51,7 @@ A margem de 2 pontos percentuais é a folga entre meta (0,95) e tolerância (0,9
 2. A calibração usa só `outputs/asa-char-20261029/`. Ninguém olha as saídas das campanhas do ASA antes de congelar os modelos de 02 e 03.
 3. No ASA, cada campanha executa `n_max` inteiro. Os critérios rodam depois, por replay.
 4. Fazer a mesma análise de transferência para o tempo até o abate, como teste de robustez natural.
+5. Nenhum caso isolado interrompe a rodada. `no_shot` é registrado e pulado; falha técnica é reexecutada no fim.
 
 ## 5. Tabela comparativa de tempo e recursos
 

@@ -10,7 +10,7 @@ Cenário 02. Status: rascunho de 30/10/2026. Os itens marcados como decididos v�
 | Saída secundária | tempo até o abate, como cauda pesada natural | decidido |
 | Cenário ASA | `asa/engagement_duck.json`, simulação [reservado: ASA] | feito |
 | Situação | 1 F-16C azul em CAP com AIM-120 contra 1 alvo vermelho em voo reto | feito |
-| Entradas | altitude do alvo 15.000–40.000 ft; velocidade 350–550 kt; seed do ASA | provisório |
+| Entradas | altitude do alvo 15.000–40.000 ft; velocidade 350–550 kt; seed do ASA | decidido |
 | Amostragem | MC uniforme | decidido |
 | Precisão relativa | 5% | decidido |
 | `n_max` | 145 | decidido |
@@ -34,7 +34,6 @@ Fonte: `outputs/asa-char-20261029/manifest.md` (1.000 execuções).
 
 ## Lacunas
 
-- LACUNA: os intervalos de entrada foram escolhidos para a caracterização. Falta aprovação em A3.
-- LACUNA: em 5 de 1.000 execuções o alvo não foi abatido. O tempo registrado é o da simulação. Falta a regra para esse caso.
-- LACUNA: não houve execução sem disparo. Falta a regra para esse caso, se ele ocorrer.
+- Decidido: alvo não abatido recebe o tempo do fim da simulação, sem excluir a execução ([decisão](../../docs/decisions/2026-10-30-rodadas-finais.md)). Isso ocorreu em 5 de 1.000 execuções.
+- Decidido: execução sem disparo recebe a marca `no_shot`, conta no custo e fica fora da sequência do erro do 1º míssil. Ela não interrompe a rodada ([decisão](../../docs/decisions/2026-10-30-rodadas-finais.md)). Isso não ocorreu em 1.000 execuções.
 - LACUNA: forma exata do modelo no HaltSim. Ele deve ser calibrado só com a caracterização.
