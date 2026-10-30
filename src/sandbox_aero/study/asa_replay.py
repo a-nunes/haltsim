@@ -122,7 +122,28 @@ def run_round_replay(
             "command": command,
         },
     )
+    _write_records(records, output_dir / "records.jsonl")
     return evaluation
+
+
+def _write_records(records: list[MethodRecord], path: Path) -> None:
+    """One line per campaign, like the HaltSim run: the VAMP1RE tool reads both the same way."""
+    by_campaign: dict[int, list[dict[str, Any]]] = {}
+    for record in records:
+        by_campaign.setdefault(record.campaign_id, []).append(
+            {
+                "method": record.method,
+                "status": record.status,
+                "cost": record.cost,
+                "estimate": record.estimate,
+                "interval": None if record.interval is None else list(record.interval),
+                "stop_reason": record.stop_reason,
+            }
+        )
+    with path.open("x", encoding="utf-8") as stream:
+        for campaign_id in sorted(by_campaign):
+            line = {"campaign_id": campaign_id, "methods": by_campaign[campaign_id]}
+            stream.write(json.dumps(line, sort_keys=True) + "\n")
 
 
 def _replay_campaign(

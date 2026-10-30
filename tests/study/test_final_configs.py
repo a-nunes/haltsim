@@ -49,9 +49,17 @@ def test_both_engagement_configs_differ_only_in_the_response():
         "first_miss_m",
         "time_to_kill_s",
     )
-    assert first.conditions == second.conditions
     assert first.methods == second.methods
     assert first.reference_plan == second.reference_plan
+    # Same condition identity and n_max, but each output has its own reference r.
+    (first_condition,) = first.conditions
+    (second_condition,) = second.conditions
+    assert (first_condition.name, first_condition.index, first_condition.n_max) == (
+        second_condition.name,
+        second_condition.index,
+        second_condition.n_max,
+    )
+    assert first_condition.reference.value != second_condition.reference.value
 
 
 def test_n_max_of_each_scenario():

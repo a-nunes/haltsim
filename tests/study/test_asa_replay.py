@@ -156,6 +156,13 @@ def test_run_writes_the_evaluation_with_the_reference_of_the_asa_and_virtual_cos
     assert evaluation["round"] == {"rows": len(frame), "statuses": {"ok": len(frame)}}
     assert {m["cost"]["cost_status"] for m in condition_result["methods"]} == {"virtual"}
     assert (tmp_path / "evaluation" / "summary.json").exists()
+    records_text = (tmp_path / "evaluation" / "records.jsonl").read_text()
+    lines = [json.loads(line) for line in records_text.splitlines()]
+    assert [line["campaign_id"] for line in lines] == [1, 2]
+    methods = {m["method"] for m in lines[0]["methods"]}
+    assert methods == {m.name for m in bare.methods}
+    fixed = next(m for m in lines[0]["methods"] if m["method"] == "fixed_budget")
+    assert fixed["cost"] == condition.n_max and fixed["interval"] is None
 
 
 def test_run_refuses_a_round_with_fewer_campaigns_than_the_protocol(tmp_path):
