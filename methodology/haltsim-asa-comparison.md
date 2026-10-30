@@ -51,7 +51,7 @@ A margem de 2 pontos percentuais é a folga entre meta (0,95) e tolerância (0,9
 2. A calibração usa só `outputs/asa-char-20261029/`. Ninguém olha as saídas das campanhas do ASA antes de congelar os modelos de 02 e 03.
 3. No ASA, cada campanha executa `n_max` inteiro. Os critérios rodam depois, por replay.
 4. Fazer a mesma análise de transferência para o tempo até o abate, como teste de robustez natural.
-5. Nenhum caso isolado interrompe a rodada. `no_shot` é registrado e pulado; falha técnica é reexecutada no fim.
+5. Nenhum caso isolado interrompe a rodada. `no_shot`, `no_detonation` e `no_detection` são registrados e pulados; falha técnica é reexecutada no fim.
 
 ## 5. Tabela comparativa de tempo e recursos
 
@@ -84,26 +84,31 @@ O hardware do serviço ASA não é coletado e não entra na tabela. Só entra o 
 
 **HaltSim** (campanha principal, 20/10/2026, `outputs/campanha-principal-20261020-logs/execution-stderr.log`): 3 condições, 2.540 campanhas, 11 métodos, 1 processo. Tempo de relógio de 2 h 05 min 46 s, CPU de 7.522 s e pico de RSS de 150 MB.
 
-**ASA**, custo por execução:
+**ASA**, vazão e custo do executor (30/10/2026, `outputs/asa-throughput-20261030/`), com 11.800 execuções e nenhuma falha técnica:
 
-| Rodada | Execuções | Concorrência | CPU por execução | AsaCoin por execução |
+| Cenário | Chunk × batches | Execuções por segundo | CPU por execução | AsaCoin por execução |
 |---|---|---|---|---|
-| Combustível, campanha 1 | 300 | chunk 50, 1 batch | [reservado: ASA] | [reservado: ASA] |
-| Engajamento, piloto | 14 | chunk 14, 1 batch | [reservado: ASA] | [reservado: ASA] |
-| Radar, sonda | 8 | chunk 8, 1 batch | [reservado: ASA] | [reservado: ASA] |
-| Engajamento, caracterização | 750 | chunk 100, 2 batches | [reservado: ASA] | [reservado: ASA] |
-| Radar, caracterização | 750 | chunk 100, 2 batches | [reservado: ASA] | [reservado: ASA] |
-| Engajamento, 1º chunk | 250 | chunk 250, 2 batches | [reservado: ASA] | [reservado: ASA] |
-| Radar, 1º chunk | 250 | chunk 250, 2 batches | [reservado: ASA] | [reservado: ASA] |
+| `fuel-route` | 50 × 4 | 15,82 | [reservado: ASA] | [reservado: ASA] |
+| `fuel-route` | 25 × 8 | 17,85 | [reservado: ASA] | [reservado: ASA] |
+| `air-engagement` | 50 × 4 | 15,54 | [reservado: ASA] | [reservado: ASA] |
+| `air-engagement` | 25 × 8 | 15,46 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 50 × 1 | 4,56 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 50 × 2 | 8,16 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 25 × 4 | 10,15 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 50 × 4 | 11,96 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 100 × 1 | 4,53 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 100 × 2 | 7,84 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 25 × 8 | 13,10 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 100 × 4 | 12,57 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 50 × 8 | 13,04 | [reservado: ASA] | [reservado: ASA] |
+| `radar-detection` | 25 × 16 | 13,58 | [reservado: ASA] | [reservado: ASA] |
 
-**ASA**, vazão agregada:
+Cada batch rende cerca de 4,5 execuções/s no radar, com qualquer chunk. O teto do serviço é de cerca de 13/s nesse cenário. Acima do teto, só o custo cresce. Cada célula durou de 40 s a 130 s, e a carga de outros usuários não é conhecida.
 
-| Configuração | Execuções por segundo | Observação |
-|---|---|---|
-| chunk 50, 1 batch | ≈ 9,6 | limitada pela espera fixa de 5 s de [reservado: ASA] |
-| chunk 100, 2 batches | ≈ 11 | |
-| chunk 250, 2 batches | ≈ 13 | a leitura dos registros falha |
+**Projeção:** cerca de 1,84 milhão de execuções no ASA, em cerca de 32 h e [reservado: ASA] AsaCoins, rodando um cenário por vez:
 
-A vazão quase não cresce com a concorrência, mas o custo cresce. Isso é medido em poucas rodadas e precisa de um teste próprio.
-
-**Projeção:** cerca de 1,84 milhão de execuções no ASA, de 39 h a 53 h nas vazões acima, e de [reservado: ASA] AsaCoins conforme a concorrência. Os valores de 02 e 03 com chunk 50 ainda não foram medidos.
+| Cenário | Chunk × batches | Execuções | Tempo | AsaCoins |
+|---|---|---|---|---|
+| `fuel-route` | 25 × 8 | ≈ 894.000 | 13,9 h | [reservado: ASA] |
+| `air-engagement` | 50 × 4 | ≈ 448.000 | 8,0 h | [reservado: ASA] |
+| `radar-detection` | 25 × 8 | ≈ 496.000 | 10,5 h | [reservado: ASA] |
