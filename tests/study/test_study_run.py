@@ -97,17 +97,17 @@ def test_evaluation_accepts_prefixes_and_keeps_roles(run_dir):
 
 
 def test_technical_failure_keeps_evidence_and_stops_the_run(tmp_path, monkeypatch):
-    from sandbox_aero.study import paired_campaign
+    from sandbox_aero.study import conditioned_route
     from sandbox_aero.study.campaign_run import StudyTechnicalFailure
 
-    real = paired_campaign.execute_conditioned_sample
+    real = conditioned_route.execute_conditioned_sample
 
     def flaky(sample):
         if sample.sample_id == 7:
             raise RuntimeError("simulated scenario crash")
         return real(sample)
 
-    monkeypatch.setattr(paired_campaign, "execute_conditioned_sample", flaky)
+    monkeypatch.setattr(conditioned_route, "execute_conditioned_sample", flaky)
     run = tmp_path / "run"
     with pytest.raises(StudyTechnicalFailure, match="chow_robbins"):
         start_study_run(

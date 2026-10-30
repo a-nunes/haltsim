@@ -12,7 +12,7 @@ from sandbox_aero.stopping.contracts import (
 )
 from sandbox_aero.stopping.criteria import asapy_stability_is_reached
 from sandbox_aero.stopping.procedures import AcquisitionRequest, ProcedureOutcome
-from sandbox_aero.stopping.statistics import calculate_checkpoint_evidence
+from sandbox_aero.stopping.statistics import CheckpointEvidence, calculate_checkpoint_evidence
 
 
 @dataclass(frozen=True)
@@ -78,9 +78,7 @@ class AsapyInspiredProcedure:
             previous_mean_estimate=self._previous_mean,
             previous_standard_deviation=self._previous_deviation,
         )
-        self._terminal = asapy_stability_is_reached(
-            evidence, n_min=self.config.n_min, threshold=self.config.asapy_threshold
-        )
+        self._terminal = self._is_stable(evidence)
         self._previous_mean = evidence.mean_estimate
         self._previous_deviation = evidence.standard_deviation
         self._responses = responses
@@ -99,6 +97,11 @@ class AsapyInspiredProcedure:
 
     def snapshot(self) -> ProcedureOutcome:
         return self._outcome
+
+    def _is_stable(self, evidence: CheckpointEvidence) -> bool:
+        return asapy_stability_is_reached(
+            evidence, n_min=self.config.n_min, threshold=self.config.asapy_threshold
+        )
 
     def _request(self) -> AcquisitionRequest:
         phase = "eligibility" if len(self._responses) < self.config.n_min else "precision"

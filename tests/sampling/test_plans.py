@@ -233,3 +233,13 @@ def test_latin_hypercube_places_one_point_per_stratum_in_each_dimension():
 def test_registered_sampling_methods_are_the_supported_config_values():
     assert set(SAMPLING_METHODS) == {"lhs", "mc"}
     assert SAMPLING_METHODS["lhs"] is latin_hypercube_points
+
+
+@pytest.mark.parametrize("generator", [monte_carlo_points, latin_hypercube_points])
+def test_generators_accept_any_dimension_and_default_to_two(generator):
+    points = generator(64, np.random.default_rng(2026), 3)
+    assert points.shape == (64, 3)
+    assert ((points >= 0.0) & (points < 1.0)).all()
+    np.testing.assert_array_equal(
+        generator(64, np.random.default_rng(2026)), generator(64, np.random.default_rng(2026), 2)
+    )

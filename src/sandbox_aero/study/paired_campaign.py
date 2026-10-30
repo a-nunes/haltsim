@@ -15,7 +15,6 @@ from sandbox_aero.experiments.procedure_comparison import ProcedureSpec, compare
 from sandbox_aero.experiments.procedure_execution import SampleInput
 from sandbox_aero.sampling.campaign_source import CampaignSource
 from sandbox_aero.study.campaign_events import STATISTICAL_STATUSES, MethodRecord
-from sandbox_aero.study.conditioned_route import build_samples, execute_conditioned_sample
 from sandbox_aero.study.config import (
     ConditionSpec,
     MethodSpec,
@@ -73,8 +72,7 @@ def run_paired_campaign(
 ) -> PairedCampaign:
     """Fresh source and procedure per method; samples are shared, so draws are paired."""
     streams = campaign_streams(config, condition, campaign_id)
-    samples = build_samples(
-        scenario=config.scenario,
+    samples = config.scenario.build_samples(
         condition=condition.model,
         streams=streams,
         count=condition.n_max,
@@ -90,7 +88,7 @@ def run_paired_campaign(
             condition.n_max,
         ),
         source_factory=lambda: CampaignSource(samples),
-        executor=execute_conditioned_sample,
+        executor=config.scenario.execute,
         procedures=[
             ProcedureSpec(m.spec.name, partial(create_procedure, m.spec, m.settings))
             for m in methods

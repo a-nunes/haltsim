@@ -46,7 +46,7 @@ from sandbox_aero.study.campaign_run import (
 )
 from sandbox_aero.study.config import StudyConfig
 from sandbox_aero.study.evaluation import FIXED_BUDGET_METHOD
-from sandbox_aero.study.methodology_assessment import ASAPY_METHOD, assess_methodology
+from sandbox_aero.study.methodology_assessment import ASAPY_METHODS, assess_methodology
 from sandbox_aero.study.protocol_freeze import FROZEN_CONFIG
 from sandbox_aero.study.protocol_registry import a3_hash
 from sandbox_aero.study.protocol_runs import SUMMARY
@@ -85,7 +85,7 @@ REASON_PT = (
 )
 U29_FORMS = {
     "methodology": "Metodologia (S antes de P)",
-    "practice_asapy_always": "Prática 1: AsaPy-inspired sempre",
+    "practice_asapy_always": "Prática 1: AsaPy sempre",
     "practice_trust_the_criterion": "Prática 2: confiar no critério",
     "ablation_without_wilson": "Ablação 1: sem Wilson",
     "ablation_without_s_before_p": "Ablação 2: sem “S antes de P”",
@@ -859,7 +859,8 @@ def render_methodology_assessment(inputs: ReportInputs) -> str:
     """U29: the methodology, the current practices and the ablations, on the same data."""
     s = inputs.summary
     ma = s["methodology_assessment"]
-    asapy = inputs.labels.get(ASAPY_METHOD, ASAPY_METHOD)
+    asapy_name = next((name for name in ASAPY_METHODS if name in inputs.labels), ASAPY_METHODS[-1])
+    asapy = inputs.labels.get(asapy_name, asapy_name)
     out = [
         f"# Avaliação da metodologia (U29, contrato `{s['protocol_version']}`, rascunho gerado)",
         "",

@@ -39,7 +39,7 @@ from sandbox_aero.study.run_outputs import (
     working_tree_patch,
     write_new_json,
 )
-from sandbox_aero.study.streams import COMPONENTS, assert_distinct_streams
+from sandbox_aero.study.streams import assert_distinct_streams
 
 logger = logging.getLogger(__name__)
 CONFIG_SNAPSHOT = "config-snapshot.json"
@@ -152,7 +152,7 @@ def _run_condition(
         paired = run_paired_campaign(
             config=config, condition=condition, methods=methods, campaign_id=campaign_id
         )
-        record = _write_campaign(paired, directory, methods, condition, code_label)
+        record = _write_campaign(paired, directory, methods, condition, code_label, config)
         state["completed_campaigns"] += 1
         state["scenario_calls"] += sum(item["cost"] for item in record["methods"])
         state["elapsed_seconds"] += perf_counter() - start
@@ -184,6 +184,7 @@ def _write_campaign(
     methods: tuple[PreparedMethod, ...],
     condition: ConditionSpec,
     code_label: str,
+    config: StudyConfig,
 ) -> dict[str, Any]:
     directory.mkdir(parents=True)
     plan = directory / "plan.json"
@@ -218,7 +219,9 @@ def _write_campaign(
     record = {
         "campaign_id": paired.campaign_id,
         "condition": condition.name,
-        "stream_keys": {name: list(paired.streams.key(c)) for name, c in COMPONENTS.items()},
+        "stream_keys": {
+            name: list(paired.streams.key(c)) for name, c in config.scenario.components.items()
+        },
         "plan_sha256": plan_sha256,
         "methods": items,
     }
@@ -228,17 +231,18 @@ def _write_campaign(
 
 def _initial_manifest(config: StudyConfig, *, config_sha256: str) -> dict[str, Any]:
     plan = config.reference_plan
+    components = config.scenario.components
     keys = [
         (purpose, condition.index, campaign_id, component)
         for purpose in (config.campaign_purpose,)
         for condition in config.conditions
         for campaign_id in range(1, config.campaign_count + 1)
-        for component in COMPONENTS.values()
+        for component in components.values()
     ] + [
         (purpose, condition.index, component)
         for purpose in (plan.preliminary_purpose, plan.final_purpose)
         for condition in config.conditions
-        for component in COMPONENTS.values()
+        for component in components.values()
     ]
     checked = assert_distinct_streams(config.master_seed, keys)
     conditions = {}
@@ -269,7 +273,7 @@ def _initial_manifest(config: StudyConfig, *, config_sha256: str) -> dict[str, A
         "master_seed": config.master_seed,
         "spawn_key": "(purpose, condition, campaign, component)",
         "campaign_purpose": config.campaign_purpose,
-        "components": COMPONENTS,
+        "components": components,
         "stream_check": {"keys_checked": checked, "distinct_initial_states": True},
         "evaluation_mode": EVALUATION_MODE_OPERATIONAL_STOP,
         "cost_status": COST_STATUS_BY_MODE[EVALUATION_MODE_OPERATIONAL_STOP],

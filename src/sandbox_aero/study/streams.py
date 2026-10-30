@@ -14,6 +14,10 @@ WIND_COMPONENT = 1
 NOISE_COMPONENT = 2
 MIXTURE_EVENT_COMPONENT = 3
 DAY_FACTOR_COMPONENT = 4
+ASA_SEED_COMPONENT = 5  # seed sent to the ASA by the DOE tools; the study never draws from it
+FIRST_MISS_COMPONENT = 6
+SHOT_OUTCOME_COMPONENT = 7
+EXTRA_TIME_COMPONENT = 8
 COMPONENTS = {
     "inputs": INPUTS_COMPONENT,
     "wind": WIND_COMPONENT,
@@ -21,6 +25,13 @@ COMPONENTS = {
     "mixture_event": MIXTURE_EVENT_COMPONENT,
     "day_factor": DAY_FACTOR_COMPONENT,
 }
+ENGAGEMENT_COMPONENTS = {
+    "inputs": INPUTS_COMPONENT,
+    "first_miss": FIRST_MISS_COMPONENT,
+    "shot_outcome": SHOT_OUTCOME_COMPONENT,
+    "extra_time": EXTRA_TIME_COMPONENT,
+}
+RADAR_COMPONENTS = {"inputs": INPUTS_COMPONENT}
 
 
 @dataclass(frozen=True)

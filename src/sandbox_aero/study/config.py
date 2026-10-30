@@ -1,12 +1,12 @@
 """Study configuration adapter: JSON file to frozen settings, plus explicit composition.
 
-The composition maps method names to procedure classes and condition kinds to
-adapters. A new condition or procedure is one explicit entry here; the runner,
-the scenario and the procedures do not change.
+The composition maps method names to procedure classes, scenario kinds and condition
+kinds to adapters. A new scenario, condition or procedure is one explicit entry here;
+the runner and the procedures do not change.
 """
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, fields
 from math import isfinite
 from pathlib import Path
@@ -15,6 +15,10 @@ from typing import Any
 
 from sandbox_aero.models.stochastic import ResidualNoiseConfig, WindModelConfig
 from sandbox_aero.sampling.plans import SamplingRange
+from sandbox_aero.stopping.asapy_basic_stop_procedure import (
+    AsapyBasicStopConfig,
+    AsapyBasicStopProcedure,
+)
 from sandbox_aero.stopping.asapy_inspired_procedure import (
     AsapyInspiredConfig,
     AsapyInspiredProcedure,
@@ -49,8 +53,11 @@ from sandbox_aero.stopping.sts_relative_procedure import STSRelativeConfig, STSR
 from sandbox_aero.study.conditioned_route import StudyScenario
 from sandbox_aero.study.conditions import Condition, NominalCondition
 from sandbox_aero.study.day_factor_condition import DayFactorCondition
+from sandbox_aero.study.engagement_adapter import EngagementScenario
 from sandbox_aero.study.heavy_tail_condition import HeavyTailCondition
+from sandbox_aero.study.radar_adapter import RadarScenario
 from sandbox_aero.study.requirement_rules import RateRequirement
+from sandbox_aero.study.scenario_port import ScenarioPort
 
 PROCEDURES: Mapping[str, tuple[type, type]] = MappingProxyType(
     {
@@ -65,6 +72,7 @@ PROCEDURES: Mapping[str, tuple[type, type]] = MappingProxyType(
         "naive_fwci": (NaiveFWCIConfig, NaiveFWCIProcedure),
         "confirmed_fwci": (ConfirmedFWCIConfig, ConfirmedFWCIProcedure),
         "asapy_relative_change": (AsapyInspiredConfig, AsapyInspiredProcedure),
+        "asapy_basic_stop": (AsapyBasicStopConfig, AsapyBasicStopProcedure),
         "fixed_budget": (FixedBudgetConfig, FixedBudgetProcedure),
     }
 )
@@ -89,8 +97,8 @@ class ConditionSpec:
     name: str
     index: int
     n_max: int
-    model: Condition
-    reference_model: Condition
+    model: Condition | None  # None when the scenario owns its draws (kinds without conditions)
+    reference_model: Condition | None
     reference: ReferenceValue | None
     settings: Mapping[str, Any]
 
@@ -152,7 +160,7 @@ class EvaluationRules:
 class StudyConfig:
     protocol_version: str
     master_seed: int
-    scenario: StudyScenario
+    scenario: ScenarioPort
     reference_plan: ReferencePlan
     campaign_purpose: int
     campaign_count: int
@@ -242,24 +250,16 @@ def load_study_config(path: Path) -> StudyConfig:
 
 
 def parse_study_config(raw: Mapping[str, Any]) -> StudyConfig:
-    scenario = raw["scenario"]
-    wind = WindModelConfig(scenario["wind_mean_kt"], scenario["wind_standard_deviation_kt"])
-    noise = ResidualNoiseConfig(scenario["noise_sigma"])
+    scenario, conditions = _parse_scenario(raw["scenario"], raw["conditions"])
     requirements = raw["requirements"]
     return StudyConfig(
         protocol_version=raw["protocol_version"],
         master_seed=raw["master_seed"],
-        scenario=StudyScenario(
-            label=scenario["label"],
-            route_distance_nm=scenario["route_distance_nm"],
-            altitude_range=SamplingRange(*scenario["altitude_range_ft"]),
-            speed_range=SamplingRange(*scenario["speed_range_kt"]),
-            sampling_method=scenario["sampling_method"],
-        ),
+        scenario=scenario,
         reference_plan=ReferencePlan(**raw["reference_plan"]),
         campaign_purpose=raw["campaigns"]["purpose"],
         campaign_count=raw["campaigns"]["count"],
-        conditions=tuple(_parse_condition(item, wind, noise) for item in raw["conditions"]),
+        conditions=conditions,
         methods=tuple(MethodSpec(**item) for item in raw["methods"]),
         excluded_methods=tuple(ExcludedMethod(**item) for item in raw["excluded_methods"]),
         rules=EvaluationRules(
@@ -271,6 +271,44 @@ def parse_study_config(raw: Mapping[str, Any]) -> StudyConfig:
             accuracy=RateRequirement(**requirements["accuracy"]),
         ),
     )
+
+
+def _parse_scenario(
+    raw: Mapping[str, Any], conditions: Sequence[Mapping[str, Any]]
+) -> tuple[ScenarioPort, tuple[ConditionSpec, ...]]:
+    kind = raw.get("kind", "route")
+    altitude_range = SamplingRange(*raw["altitude_range_ft"])
+    speed_range = SamplingRange(*raw["speed_range_kt"])
+    if kind == "route":
+        wind = WindModelConfig(raw["wind_mean_kt"], raw["wind_standard_deviation_kt"])
+        noise = ResidualNoiseConfig(raw["noise_sigma"])
+        route = StudyScenario(
+            label=raw["label"],
+            route_distance_nm=raw["route_distance_nm"],
+            altitude_range=altitude_range,
+            speed_range=speed_range,
+            sampling_method=raw["sampling_method"],
+        )
+        return route, tuple(_parse_condition(item, wind, noise) for item in conditions)
+    if kind == "engagement":
+        scenario: ScenarioPort = EngagementScenario(
+            raw["label"], altitude_range, speed_range, raw["sampling_method"], raw["response"]
+        )
+    elif kind == "radar":
+        rcs_range = SamplingRange(*raw["rcs_range_m2"])
+        scenario = RadarScenario(
+            raw["label"], altitude_range, speed_range, rcs_range, raw["sampling_method"]
+        )
+    else:
+        raise ValueError(f"unknown scenario kind: {kind}")
+    return scenario, tuple(_parse_nominal_only(item, kind) for item in conditions)
+
+
+def _parse_nominal_only(item: Mapping[str, Any], scenario_kind: str) -> ConditionSpec:
+    """Decision of 2026-10-30: adverse conditions exist only in the route scenario."""
+    if item["model"] != {"kind": "nominal"}:
+        raise ValueError(f"scenario kind {scenario_kind} accepts only the nominal condition")
+    return _condition_spec(item, None, None, {"kind": "nominal"})
 
 
 def _parse_condition(
@@ -299,6 +337,15 @@ def _parse_condition(
         )
     else:
         raise ValueError(f"unknown condition kind: {kind}")
+    return _condition_spec(item, model, reference_model, {"kind": kind, **settings})
+
+
+def _condition_spec(
+    item: Mapping[str, Any],
+    model: Condition | None,
+    reference_model: Condition | None,
+    settings: Mapping[str, Any],
+) -> ConditionSpec:
     reference = item["reference"]
     _positive_int("n_max", item["n_max"])
     return ConditionSpec(
@@ -308,7 +355,7 @@ def _parse_condition(
         model=model,
         reference_model=reference_model,
         reference=None if reference is None else ReferenceValue(**reference),
-        settings=MappingProxyType({"kind": kind, **settings}),
+        settings=MappingProxyType(settings),
     )
 
 
