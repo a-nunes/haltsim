@@ -35,7 +35,11 @@
       "model": {
         "kind": "nominal"
       },
-      "reference": null
+      "reference": {
+        "value": 233.09484613096234,
+        "source": "/home/artur/dev/mestrado/sandbox-aero/outputs/rodada-final-20261030-air-engagement/haltsim-tempo-abate/reference/nominal/extension-01/summary.json",
+        "summary_sha256": "cee8368a1240cace569ffa4b66b5a8e520f7a38ddd3252ed5dbc5624d2ae6e91"
+      }
     }
   ],
   "methods": [

@@ -35,7 +35,11 @@
       "model": {
         "kind": "nominal"
       },
-      "reference": null
+      "reference": {
+        "value": 18.42421122810965,
+        "source": "/home/artur/dev/mestrado/sandbox-aero/outputs/rodada-final-20261030-air-engagement/haltsim/reference/nominal/extension-01/summary.json",
+        "summary_sha256": "88b8aa1d1c0599af7a9e0b56c3631b2dd327c8bbc7a642d60941ae12afbeccf0"
+      }
     }
   ],
   "methods": [

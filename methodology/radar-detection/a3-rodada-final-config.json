@@ -38,7 +38,11 @@
       "model": {
         "kind": "nominal"
       },
-      "reference": null
+      "reference": {
+        "value": 158.50317111732983,
+        "source": "/home/artur/dev/mestrado/sandbox-aero/outputs/rodada-final-20261030-radar-detection/haltsim/reference/nominal/final/summary.json",
+        "summary_sha256": "6f0e2f7b85c900694cd0385159affd686aae75941439b9c9143c372156c242e4"
+      }
     }
   ],
   "methods": [

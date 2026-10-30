@@ -37,7 +37,11 @@
       "model": {
         "kind": "nominal"
       },
-      "reference": null
+      "reference": {
+        "value": 1115.0801648342874,
+        "source": "/home/artur/dev/mestrado/sandbox-aero/outputs/rodada-final-20261030-fuel-route/haltsim/reference/nominal/final/summary.json",
+        "summary_sha256": "07d29affd691763d286a2c3704cac00bf9dfa3d38c5e48676ae3e15c2f821833"
+      }
     },
     {
       "name": "heavy_tail",
@@ -49,7 +53,11 @@
         "event_wind_mean_kt": -200.0,
         "event_wind_standard_deviation_kt": 30.0
       },
-      "reference": null
+      "reference": {
+        "value": 1164.7042785375452,
+        "source": "/home/artur/dev/mestrado/sandbox-aero/outputs/rodada-final-20261030-fuel-route/haltsim/reference/heavy_tail/extension-02/summary.json",
+        "summary_sha256": "f89fd318337bfabfa3db9af1ed4668c6697a62dbda16947d4ef9d08aaaf50e1b"
+      }
     },
     {
       "name": "dependence",
@@ -61,7 +69,11 @@
         "block_size": 25,
         "reference_block_size": 1
       },
-      "reference": null
+      "reference": {
+        "value": 1115.8021774073638,
+        "source": "/home/artur/dev/mestrado/sandbox-aero/outputs/rodada-final-20261030-fuel-route/haltsim/reference/dependence/final/summary.json",
+        "summary_sha256": "f7d38e71355bd4e09aae99355289bfcd86afa4d6a6547d67e373c0e26ffb48af"
+      }
     }
   ],
   "methods": [
