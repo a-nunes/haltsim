@@ -22,9 +22,9 @@ Protocolo da réplica nas duas plataformas ([decisão](../docs/decisions/2026-10
 | Ruído próprio do ASA | não | sim | não |
 | Precisão relativa | 2% | 5% | 2% |
 | `n_max` | 300 | 145 | 160 |
-| Referência MC | 0,1% a 99% (≈ 132.000) | 0,25% a 99% (≈ 80.000) | 0,1% a 99% (≈ 90.000) |
+| Referência MC | 0,1% a 99% (148.632, fixada pela preliminar de 10.000) | 0,25% a 99% (77.057, com 2 extensões) | 0,1% a 99% (91.043, fixada pela preliminar de 10.000) |
 | Campanhas | 2.540 | 2.540 | 2.540 |
-| Execuções no ASA | ≈ 894.000 | ≈ 448.000 | ≈ 496.000 |
+| Execuções no ASA | 920.632 | 455.357 | 507.443 |
 | Simulação ASA | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] |
 
 **Pareamento entre plataformas:** a campanha `c` usa as mesmas entradas no HaltSim e no ASA. As rodadas finais usam `master_seed = 20261030`, com índice de condição 0 a 2 no `fuel-route`, 10 no `air-engagement` e 20 no `radar-detection` ([decisão](../docs/decisions/2026-10-30-rodadas-finais.md)).
@@ -51,7 +51,7 @@ A margem de 2 pontos percentuais é a folga entre meta (0,95) e tolerância (0,9
 2. A calibração usa só `outputs/asa-char-20261029/`. Ninguém olha as saídas das campanhas do ASA antes de congelar os modelos de 02 e 03.
 3. No ASA, cada campanha executa `n_max` inteiro. Os critérios rodam depois, por replay.
 4. Fazer a mesma análise de transferência para o tempo até o abate, como teste de robustez natural.
-5. Nenhum caso isolado interrompe a rodada. `no_shot`, `no_detonation` e `no_detection` são registrados e pulados; falha técnica é reexecutada no fim.
+5. Nenhum caso isolado interrompe a rodada. `no_shot`, `no_detonation` e `no_detection` são registrados e pulados; falha técnica é reexecutada no fim. A perda de mensagens do gravador conta como falha técnica.
 
 ## 5. Tabela comparativa de tempo e recursos
 
@@ -105,10 +105,12 @@ O hardware do serviço ASA não é coletado e não entra na tabela. Só entra o 
 
 Cada batch rende cerca de 4,5 execuções/s no radar, com qualquer chunk. O teto do serviço é de cerca de 13/s nesse cenário. Acima do teto, só o custo cresce. Cada célula durou de 40 s a 130 s, e a carga de outros usuários não é conhecida.
 
-**Projeção:** cerca de 1,84 milhão de execuções no ASA, em cerca de 32 h e [reservado: ASA] AsaCoins, rodando um cenário por vez:
+**Realizado (30/10 a 01/11/2026):** 1.883.432 execuções no ASA, mais 942 reexecuções pelos itens 12 e 14, com cerca de [reservado: ASA] AsaCoins:
 
-| Cenário | Chunk × batches | Execuções | Tempo | AsaCoins |
+| Cenário | Chunk × batches | Execuções | Tempo de relógio | AsaCoins |
 |---|---|---|---|---|
-| `fuel-route` | 25 × 8 | ≈ 894.000 | 13,9 h | [reservado: ASA] |
-| `air-engagement` | 50 × 4 | ≈ 448.000 | 8,0 h | [reservado: ASA] |
-| `radar-detection` | 25 × 8 | ≈ 496.000 | 10,5 h | [reservado: ASA] |
+| `fuel-route` | 25 × 8 | 920.632 | ≈ 23,7 h | [reservado: ASA] |
+| `air-engagement` | 50 × 4 | 455.357 | ≈ 6,9 h | [reservado: ASA] |
+| `radar-detection` | 50 × 4 | 507.443 | ≈ 9,7 h | [reservado: ASA] |
+
+No `fuel-route`, a leitura filtrada por tipo derrubou a vazão de 17/s para 8/s. A leitura sem filtro manteve 15 a 18/s nos outros 2 cenários. Detalhes: `manifest-asa.md` de cada cenário.
