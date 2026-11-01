@@ -6,11 +6,11 @@ Esta pasta reúne as evidências curadas da aplicação da [metodologia experime
 
 | Pasta | Cenário | Estado |
 |---|---|---|
-| [`fuel-route/`](fuel-route/checklist.md) | 01: combustível em rota de 150 NM | A1–A5 da campanha principal concluídos; [rodada final](fuel-route/a3-rodada-final.md) congelada no Gate 3 |
-| [`air-engagement/`](air-engagement/a1-perfil-campanha.md) | 02: engajamento ar-ar 1×1 | A1, A2 e [A3](air-engagement/a3-rodada-final.md) congelados no Gate 3 |
-| [`radar-detection/`](radar-detection/a1-perfil-campanha.md) | 03: detecção por radar de solo | A1, A2 e [A3](radar-detection/a3-rodada-final.md) congelados no Gate 3 |
+| [`fuel-route/`](fuel-route/checklist.md) | 01: combustível em rota de 150 NM | A1–A5 da campanha principal concluídos. Rodada final executada nas 2 plataformas: [A3](fuel-route/a3-rodada-final.md), [A4](fuel-route/a4-rodada-final.md) e [A5](fuel-route/a5-rodada-final.md), com interpretação em revisão |
+| [`air-engagement/`](air-engagement/a1-perfil-campanha.md) | 02: engajamento ar-ar 1×1 | A1 e A2 concluídos. Rodada final executada nas 2 plataformas: [A3](air-engagement/a3-rodada-final.md), [A4](air-engagement/a4-rodada-final.md) e [A5](air-engagement/a5-rodada-final.md), com interpretação em revisão |
+| [`radar-detection/`](radar-detection/a1-perfil-campanha.md) | 03: detecção por radar de solo | A1 e A2 concluídos. Rodada final executada nas 2 plataformas: [A3](radar-detection/a3-rodada-final.md), [A4](radar-detection/a4-rodada-final.md) e [A5](radar-detection/a5-rodada-final.md), com interpretação em revisão |
 
-A comparação entre plataformas está em [`haltsim-asa-comparison.md`](haltsim-asa-comparison.md). O passo a passo está em [`rodadas-finais-execucao.md`](rodadas-finais-execucao.md).
+A comparação entre plataformas e seu resultado estão em [`haltsim-asa-comparison.md`](haltsim-asa-comparison.md). O passo a passo está em [`rodadas-finais-execucao.md`](rodadas-finais-execucao.md).
 
 ## Evidências por cenário
 
@@ -24,7 +24,7 @@ A v0.2 define cinco artefatos lógicos, A1–A5. A numeração não aumenta a ca
 | A4 | Registro de resultados, proveniência e síntese | `a4-resultados.md` |
 | A5 | Declarações condicionais por candidato elegível e condição | `a5-adequacao.md` |
 
-Arquivos são criados conforme a etapa avança, não como evidências vazias. Um Markdown A4 referencia os dados e o manifesto; não os substitui. Reprodução independente e aplicação externa são evidências complementares, com registros próprios quando realizadas, sem inventar A6 ou alterar a metodologia.
+As rodadas finais usam os nomes `a3-rodada-final.md`, `a4-rodada-final.md` e `a5-rodada-final.md`. Arquivos são criados conforme a etapa avança, não como evidências vazias. Um Markdown A4 referencia os dados e o manifesto; não os substitui. Reprodução independente e aplicação externa são evidências complementares, com registros próprios quando realizadas, sem inventar A6 ou alterar a metodologia.
 
 ## Como manter o checklist
 

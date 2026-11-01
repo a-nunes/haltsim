@@ -149,6 +149,7 @@ Esta etapa pertence à aplicação externa. Iniciar um segundo cenário controla
 | 2026-10-20 | A2 e checklist | A2, seção 11; este checklist | Atualização pedida pelo autor; Etapa 3 e Fase 4A marcadas com evidência |
 | 2026-10-20 | Gate 3 | A3 principal, §2; `pacote-pre-execucao.md`; tag `a3-campanha-principal-congelado` | Autor aprovou U01–U29 e autorizou a campanha principal; A3 congelado como `cenario01-principal-v1` |
 | 2026-10-25 | Linguagem ubíqua | [`glossario.md`](../glossario.md); emenda U27 (A3 principal e v0.3, §12.4); `pacote-pre-execucao.md`, §8 | Termos trocados em A1–A3, v0.3 e documentos editáveis; hashes recalculados. Regras, parâmetros, configuração e resultados não mudam |
+| 2026-11-01 | Rodada final nas 2 plataformas | [`a4-rodada-final.md`](a4-rodada-final.md); [`a5-rodada-final.md`](a5-rodada-final.md); [comparação](../haltsim-asa-comparison.md), seções 5 e 6 | 2.540 campanhas no ASA, sem falha técnica. 8 critérios concordam, nenhum discorda e 3 ficam inconclusivos. Interpretação aguarda revisão do autor |
 
 Adicionar uma linha ao concluir/reabrir item ou registrar desvio. Incluir versão/ID da rodada e seção/arquivo da evidência quando houver rodada.
 
@@ -156,6 +157,6 @@ Adicionar uma linha ao concluir/reabrir item ou registrar desvio. Incluir versã
 
 - [x] Cenário `asa/fuel_route_150nm.json` montado e aceito (simulação [reservado: ASA]).
 - [x] Rodada piloto e campanha 1 nominal executadas (`outputs/asa-pilot-20261029-[reservado: ASA]/`, `outputs/asa-campaign-20261029-nominal-c0001/`).
-- [ ] Referência ASA pela regra U01 (cerca de 132.000 execuções).
-- [ ] 2.540 campanhas no ASA, com as mesmas entradas do HaltSim.
-- [ ] Comparação em [`haltsim-asa-comparison.md`](../haltsim-asa-comparison.md).
+- [x] Referência ASA pela regra U01: 148.632 execuções, depois da preliminar de 10.000 (`outputs/rodada-final-20261030-fuel-route/reference-summary.json`).
+- [x] 2.540 campanhas no ASA, com as mesmas entradas do HaltSim (`outputs/rodada-final-20261030-fuel-route/manifest-asa.md`).
+- [x] Comparação em [`haltsim-asa-comparison.md`](../haltsim-asa-comparison.md), seções 5 e 6. Interpretação em revisão pelo autor.
