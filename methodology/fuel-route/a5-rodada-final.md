@@ -1,7 +1,7 @@
 # A5 — Declarações condicionais da rodada final: cenário 01 (`fuel-route`)
 
 - **Contrato:** [`cenario01-final-v1`](a3-rodada-final.md).
-- **Status:** rascunho de 01/11/2026. Os estados vêm das avaliações citadas no [A4](a4-rodada-final.md). A seção de expectativas aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** estados e declarações em rascunho de 01/11/2026, vindos das avaliações citadas no [A4](a4-rodada-final.md); a conferência contra os dados está pendente. A seção de expectativas foi aprovada pelo autor em 03/11/2026 (rodada G21) ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 
 ## Campos comuns
 
@@ -91,6 +91,8 @@
 | C02 | `incompativel_com_perfil` | a constante crítica 3,45 exige cerca de 733 execuções, acima do `n_max` | nenhuma | rejeitar, para este perfil | não rodou | — |
 
 ## Expectativas prévias (U26)
+
+**Aprovado pelo autor em 03/11/2026** (rodada G21 da revisão da dissertação; mesmo conteúdo do Cap. 5).
 
 Errar uma expectativa não é falha e não muda nenhum estado A5.
 

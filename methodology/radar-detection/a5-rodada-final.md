@@ -1,7 +1,7 @@
 # A5 — Declarações condicionais da rodada final: cenário 03 (`radar-detection`)
 
 - **Contrato:** [`cenario03-final-v1`](a3-rodada-final.md).
-- **Status:** estados e declarações conferidos contra as avaliações citadas no [A4](a4-rodada-final.md) em 03/11/2026, sem divergência (revisão da dissertação, item A-07). A seção de expectativas é rascunho e aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** estados e declarações conferidos contra as avaliações citadas no [A4](a4-rodada-final.md) em 03/11/2026, sem divergência (revisão da dissertação, item A-07). A seção de expectativas foi aprovada pelo autor em 03/11/2026 (rodada G21) ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 
 ## Campos comuns
 
@@ -61,6 +61,8 @@
 | C02 | `incompativel_com_perfil` | a constante crítica 3,45 exige cerca de 400 execuções, acima do `n_max` | nenhuma | rejeitar, para este perfil | não rodou | — |
 
 ## Expectativas prévias (U26)
+
+**Aprovado pelo autor em 03/11/2026** (rodada G21 da revisão da dissertação; mesmo conteúdo do Cap. 5). Leitura estrita, como no cenário 01, onde a expectativa tem regra. A linha "comportamento próximo ao da nominal do cenário 01" não tinha regra de leitura fixada antes e não é classificada: criar a regra depois de ver o resultado seria leitura *post hoc*.
 
 Errar uma expectativa não é falha e não muda nenhum estado A5.
 
