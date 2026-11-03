@@ -1,7 +1,7 @@
 # A4 — Rodada final: cenário 02 (`air-engagement`)
 
 - **Contrato:** [`cenario02-final-v1`](a3-rodada-final.md); o tempo até o abate usa `cenario02-tempo-abate-final-v1`.
-- **Status:** seções 1 a 4 conferidas contra os dados em 03/11/2026 e corrigidas (revisão da dissertação, item A-07). A seção 5 é rascunho do Claude e aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** seções 1 a 4 conferidas contra os dados em 03/11/2026 e corrigidas (revisão da dissertação, item A-07). Seção 5 aprovada pelo autor em 03/11/2026 (rodadas G19 e G23) ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 - **Dados:** fora do Git, em `outputs/rodada-final-20261030-air-engagement/`. Manifesto do ASA: `manifest-asa.md`.
 - **Comparação:** [protocolo e resultado](../haltsim-asa-comparison.md).
 
@@ -144,7 +144,7 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 360 execuções, acima 
 
 ## 5. Resumo interpretativo
 
-**Rascunho do Claude.** Cada afirmação aguarda a revisão do autor.
+**Aprovado pelo autor em 03/11/2026** (rodadas G19 e G23 da revisão da dissertação; mesmo conteúdo do Cap. 5).
 
 **Erro do 1º míssil:**
 

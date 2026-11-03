@@ -175,7 +175,7 @@ O replay do consumo rodou sozinho. Os outros 3 rodaram juntos, em 3 processos.
 
 - **Concorrência no HaltSim:** 1 processo nas referências. Nas campanhas, 2 processos simultâneos. A máquina não estava dedicada: carga média de 12,31 em 8 threads, às 15:04 de 30/10/2026. Os tempos têm esse viés.
 - **Interrupções no ASA:** consumo com 3 paradas planejadas e 2 tentativas revertidas; radar com 2 inícios de processo na preliminar; engajamento sem parada. A sessão do navegador expirou em 30/10/2026, e o executor não parou.
-- **Vazão no ASA:** no consumo, a leitura filtrada por tipo derrubou a vazão de 17/s para 8/s. A leitura sem filtro manteve de 15/s a 18/s nos outros 2 cenários.
+- **Vazão no ASA:** no consumo, a vazão caiu de 17/s para 8/s; a causa não foi confirmada, e o filtro de tipo já estava ativo quando a vazão era de 15,8/s. A leitura sem filtro manteve de 15/s a 18/s nos outros 2 cenários.
 - **Preparação no HaltSim:** 250 linhas de código no engajamento, 133 no radar e 156 na calibração. O modelo de 01 já existia.
 - **Preparação no ASA:** 3 pilotos de 8 a 16 execuções, sondas, 2.000 execuções de caracterização ([reservado: ASA] AsaCoins) e 11.800 execuções de vazão.
 - **Revisões no HaltSim:** rodadas em `691383b`; `uv.lock` `c38abbb000d6…`; Python 3.12.3; NumPy 2.4.6.

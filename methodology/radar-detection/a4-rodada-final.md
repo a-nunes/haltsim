@@ -1,7 +1,7 @@
 # A4 — Rodada final: cenário 03 (`radar-detection`)
 
 - **Contrato:** [`cenario03-final-v1`](a3-rodada-final.md).
-- **Status:** seções 1 a 4 conferidas contra os dados em 03/11/2026 e corrigidas (revisão da dissertação, item A-07). A seção 5 é rascunho do Claude e aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** seções 1 a 4 conferidas contra os dados em 03/11/2026 e corrigidas (revisão da dissertação, item A-07). Seção 5 aprovada pelo autor em 03/11/2026 (rodadas G19 e G23) ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 - **Dados:** fora do Git, em `outputs/rodada-final-20261030-radar-detection/`. Manifesto do ASA: `manifest-asa.md`.
 - **Comparação:** [protocolo e resultado](../haltsim-asa-comparison.md).
 
@@ -87,12 +87,12 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 400 execuções, acima 
 
 ## 5. Resumo interpretativo
 
-**Rascunho do Claude.** Cada afirmação aguarda a revisão do autor.
+**Aprovado pelo autor em 03/11/2026** (rodadas G19 e G23 da revisão da dissertação; mesmo conteúdo do Cap. 5).
 
 1. É o caso de maior concordância: 10 de 11 critérios concordam. Nenhum discorda. Só o AsaPy fica inconclusivo.
 2. O A5 coincide nos 9 candidatos. Os adequados são C01, C03, C06, C08, Naive e Confirmed, nas 2 plataformas.
 3. A seleção coincide: C06. Ele custa 131,3 execuções no HaltSim e 130,2 no ASA, contra 160 do Fixed.
-4. O modelo reproduz a forma: `r` difere 0,02%, o CV é 0,117 no HaltSim e 0,116 no ASA, e a razão de custo fica perto de 1,01.
+4. O modelo reproduz a forma: `r` difere 0,02%, o CV é 0,117 no HaltSim e 0,116 no ASA, e a razão de custo é 1,01.
 5. O C06 tem exatidão de 94,41% no HaltSim e de 94,13% no ASA. O estado é adequado no HaltSim e adequado com tolerância no ASA. A seleção não muda.
-6. O AsaPy para com cerca de 32 execuções e tem exatidão perto de 64%. O S2 é 0%.
+6. O AsaPy para com 31,84 execuções no HaltSim e 32,1 no ASA, com exatidão de 64,65% e 63,9%. O S2 é 0%.
 7. **Limite:** a saída é determinística nas 2 plataformas, e a calibração usou 1.000 execuções do próprio ASA.

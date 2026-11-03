@@ -1,7 +1,7 @@
 # A4 — Rodada final: cenário 01 (`fuel-route`)
 
 - **Contrato:** [`cenario01-final-v1`](a3-rodada-final.md).
-- **Status:** rascunho de 01/11/2026. Os números das seções 1 a 3 vêm dos arquivos citados. As seções 4 e 5 aguardam a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** seções 1 a 4 conferidas contra os dados em 03/11/2026 e corrigidas (revisão da dissertação, item A-07). Seção 5 aprovada pelo autor em 03/11/2026 (rodadas G19 e G23) ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 - **Dados:** fora do Git, em `outputs/rodada-final-20261030-fuel-route/`. Manifesto do ASA: `manifest-asa.md`.
 - **Comparação:** [protocolo e resultado](../haltsim-asa-comparison.md).
 
@@ -114,21 +114,21 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 733 execuções, acima 
 
 **ASA:** 920.632 execuções, nenhuma falha e nenhum erro de serviço.
 
-1. As campanhas tiveram 4 inícios de processo, por 3 paradas planejadas com `STOP`. Nenhuma execução se perdeu.
+1. As campanhas tiveram 4 inícios de processo, por 3 paradas planejadas com `STOP` (fonte: `manifest-asa.md`). Nenhuma execução se perdeu.
 2. Duas tentativas com o executor alterado cobriram 48 unidades. Elas pioraram a vazão e foram revertidas. Entradas, seeds e extração não mudaram.
-3. A vazão caiu de cerca de 15/s para cerca de 8/s. A causa provável é a leitura filtrada por tipo. Esse cenário manteve o filtro até o fim.
+3. A vazão caiu de cerca de 15/s para cerca de 8/s. A causa não foi confirmada (`manifest-asa.md`): o filtro de tipo já estava ativo quando a vazão era de 15,8/s. Esse cenário manteve o filtro até o fim.
 4. **Lacuna:** a leitura filtrada não permite verificar a assinatura da perda do gravador (item 14). As 762.000 execuções têm valor de consumo, porque ele vem do relatório final.
 
-**Desvio do plano:** a referência do ASA usou 148.632 execuções, não as cerca de 132.000 previstas. A preliminar fixou esse tamanho pela regra U01.
+**Desvio do plano:** a referência do ASA usou 148.632 execuções, não as cerca de 132.000 previstas (plano do commit `71a6b12`). A preliminar fixou esse tamanho pela regra U01.
 
 ## 5. Resumo interpretativo
 
-**Rascunho do Claude.** Cada afirmação aguarda a revisão do autor.
+**Aprovado pelo autor em 03/11/2026** (rodadas G19 e G23 da revisão da dissertação; mesmo conteúdo do Cap. 5).
 
 1. As plataformas concordam em 8 de 11 critérios. Nenhum critério discorda. C04, C07 e AsaPy ficam inconclusivos.
 2. O estado A5 difere só no C07: adequado no HaltSim e inadequado no ASA.
 3. A seleção muda. O HaltSim seleciona o C07. O ASA seleciona C03 e C06, empatados. O C07 tem exatidão de 92,64% no ASA, abaixo da tolerância de 93%. Neste cenário, a seleção do HaltSim não se transfere ao ASA.
 4. C03 e C06 são adequados nas 2 plataformas.
 5. O custo difere porque a forma difere. O CV (desvio padrão dividido pela média) é 0,158 no HaltSim e 0,147 no ASA. A razão dos quadrados é 1,16, e a razão de custo do C03 é 1,17. Este modelo não tem calibração.
-6. O AsaPy para com cerca de 34 execuções e tem exatidão de 51% a 56%. O S2 é 0% nas 2 plataformas.
+6. O AsaPy para com 33,37 execuções no HaltSim e 34,9 no ASA, com exatidão de 50,98% e 55,6%. O S2 é 0% nas 2 plataformas.
 7. Na cauda pesada e na dependência, só no HaltSim, nenhum critério é selecionado.

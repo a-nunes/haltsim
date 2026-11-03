@@ -1,7 +1,7 @@
 # A5 — Declarações condicionais da rodada final: cenário 01 (`fuel-route`)
 
 - **Contrato:** [`cenario01-final-v1`](a3-rodada-final.md).
-- **Status:** estados e declarações em rascunho de 01/11/2026, vindos das avaliações citadas no [A4](a4-rodada-final.md); a conferência contra os dados está pendente. A seção de expectativas foi aprovada pelo autor em 03/11/2026 (rodada G21) ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** estados e declarações conferidos contra as avaliações citadas no [A4](a4-rodada-final.md) em 03/11/2026, sem divergência (revisão da dissertação, item A-07); U24 citado como no A3 congelado. A seção de expectativas foi aprovada pelo autor em 03/11/2026 (rodada G21) ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 
 ## Campos comuns
 
@@ -9,7 +9,7 @@
 - **Requisitos S:** S1 ≥ 90%; S2 ≥ 90%; exatidão com meta 95% e tolerância 93%; Wilson de 95%.
 - **Modo:** HaltSim com parada operacional e custo `realized`. ASA com replay de `n_max` e custo `virtual`. Unidade: execuções do cenário.
 - **Sem A5:** AsaPy e Fixed. Eles ficam só no A4.
-- **Limite de transferência (U24):** vale para o perfil avaliado em cada plataforma. O consumo é uma métrica da bancada. Não vale para outro cenário, outras intensidades das adversas, outro batch ou outro `n_max`.
+- **Limite de transferência (U24), como no A3 congelado:** "Cenário sintético; consumo é métrica da bancada. Não vale para ASA/AsaPy original, outros modelos, outras intensidades das adversas, outros batches ou outro `n_max`." **Nota (03/11/2026):** a réplica no ASA veio depois, com protocolo próprio congelado em 30/10/2026 ([comparação](../haltsim-asa-comparison.md)); ela testa justamente a transferência que o U24 não cobre. O A3 fica como está.
 - **Regra de seleção:** menor custo médio entre os candidatos adequados. Empate exato dá 2 vencedores.
 
 ## Resumo: estado A5 por candidato
