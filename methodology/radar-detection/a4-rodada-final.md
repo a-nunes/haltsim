@@ -78,7 +78,7 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 400 execuções, acima 
 
 1. Doze execuções tiveram estado `timeout`, com relatório completo: 2 na referência final e 10 nas campanhas. Pelo item 12, todas foram reexecutadas. As 12 repetiram a saída exatamente.
 2. Nenhuma execução da referência final e das campanhas tem a assinatura da perda do gravador. A preliminar leu com filtro de tipo, então a assinatura não pode ser verificada nela.
-3. O script `round_costs.py` foi encerrado com código 137 ao ler o histórico de cobranças. O custo da referência final e das campanhas vem do saldo antes e depois da etapa.
+3. Em 01/11/2026, o `round_costs.py` foi encerrado com código 137 ao ler o histórico de cobranças. O contêiner do [reservado: ASA] tem limite de 4 GiB, e a função do cliente lia o histórico inteiro de uma vez. Em 03/11/2026, a versão nova leu o histórico em pedaços. As cobranças coincidem com o saldo antes e depois de cada etapa: [reservado: ASA] AsaCoins na referência final e [reservado: ASA] nas campanhas.
 
 **Desvios do plano:**
 

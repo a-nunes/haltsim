@@ -62,7 +62,7 @@ Esta é a tabela que a dissertação precisa apresentar. Uma linha por cenário 
 | Execuções realizadas | contagem do manifesto | contagem do manifesto; conferir com [reservado: ASA] |
 | Tempo de relógio | `/usr/bin/time -v` | início e fim de cada bloco |
 | CPU | tempo de usuário + sistema | soma de `processing` nas transações ([reservado: ASA]) |
-| Memória | pico de RSS | não coletado |
+| Memória | pico de RSS | não exposta pelo serviço |
 | Disco | `du` do diretório da rodada | soma de `storage` e `db` nas transações; `du` local |
 | Custo | 0 AsaCoin | soma de `total` nas transações; saldo antes e depois |
 | Concorrência | 1 processo (ou número de processos) | `chunk_size`, batches simultâneos |
@@ -138,13 +138,13 @@ Cada critério roda o modelo nas próprias amostras. Por isso, as chamadas somam
 | Engajamento | Referência | 87.057 | 1 h 30 min 29 s | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | 50 × 4; extensões 50 × 2 | 16,0/s | 7 perdas |
 | Engajamento | Campanhas | 368.300 | 5 h 33 min 55 s | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | 50 × 4 | 18,4/s | 922 perdas; 1 `timeout` sem perda |
 | Engajamento | Reexecução | 930 | 3 min 11 s | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | 50 × 2 | 4,9/s | 0 |
-| Radar | Referência | 101.043 | 2 h 19 min 24 s | lacuna | lacuna | lacuna | [reservado: ASA] | 25 × 8 e 50 × 4 | 12,1/s | 2 `timeout` |
-| Radar | Campanhas | 406.400 | 7 h 23 min 41 s | lacuna | lacuna | lacuna | [reservado: ASA] | 50 × 4 | 15,3/s | 10 `timeout` |
+| Radar | Referência | 101.043 | 2 h 19 min 24 s | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | 25 × 8 e 50 × 4 | 12,1/s | 2 `timeout` |
+| Radar | Campanhas | 406.400 | 7 h 23 min 41 s | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | 50 × 4 | 15,3/s | 10 `timeout` |
+| Radar | Reexecução | 12 | 7 s | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | [reservado: ASA] | 20 × 1 | 1,6/s | 0 |
 
 - As unidades de `storage` e `db` são as do serviço. O serviço não as declara.
 - Uma perda é uma execução com a assinatura do gravador (item 14). As 930 reexecuções são 922 + 7 + 1.
-- A reexecução dos 12 `timeout` do radar não tem arquivo de custo próprio.
-- O custo da referência final e das campanhas do radar vem do saldo antes e depois da etapa, sem os [reservado: ASA] AsaCoins da reexecução do engajamento.
+- No radar, as cobranças da referência final e das campanhas coincidem com o saldo antes e depois da etapa: [reservado: ASA] AsaCoins. Elas foram lidas em 03/11/2026, com o `round_costs.py` que lê o histórico em pedaços.
 
 **Avaliação do ASA por replay (notebook, 0 AsaCoin):**
 
@@ -169,7 +169,7 @@ O replay do consumo rodou sozinho. Os outros 3 rodaram juntos, em 3 processos.
 - O tempo soma referência, campanhas e avaliação. No ASA, ele exclui as pausas entre etapas.
 - No consumo, o HaltSim usa só a campanha nominal. A referência dele cobre as 3 condições, então o tempo fica superestimado.
 - O ASA executa `n_max` inteiro em cada campanha. O HaltSim para cada critério no próprio `n`.
-- **Conferência do custo:** a soma das etapas dá [reservado: ASA] AsaCoins. O saldo caiu [reservado: ASA] AsaCoins, de [reservado: ASA] para [reservado: ASA]. A diferença de [reservado: ASA] AsaCoins não tem etapa atribuída. Os 200 controles da reexecução são candidatos.
+- **Conferência do custo:** a soma das etapas até o fim das campanhas do radar dá [reservado: ASA] AsaCoins. O saldo caiu [reservado: ASA] AsaCoins, de [reservado: ASA] para [reservado: ASA]. A diferença de [reservado: ASA] AsaCoins não tem etapa atribuída. Os 200 controles da reexecução são candidatos. A reexecução dos 12 `timeout` do radar veio depois e custou [reservado: ASA] AsaCoin.
 
 **Demais campos:**
 
@@ -184,9 +184,8 @@ O replay do consumo rodou sozinho. Os outros 3 rodaram juntos, em 3 processos.
 **Lacunas:**
 
 1. As horas de preparação não foram medidas, nas 2 plataformas.
-2. O CPU, o `storage` e o `db` da referência final e das campanhas do radar não foram coletados, porque `round_costs.py` terminou com código 137. O CPU da preliminar é [reservado: ASA]. O valor derivado do manifesto não entra aqui.
-3. A memória no ASA não foi coletada.
-4. No consumo, CPU e RSS do HaltSim cobrem as 3 condições. O relógio da nominal vem do `campaign.log`.
+2. A memória no ASA não entra na tabela: o serviço não expõe esse dado ao usuário (avaliação do autor, 03/11/2026).
+3. No consumo, CPU e RSS do HaltSim cobrem as 3 condições. O relógio da nominal vem do `campaign.log`.
 
 ## 6. Resultado da comparação
 
