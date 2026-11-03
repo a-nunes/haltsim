@@ -1,7 +1,7 @@
 # A4 — Rodada final: cenário 02 (`air-engagement`)
 
 - **Contrato:** [`cenario02-final-v1`](a3-rodada-final.md); o tempo até o abate usa `cenario02-tempo-abate-final-v1`.
-- **Status:** rascunho de 01/11/2026. Os números das seções 1 a 3 vêm dos arquivos citados. As seções 4 e 5 aguardam a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** seções 1 a 4 conferidas contra os dados em 03/11/2026 e corrigidas (revisão da dissertação, item A-07). A seção 5 é rascunho do Claude e aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 - **Dados:** fora do Git, em `outputs/rodada-final-20261030-air-engagement/`. Manifesto do ASA: `manifest-asa.md`.
 - **Comparação:** [protocolo e resultado](../haltsim-asa-comparison.md).
 
@@ -128,11 +128,11 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 360 execuções, acima 
 
 **HaltSim:** nenhuma falha técnica. Todas as campanhas fecharam. Os modelos do HaltSim não geram `no_shot` nem `no_detonation` (U17).
 
-**ASA:** 455.357 execuções e 930 reexecuções. Depois da correção, todas têm estado `ok`, sem `no_shot` e sem `no_detonation`.
+**ASA:** 455.357 execuções e 930 reexecuções, nenhum erro de serviço e 1 início de processo em cada etapa. Depois da correção, todas têm estado `ok`, sem `no_shot` e sem `no_detonation`.
 
-1. Em 31/10/2026, em 2 janelas, o gravador do ASA perdeu mensagens em 922 execuções de 26 campanhas, com estado `finished`. A causa não é conhecida.
+1. Em 31/10/2026, em 2 janelas, o gravador do ASA perdeu mensagens em 922 execuções de 25 campanhas (353–365 e 2354–2365), com estado `finished`. O `manifest-asa.md` diz 26; a contagem de 03/11/2026, pela coluna `unit` de `campaigns-results.csv.gz`, dá 25. A causa não é conhecida.
 2. A assinatura é 1 registro [reservado: ASA] 0, em vez de 3. O efeito foi: 839 execuções marcadas `no_shot`, com alvo abatido; 72 sem o lançamento; 11 com perda parcial.
-3. A referência final teve 7 execuções com a mesma assinatura. Uma execução teve `timeout`, sem a assinatura.
+3. A referência final teve 7 execuções com a mesma assinatura e nenhum `timeout`. As campanhas tiveram 9 `timeout` (`campaigns-summary.json`). Um deles, na campanha 548 (`experiment` 79394), não tem a assinatura e foi reexecutado à parte (`reexecution-01-timeout-*`); os outros 8 ficam nas campanhas das janelas.
 4. Foram reexecutadas 930 execuções. As 929 repetiram abate e tempo até o abate. Os 200 controles fora das janelas repetiram todos os campos.
 5. A avaliação usa `campaigns-results-corrected.csv.gz` e os resumos de referência `*-corrected.json`. Os arquivos originais ficam preservados.
 6. Nas campanhas, 1.742 de 368.300 execuções (0,47%) terminaram com alvo não abatido. O tempo até o abate delas é 839,9 s, pelo item 9.
@@ -157,7 +157,7 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 360 execuções, acima 
 
 1. Os 11 pares ficam inconclusivos. Nenhum discorda.
 2. O A5 coincide: nenhum candidato é adequado, nas 2 plataformas.
-3. A exatidão do HaltSim fica de 1,5 a 2,7 pontos percentuais abaixo da do ASA, em todos os critérios.
+3. A exatidão do HaltSim fica de 1,5 a 2,8 pontos percentuais abaixo da do ASA, em todos os critérios.
 4. O desvio padrão do HaltSim é 4,5% maior (65,44 s contra 62,64 s), e o `n0` é 122 contra 112. Esta é uma causa possível, não testada.
 5. A cauda pesada natural aparece nas 2 plataformas: a exatidão cai em relação ao erro do 1º míssil.
 

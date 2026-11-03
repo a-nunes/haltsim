@@ -1,7 +1,7 @@
 # A5 — Declarações condicionais da rodada final: cenário 02 (`air-engagement`)
 
 - **Contrato:** [`cenario02-final-v1`](a3-rodada-final.md); o tempo até o abate usa `cenario02-tempo-abate-final-v1`.
-- **Status:** rascunho de 01/11/2026. Os estados vêm das avaliações citadas no [A4](a4-rodada-final.md). A seção de expectativas aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** estados e declarações conferidos contra as avaliações citadas no [A4](a4-rodada-final.md) em 03/11/2026, sem divergência (revisão da dissertação, item A-07). A seção de expectativas é rascunho e aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 
 ## Campos comuns
 

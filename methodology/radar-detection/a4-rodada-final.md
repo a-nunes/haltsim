@@ -1,7 +1,7 @@
 # A4 — Rodada final: cenário 03 (`radar-detection`)
 
 - **Contrato:** [`cenario03-final-v1`](a3-rodada-final.md).
-- **Status:** rascunho de 01/11/2026. Os números das seções 1 a 3 vêm dos arquivos citados. As seções 4 e 5 aguardam a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
+- **Status:** seções 1 a 4 conferidas contra os dados em 03/11/2026 e corrigidas (revisão da dissertação, item A-07). A seção 5 é rascunho do Claude e aguarda a revisão do autor ([decisão de 21/10/2026](../../docs/decisions/2026-10-21-autoria-da-interpretacao.md)).
 - **Dados:** fora do Git, em `outputs/rodada-final-20261030-radar-detection/`. Manifesto do ASA: `manifest-asa.md`.
 - **Comparação:** [protocolo e resultado](../haltsim-asa-comparison.md).
 
@@ -59,10 +59,10 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 400 execuções, acima 
 | Critério | Exatidão HaltSim | Exatidão ASA | Diferença [IC 95% de Newcombe] | Concordância | Custo HaltSim | Custo ASA | A5 HaltSim | A5 ASA |
 |---|---:|---:|---|---|---:|---:|---|---|
 | C01 | 94,72% | 94,37% | 0,35 [-0,90; 1,61] p.p. | concorda | 133,94 | 132,90 | adequado | adequado |
-| C03 | 94,41% | 94,13% | 0,28 [-1,01; 1,56] p.p. | concorda | 131,29 | 130,23 | adequado | adequado |
+| C03 | 94,41% | 94,13% | 0,28 [-1,01; 1,56] p.p. | concorda | 131,29 | 130,23 | adequado | adequado com tolerância |
 | C04 | 90,31% | 90,00% | 0,31 [-1,33; 1,96] p.p. | concorda | 119,87 | 119,64 | inadequado | inadequado |
 | C05 | 93,19% | 93,31% | -0,12 [-1,50; 1,27] p.p. | concorda | 127,49 | 127,05 | inadequado | inadequado |
-| C06 | 94,41% | 94,13% | 0,28 [-1,01; 1,56] p.p. | concorda | 131,29 | 130,22 | adequado | adequado |
+| C06 | 94,41% | 94,13% | 0,28 [-1,01; 1,56] p.p. | concorda | 131,29 | 130,22 | adequado | adequado com tolerância |
 | C07 | 92,01% | 91,97% | 0,04 [-1,46; 1,54] p.p. | concorda | 123,94 | 122,91 | inadequado | inadequado |
 | C08 | 94,29% | 94,25% | 0,04 [-1,24; 1,32] p.p. | concorda | 133,29 | 132,24 | adequado | adequado |
 | Naive | 95,00% | 94,72% | 0,28 [-0,94; 1,50] p.p. | concorda | 136,01 | 134,97 | adequado | adequado |
@@ -74,11 +74,11 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 400 execuções, acima 
 
 **HaltSim:** nenhuma falha técnica. Todas as campanhas fecharam. O modelo do HaltSim não gera `no_detection` (U17).
 
-**ASA:** 507.443 execuções, nenhuma falha pendente e nenhum `no_detection`.
+**ASA:** 507.443 execuções, nenhuma falha pendente, nenhum erro de serviço e nenhum `no_detection`. A referência preliminar teve 2 inícios de processo, pela troca de 25 × 8 para 50 × 4; as demais etapas tiveram 1.
 
 1. Doze execuções tiveram estado `timeout`, com relatório completo: 2 na referência final e 10 nas campanhas. Pelo item 12, todas foram reexecutadas. As 12 repetiram a saída exatamente.
-2. Nenhuma execução da referência final e das campanhas tem a assinatura da perda do gravador. A preliminar leu com filtro de tipo, então a assinatura não pode ser verificada nela.
-3. Em 01/11/2026, o `round_costs.py` foi encerrado com código 137 ao ler o histórico de cobranças. O contêiner do [reservado: ASA] tem limite de 4 GiB, e a função do cliente lia o histórico inteiro de uma vez. Em 03/11/2026, a versão nova leu o histórico em pedaços. As cobranças coincidem com o saldo antes e depois de cada etapa: [reservado: ASA] AsaCoins na referência final e [reservado: ASA] nas campanhas.
+2. Nenhuma execução da referência final e das campanhas tem a assinatura da perda do gravador. **Lacuna:** a preliminar leu com filtro de tipo, então a assinatura não pode ser verificada nela.
+3. Em 01/11/2026, o `round_costs.py` foi encerrado com código 137 ao ler o histórico de cobranças. O contêiner do [reservado: ASA] tem limite de 4 GiB, e a função do cliente lia o histórico inteiro de uma vez. Em 03/11/2026, a versão nova leu o histórico em pedaços. As cobranças coincidem com o saldo antes e depois de cada etapa: [reservado: ASA] AsaCoins na referência final e [reservado: ASA] nas campanhas. Na referência final, o saldo caiu [reservado: ASA]: os [reservado: ASA] a mais são a reexecução do cenário 02, feita no mesmo período (`manifest-asa.md`; `reexecution-01-*-costs.json` do cenário 02).
 
 **Desvios do plano:**
 
