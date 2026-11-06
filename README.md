@@ -114,6 +114,8 @@ uv run sandbox-aero study-replay --config <config.json> --results <results.csv.g
 
 - `study-reference` roda a referência `r` de cada condição: preliminar, tamanho final fixado pela preliminar e, enquanto a meta falhar, extensões sucessivas (`extension-01`, `extension-02`, …). Grava `observations.csv`, `summary.json`, `manifest.json` e `verification-report.md` por etapa.
 - `study-campaign` roda todos os métodos sobre as mesmas amostras de cada campanha (pareamento). A parada é operacional e o custo é realizado. `--conditions` e `--methods` escolhem subconjuntos, por exemplo só C03 na nominal.
+- `--workers N` (em `study-campaign` e `study-resume`) roda as campanhas de cada condição em `N` processos. O padrão é 1, em sequência. Cada campanha tem as próprias seeds e o próprio diretório, então os arquivos são iguais aos de uma rodada em sequência. Só funciona no Linux. Use no máximo o número de núcleos livres; nesta máquina, 6.
+- Equivalência do `--workers` (06/11/2026): as campanhas 1 a 50 dos 6 casos das rodadas finais, rodadas com 6 processos, ficaram iguais byte a byte às publicadas. A única diferença é a revisão do código no manifesto de cada método. Script e relatório: `outputs/paralelo-equivalencia-20261106/`.
 - Cada campanha grava `plan.json`, um diretório por método (formato do piloto v2) e `record.json`. O `record.json` é gravado por último e marca a campanha como completa.
 - `study-resume` continua uma rodada interrompida com a configuração gravada. Ele recusa código diferente do código da primeira tentativa. Uma campanha parcial é renomeada para `<id>.interrupted-<k>` e refeita.
 - `study-evaluate` calcula S1, S2, exatidão, D, P, A5 e a seleção condicional nas campanhas `1..k`. Grava `summary.json`, `table.csv` e `manifest.json`.
