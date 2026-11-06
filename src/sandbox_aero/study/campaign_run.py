@@ -5,12 +5,20 @@ per method (``write_campaign_result``, the pilot v2 format) and ``record.json``,
 last as the completion marker. A resume skips completed campaigns and renames a
 partial campaign to ``<id>.interrupted-<k>``; deterministic streams redo it exactly.
 A technical failure (U17) keeps its evidence and stops the run without retry.
+With ``workers > 1``, the campaigns of a condition run in separate processes, each one
+rebuilding the config from the snapshot. Streams and directories are per campaign, so the
+files are the same as in a serial run.
 """
 
 import json
 import logging
+import multiprocessing
 import resource
-from dataclasses import asdict
+from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import closing
+from dataclasses import asdict, dataclass
+from functools import partial
 from itertools import count as counter
 from pathlib import Path
 from time import perf_counter
@@ -60,6 +68,7 @@ def start_study_run(
     conditions: tuple[str, ...] | None,
     methods: tuple[str, ...] | None,
     command: str,
+    workers: int = 1,
 ) -> dict[str, Any]:
     config = load_study_config(config_path).select(conditions=conditions, methods=methods)
     manifest = _initial_manifest(config, config_sha256=sha256_file(config_path))
@@ -67,10 +76,10 @@ def start_study_run(
     (output_dir / CONFIG_SNAPSHOT).write_bytes(config_path.read_bytes())
     (output_dir / "working-tree.patch").write_bytes(working_tree_patch())
     write_new_json(output_dir / MANIFEST, manifest)
-    return _execute(config, output_dir, manifest, command)
+    return _execute(config, output_dir, manifest, command, workers)
 
 
-def resume_study_run(*, output_dir: Path, command: str) -> dict[str, Any]:
+def resume_study_run(*, output_dir: Path, command: str, workers: int = 1) -> dict[str, Any]:
     """Continue with the snapshot config and selection; refuse changed package sources."""
     manifest = json.loads((output_dir / MANIFEST).read_text())
     if manifest["status"] == "completed":
@@ -81,7 +90,7 @@ def resume_study_run(*, output_dir: Path, command: str) -> dict[str, Any]:
     config = load_study_config(output_dir / CONFIG_SNAPSHOT).select(
         conditions=tuple(selection["conditions"]), methods=tuple(selection["methods"])
     )
-    return _execute(config, output_dir, manifest, command)
+    return _execute(config, output_dir, manifest, command, workers)
 
 
 def load_condition_records(
@@ -110,7 +119,7 @@ def load_condition_records(
 
 
 def _execute(
-    config: StudyConfig, output_dir: Path, manifest: dict[str, Any], command: str
+    config: StudyConfig, output_dir: Path, manifest: dict[str, Any], command: str, workers: int
 ) -> dict[str, Any]:
     attempt = {"started_at": utc_now(), "command": command, "status": "running"}
     manifest["status"] = "running"
@@ -118,7 +127,7 @@ def _execute(
     replace_json(output_dir / MANIFEST, manifest)
     try:
         for condition in config.conditions:
-            _run_condition(config, condition, output_dir, manifest)
+            _run_condition(config, condition, output_dir, manifest, workers)
     except Exception as error:
         manifest["status"] = attempt["status"] = "failed"
         manifest["error"] = f"{type(error).__name__}: {error}"
@@ -134,36 +143,44 @@ def _execute(
 
 
 def _run_condition(
-    config: StudyConfig, condition: ConditionSpec, output_dir: Path, manifest: dict[str, Any]
+    config: StudyConfig,
+    condition: ConditionSpec,
+    output_dir: Path,
+    manifest: dict[str, Any],
+    workers: int,
 ) -> None:
-    methods = prepare_methods(config, condition)
     state = manifest["conditions"][condition.name]
     campaigns_dir = output_dir / condition.name / "campaigns"
     campaigns_dir.mkdir(parents=True, exist_ok=True)
     revision = manifest["code"]["revision"] or "unknown"
-    code_label = revision + ("-dirty" if manifest["code"]["status_porcelain"] else "")
-    start = perf_counter()
+    pending = []
     for campaign_id in range(1, config.campaign_count + 1):
         directory = campaigns_dir / f"{campaign_id:04d}"
         if (directory / RECORD).exists():
             continue
         if directory.exists():
             directory.rename(_free_name(directory))
-        paired = run_paired_campaign(
-            config=config, condition=condition, methods=methods, campaign_id=campaign_id
-        )
-        record = _write_campaign(paired, directory, methods, condition, code_label, config)
-        state["completed_campaigns"] += 1
-        state["scenario_calls"] += sum(item["cost"] for item in record["methods"])
-        state["elapsed_seconds"] += perf_counter() - start
-        start = perf_counter()
-        replace_json(output_dir / MANIFEST, manifest)
-        if paired.technical_failures:
-            raise StudyTechnicalFailure(
-                f"{condition.name} campaign {campaign_id}: {paired.technical_failures}"
-            )
-        if campaign_id % PROGRESS_EVERY == 0:
-            logger.info("%s: %d/%d campaigns", condition.name, campaign_id, config.campaign_count)
+        pending.append(campaign_id)
+    job = CampaignJob(
+        snapshot=output_dir / CONFIG_SNAPSHOT,
+        conditions=tuple(manifest["selection"]["conditions"]),
+        methods=tuple(manifest["selection"]["methods"]),
+        condition=condition.name,
+        campaigns_dir=campaigns_dir,
+        code_label=revision + ("-dirty" if manifest["code"]["status_porcelain"] else ""),
+    )
+    start = perf_counter()
+    with closing(_completed_campaigns(job, pending, workers)) as completed:
+        for done, (campaign_id, record, failures) in enumerate(completed, start=1):
+            state["completed_campaigns"] += 1
+            state["scenario_calls"] += sum(item["cost"] for item in record["methods"])
+            state["elapsed_seconds"] += perf_counter() - start
+            start = perf_counter()
+            replace_json(output_dir / MANIFEST, manifest)
+            if failures:
+                raise StudyTechnicalFailure(f"{condition.name} campaign {campaign_id}: {failures}")
+            if done % PROGRESS_EVERY == 0:
+                logger.info("%s: %d/%d campaigns", condition.name, done, len(pending))
     records_path = output_dir / condition.name / "records.jsonl"
     if not records_path.exists():
         calls = 0
@@ -176,6 +193,82 @@ def _run_condition(
         state["completed_campaigns"], state["scenario_calls"] = config.campaign_count, calls
         state["records_sha256"] = sha256_file(records_path)
         replace_json(output_dir / MANIFEST, manifest)
+
+
+CampaignTask = Callable[[int], tuple[dict[str, Any], tuple[str, ...]]]
+_worker_task: CampaignTask | None = None
+
+
+@dataclass(frozen=True)
+class CampaignJob:
+    """Picklable recipe of a condition's campaigns; the config is rebuilt from the snapshot."""
+
+    snapshot: Path
+    conditions: tuple[str, ...]
+    methods: tuple[str, ...]
+    condition: str
+    campaigns_dir: Path
+    code_label: str
+
+    def task(self) -> CampaignTask:
+        config = load_study_config(self.snapshot).select(
+            conditions=self.conditions, methods=self.methods
+        )
+        condition = config.condition(self.condition)
+        methods = prepare_methods(config, condition)
+        return partial(
+            _run_campaign, config, condition, methods, self.campaigns_dir, self.code_label
+        )
+
+
+def _run_campaign(
+    config: StudyConfig,
+    condition: ConditionSpec,
+    methods: tuple[PreparedMethod, ...],
+    campaigns_dir: Path,
+    code_label: str,
+    campaign_id: int,
+) -> tuple[dict[str, Any], tuple[str, ...]]:
+    """Run and write one paired campaign; return its record and technical failures."""
+    paired = run_paired_campaign(
+        config=config, condition=condition, methods=methods, campaign_id=campaign_id
+    )
+    directory = campaigns_dir / f"{campaign_id:04d}"
+    record = _write_campaign(paired, directory, methods, condition, code_label, config)
+    return record, paired.technical_failures
+
+
+def _completed_campaigns(
+    job: CampaignJob, campaign_ids: Sequence[int], workers: int
+) -> Iterator[tuple[int, dict[str, Any], tuple[str, ...]]]:
+    """Yield ``(campaign_id, record, failures)``: in order for one worker, else as completed."""
+    if workers == 1:
+        task = job.task()
+        for campaign_id in campaign_ids:
+            yield campaign_id, *task(campaign_id)
+        return
+    # forkserver: workers start from a clean process, safe with numpy threads in the parent.
+    context = multiprocessing.get_context("forkserver")
+    with ProcessPoolExecutor(
+        workers, mp_context=context, initializer=_set_worker_task, initargs=(job,)
+    ) as pool:
+        futures = {pool.submit(_run_in_worker, c): c for c in campaign_ids}
+        try:
+            for future in as_completed(futures):
+                yield futures[future], *future.result()
+        finally:
+            for future in futures:
+                future.cancel()  # a failure stops new campaigns; running ones finish and stay
+
+
+def _set_worker_task(job: CampaignJob) -> None:
+    global _worker_task
+    _worker_task = job.task()
+
+
+def _run_in_worker(campaign_id: int) -> tuple[dict[str, Any], tuple[str, ...]]:
+    assert _worker_task is not None, "worker started without its campaign task"
+    return _worker_task(campaign_id)
 
 
 def _write_campaign(

@@ -3,7 +3,7 @@
 import logging
 import shlex
 import sys
-from argparse import ArgumentParser, Namespace
+from argparse import ArgumentParser, ArgumentTypeError, Namespace
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -33,6 +33,14 @@ STUDY_COMMANDS = (
     "study-asa-reference",
     "study-replay",
 )
+WORKERS_HELP = "Processes for the campaigns of each condition (default: 1, serial). Linux only."
+
+
+def _worker_count(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise ArgumentTypeError("workers must be at least 1")
+    return value
 
 
 def add_study_parsers(subparsers) -> None:
@@ -56,11 +64,13 @@ def add_study_parsers(subparsers) -> None:
     campaign.add_argument("--output-dir", type=Path, required=True)
     campaign.add_argument("--conditions", nargs="+", help="Subset of condition names.")
     campaign.add_argument("--methods", nargs="+", help="Subset of method names.")
+    campaign.add_argument("--workers", type=_worker_count, default=1, help=WORKERS_HELP)
 
     resume = subparsers.add_parser(
         "study-resume", help="Resume an interrupted study run from its snapshot config."
     )
     resume.add_argument("--run-dir", type=Path, required=True)
+    resume.add_argument("--workers", type=_worker_count, default=1, help=WORKERS_HELP)
 
     evaluate = subparsers.add_parser(
         "study-evaluate", help="Evaluate S, D, P and A5 on campaigns 1..k of a study run."
@@ -105,11 +115,13 @@ def run_study_command(args: Namespace, parser: ArgumentParser, argv: Sequence[st
                 conditions=None if args.conditions is None else tuple(args.conditions),
                 methods=None if args.methods is None else tuple(args.methods),
                 command=command,
+                workers=args.workers,
             )
             return _report_run(manifest, args.output_dir)
         if args.command == "study-resume":
             return _report_run(
-                resume_study_run(output_dir=args.run_dir, command=command), args.run_dir
+                resume_study_run(output_dir=args.run_dir, command=command, workers=args.workers),
+                args.run_dir,
             )
         return _evaluate(args, command)
     except StudyTechnicalFailure as error:
