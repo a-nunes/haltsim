@@ -41,7 +41,7 @@ def render() -> None:
     )
     st.caption(
         "Um campo descritivo aceita o texto ou a referência a um Markdown, por exemplo "
-        "metodology/cenario-01-combustivel/a2-candidatos.md, §4 (decisão D4)."
+        "methodology/fuel-route/a2-candidatos.md, §4 (decisão D4)."
     )
     cards = study.registry[SECTION][CARDS]
     _show_cards(cards)

@@ -19,8 +19,8 @@ Documentos centrais:
 
 - Metodologia: [`docs/metodologia-experimental-v0.3.md`](docs/metodologia-experimental-v0.3.md).
 - Decisões: [`docs/decisions/`](docs/decisions/).
-- Aplicação por cenário: [`metodology/`](metodology/README.md).
-- Termos (linguagem ubíqua): [`metodology/glossario.md`](metodology/glossario.md).
+- Aplicação por cenário: [`methodology/`](methodology/README.md).
+- Termos (linguagem ubíqua): [`methodology/glossario.md`](methodology/glossario.md).
 - Arquitetura: [`docs/analise-arquitetura/`](docs/analise-arquitetura/README.md).
 
 ## Organização
@@ -29,8 +29,8 @@ Documentos centrais:
 - `src/sandbox_aero/online_cli.py` — composição da campanha independente em parada operacional.
 - `src/sandbox_aero/study_cli.py` — subcomandos do estudo de simulação (`study-*`).
 - `src/sandbox_aero/study_app/` — assistente da metodologia (protótipo em Streamlit).
-- `src/sandbox_aero/models/` — modelos puros do cenário.
-- `src/sandbox_aero/scenarios/` — cenário de rota e adaptador de execução.
+- `src/sandbox_aero/models/` — modelos puros dos cenários.
+- `src/sandbox_aero/scenarios/` — cenários de rota, engajamento e radar, e adaptador de execução.
 - `src/sandbox_aero/sampling/` — porta de amostragem (MC, LHS), planos salvos, fontes de amostras e trajetória gravada (replay).
 - `src/sandbox_aero/stopping/` — contratos e procedimentos de parada, um módulo por procedimento.
 - `src/sandbox_aero/experiments/` — runner da campanha e comparação de procedimentos.
@@ -100,23 +100,33 @@ O script usa o runner de parada operacional e os procedimentos atuais. A referê
 
 ## Estudo de simulação (campanha principal)
 
-O módulo `study/` roda a campanha principal do cenário 01. Uma configuração JSON define as condições, os métodos, as seeds e as regras do A3. Os 4 subcomandos leem essa configuração:
+O módulo `study/` roda a campanha principal do cenário 01. Uma configuração JSON define as condições, os métodos, as seeds e as regras do A3. Os subcomandos abaixo leem essa configuração:
 
 ```bash
 uv run sandbox-aero study-reference --config <config.json> --output-dir outputs/<nova-referencia> --conditions heavy_tail dependence
+uv run sandbox-aero study-set-reference --config <config.json> --reference-dir outputs/<nova-referencia>
 uv run sandbox-aero study-campaign --config <config.json> --output-dir outputs/<nova-rodada>
 uv run sandbox-aero study-resume --run-dir outputs/<rodada-interrompida>
 uv run sandbox-aero study-evaluate --run-dir outputs/<rodada> --output-dir outputs/<nova-avaliacao> --campaigns 400
+uv run sandbox-aero study-asa-reference --config <config.json> --results <results.csv.gz> --output <reference-summary.json>
+uv run sandbox-aero study-replay --config <config.json> --results <results.csv.gz> --reference-summary <reference-summary.json> --output-dir outputs/<nova-avaliacao>
 ```
 
 - `study-reference` roda a referência `r` de cada condição: preliminar, tamanho final fixado pela preliminar e, enquanto a meta falhar, extensões sucessivas (`extension-01`, `extension-02`, …). Grava `observations.csv`, `summary.json`, `manifest.json` e `verification-report.md` por etapa.
 - `study-campaign` roda todos os métodos sobre as mesmas amostras de cada campanha (pareamento). A parada é operacional e o custo é realizado. `--conditions` e `--methods` escolhem subconjuntos, por exemplo só C03 na nominal.
+- `--workers N` (em `study-campaign` e `study-resume`) roda as campanhas de cada condição em `N` processos. O padrão é 1, em sequência. Cada campanha tem as próprias seeds e o próprio diretório, então os arquivos são iguais aos de uma rodada em sequência. Só funciona no Linux. Use no máximo o número de núcleos livres; nesta máquina, 6.
+- Equivalência do `--workers` (06/11/2026): as campanhas 1 a 50 dos 6 casos das rodadas finais, rodadas com 6 processos, ficaram iguais byte a byte às publicadas. A única diferença é a revisão do código no manifesto de cada método. Script e relatório: `outputs/paralelo-equivalencia-20261106/`.
 - Cada campanha grava `plan.json`, um diretório por método (formato do piloto v2) e `record.json`. O `record.json` é gravado por último e marca a campanha como completa.
 - `study-resume` continua uma rodada interrompida com a configuração gravada. Ele recusa código diferente do código da primeira tentativa. Uma campanha parcial é renomeada para `<id>.interrupted-<k>` e refeita.
 - `study-evaluate` calcula S1, S2, exatidão, D, P, A5 e a seleção condicional nas campanhas `1..k`. Grava `summary.json`, `table.csv` e `manifest.json`.
 - Uma falha técnica preserva a evidência e para a rodada, sem retry. `n_max_reached` nunca conta como sucesso.
+- `study-set-reference` copia `r` da última etapa de `study-reference` para a configuração.
+- `study-asa-reference` calcula `r` a partir das rodadas de referência do ASA.
+- `study-replay` avalia uma rodada fechada do ASA por replay, com o `r` do ASA. A linha sem valor na saída principal fica fora da sequência e conta no custo.
 
-A condição sem referência `r` não roda: rode `study-reference` antes e copie `r` para a configuração. Uma configuração reduzida, só para testes, está em `tests/fixtures/study-config-reduced.json`.
+O campo `scenario.kind` escolhe o cenário. O padrão é `route`. Os valores `engagement` e `radar` usam os modelos calibrados com `asa/tools/calibrate_shapes.py` e aceitam só a condição `nominal`. O `engagement` exige `response`: `first_miss_m` ou `time_to_kill_s`. O `radar` exige `rcs_range_m2`.
+
+A condição sem referência `r` não roda: rode `study-reference` e depois `study-set-reference`. O passo a passo das rodadas finais está em [`methodology/rodadas-finais-execucao.md`](methodology/rodadas-finais-execucao.md). Uma configuração reduzida, só para testes, está em `tests/fixtures/study-config-reduced.json`.
 
 ## Assistente da metodologia (protótipo)
 
@@ -199,7 +209,7 @@ Use uma pasta de trabalho fora do Git, por exemplo `outputs/estudos/<nome>/`. As
 
 Dois registros de estudo prontos ficam em `examples/`:
 
-- `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `metodology/cenario-01-combustivel/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
+- `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `methodology/fuel-route/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
 - `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela T4 calcular.
 - Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
 
@@ -361,6 +371,8 @@ Calibração STSb fixa m10/u3.45/nominal95%. Primeira inspeção230, depois10 em
 ### Confirmed e AsaPy-inspired
 
 [Decisões e preservação das regras locais](docs/decisions/2026-10-07-online-confirmed-asapy.md). Implementações separadas em `stopping/confirmed_fwci_procedure.py` e `stopping/asapy_inspired_procedure.py`.
+
+As rodadas finais usam a regra real do AsaPy, `asapy_basic_stop`, em `stopping/asapy_basic_stop_procedure.py`: comparação `<`, sem `n_min`, limiar 0,02 ([decisão](docs/decisions/2026-10-30-rodadas-finais.md), item 10). A reprodução SIGE continua com `asapy_relative_change`.
 
 ```bash
 uv run sandbox-aero run-online-campaign --input-csv outputs/online_demo/plans/campaign_0001.csv --output-dir outputs/online_demo/confirmed --procedure confirmed_fwci --n-min 50 --batch-size 5 --relative-epsilon 0.02 --k-confirm 2 --n-max 300 --code-revision <revisao-e-estado>

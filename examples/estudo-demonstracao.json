@@ -54,7 +54,7 @@
           "confidence_level": 0.95
         },
         "declared_guarantee": "Assintótica: limite do tempo de parada. A fonte não demonstra cobertura no índice aleatório.",
-        "available_evidence": "Simulações publicadas com distribuições não normais; regra descrita, sem código nem seeds (metodology/cenario-01-combustivel/a2-candidatos.md, §4).",
+        "available_evidence": "Simulações publicadas com distribuições não normais; regra descrita, sem código nem seeds (methodology/fuel-route/a2-candidatos.md, §4).",
         "supported_modes": [
           "operational_stop"
         ],

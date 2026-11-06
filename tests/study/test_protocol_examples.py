@@ -16,7 +16,7 @@ from sandbox_aero.study.protocol_schema import (
 ROOT = Path(__file__).parents[2]
 SCENARIO_01 = ROOT / "examples" / "estudo-cenario-01.json"
 DEMONSTRATION = ROOT / "examples" / "estudo-demonstracao.json"
-FROZEN_CONFIG = ROOT / "metodology" / "cenario-01-combustivel" / "a3-campanha-principal-config.json"
+FROZEN_CONFIG = ROOT / "methodology" / "fuel-route" / "a3-campanha-principal-config.json"
 
 
 def seed_purposes(registry):

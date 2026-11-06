@@ -1,4 +1,4 @@
-"""Campaign inputs of one condition and their deterministic route executor.
+"""Route adapter of the scenario port: inputs of one condition and their deterministic executor.
 
 Each sample carries its inputs and its condition draws in the payload. All methods of
 a campaign share the same samples, so they observe identical inputs, wind, noise,
@@ -8,7 +8,7 @@ no state between samples; replay over a recorded trajectory stays equivalent.
 
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 from sandbox_aero.experiments.procedure_execution import Observation, SampleInput
 from sandbox_aero.sampling.plans import (
@@ -24,11 +24,14 @@ from sandbox_aero.scenarios.route_scenario import (
     run_composed_route_scenario,
 )
 from sandbox_aero.study.conditions import Condition
-from sandbox_aero.study.streams import INPUTS_COMPONENT, SeedStreams
+from sandbox_aero.study.streams import COMPONENTS, INPUTS_COMPONENT, SeedStreams
 
 
 @dataclass(frozen=True)
 class StudyScenario:
+    kind: ClassVar[str] = "route"
+    response: ClassVar[str] = "fuel_consumed"
+    components: ClassVar[Mapping[str, int]] = COMPONENTS
     label: str = DEFAULT_SCENARIO_LABEL
     route_distance_nm: float = DEFAULT_ROUTE_DISTANCE_NM
     altitude_range: SamplingRange = DEFAULT_ALTITUDE_RANGE
@@ -39,6 +42,41 @@ class StudyScenario:
         if self.sampling_method not in SAMPLING_METHODS:
             raise ValueError(f"sampling_method must be one of {sorted(SAMPLING_METHODS)}")
         RouteScenarioInput(route_distance_nm=self.route_distance_nm)
+
+    def build_samples(
+        self,
+        *,
+        condition: Condition,
+        streams: SeedStreams,
+        count: int,
+        campaign_id: int,
+        campaign_seed: int,
+    ) -> tuple[SampleInput["ConditionedRoutePayload"], ...]:
+        return build_samples(
+            scenario=self,
+            condition=condition,
+            streams=streams,
+            count=count,
+            campaign_id=campaign_id,
+            campaign_seed=campaign_seed,
+        )
+
+    def execute(
+        self, sample: SampleInput["ConditionedRoutePayload"]
+    ) -> Observation["ConditionedRoutePayload", dict[str, float]]:
+        return execute_conditioned_sample(sample)
+
+    def reference_row(self, sample: SampleInput, observation: Observation) -> dict[str, Any]:
+        payload = sample.payload
+        return {
+            "altitude_ft": payload.altitude_ft,
+            "speed_kt": payload.speed_kt,
+            **observation.diagnostics,
+            **{f"condition_{name}": value for name, value in payload.condition.items()},
+        }
+
+    def doe_columns(self, payload: "ConditionedRoutePayload") -> dict[str, float]:
+        return {"altitude": payload.altitude_ft, "speed": payload.speed_kt}
 
 
 @dataclass(frozen=True)

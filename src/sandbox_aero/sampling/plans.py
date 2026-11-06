@@ -45,19 +45,25 @@ class SamplingRange:
 
 
 class PointGenerator(Protocol):
-    """Sampling-method port: ``count`` points in the unit square from ``rng``."""
+    """Sampling-method port: ``count`` points in the unit hypercube from ``rng``."""
 
-    def __call__(self, count: int, rng: np.random.Generator) -> np.ndarray: ...
+    def __call__(
+        self, count: int, rng: np.random.Generator, dimensions: int = NORMALIZED_SAMPLE_DIMENSIONS
+    ) -> np.ndarray: ...
 
 
-def monte_carlo_points(count: int, rng: np.random.Generator) -> np.ndarray:
+def monte_carlo_points(
+    count: int, rng: np.random.Generator, dimensions: int = NORMALIZED_SAMPLE_DIMENSIONS
+) -> np.ndarray:
     """Independent uniform points; any prefix is itself an MC sample."""
-    return rng.random((count, NORMALIZED_SAMPLE_DIMENSIONS))
+    return rng.random((count, dimensions))
 
 
-def latin_hypercube_points(count: int, rng: np.random.Generator) -> np.ndarray:
+def latin_hypercube_points(
+    count: int, rng: np.random.Generator, dimensions: int = NORMALIZED_SAMPLE_DIMENSIONS
+) -> np.ndarray:
     """Latin hypercube for the whole plan; a prefix of the plan is not itself an LHS."""
-    return qmc.LatinHypercube(d=NORMALIZED_SAMPLE_DIMENSIONS, rng=rng).random(n=count)
+    return qmc.LatinHypercube(d=dimensions, rng=rng).random(n=count)
 
 
 # A new sampling method is one adapter function plus one explicit entry here.
@@ -122,15 +128,15 @@ def generate_sampling_plan(config: SamplingPlanConfig) -> pd.DataFrame:
         {
             "sampling_method": config.sampling_method,
             "sample_id": np.arange(1, config.sample_count + 1, dtype=np.int64),
-            "altitude_ft": _scale_to_range(normalized_points[:, 0], config.altitude_range),
-            "speed_kt": _scale_to_range(normalized_points[:, 1], config.speed_range),
+            "altitude_ft": scale_to_range(normalized_points[:, 0], config.altitude_range),
+            "speed_kt": scale_to_range(normalized_points[:, 1], config.speed_range),
             "seed": sample_seeds,
         },
         columns=SAMPLING_PLAN_COLUMNS,
     )
 
 
-def _scale_to_range(normalized_values: np.ndarray, sampling_range: SamplingRange) -> np.ndarray:
+def scale_to_range(normalized_values: np.ndarray, sampling_range: SamplingRange) -> np.ndarray:
     width = sampling_range.upper - sampling_range.lower
     return sampling_range.lower + normalized_values * width
 

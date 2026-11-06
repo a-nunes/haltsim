@@ -2,9 +2,9 @@
 
 - **Data:** 25/10/2026.
 - **Status:** termos A1–A10 aprovados pelo autor em 25/10/2026. Não reabrir sem pedido do autor.
-- **Papel:** fonte única dos termos de `metodology/`, da [metodologia v0.3](../docs/metodologia-experimental-v0.3.md), do `README.md` e de `docs/next-steps/`. A dissertação deve usar os mesmos termos.
+- **Papel:** fonte única dos termos de `methodology/`, da [metodologia v0.3](../docs/metodologia-experimental-v0.3.md), do `README.md` e de `docs/next-steps/`. A dissertação deve usar os mesmos termos.
 - **Origem:** pedido do autor de 23/10/2026 ([plano até a v1](../docs/next-steps/2026-10-19-plano-ate-v1.md), item "Linguagem ubíqua") e auditoria de termos de 23/10/2026 (fora do Git).
-- **Emenda:** a troca de termos nos arquivos congelados é a emenda de 25/10/2026 (v0.3, §12.4; [A3 da campanha principal](cenario-01-combustivel/a3-campanha-principal.md), U27). Ela não muda regra, parâmetro, configuração ou resultado.
+- **Emenda:** a troca de termos nos arquivos congelados é a emenda de 25/10/2026 (v0.3, §12.4; [A3 da campanha principal](fuel-route/a3-campanha-principal.md), U27). Ela não muda regra, parâmetro, configuração ou resultado.
 
 Regras de uso:
 

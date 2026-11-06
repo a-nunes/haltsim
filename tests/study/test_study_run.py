@@ -50,6 +50,24 @@ def test_run_writes_pilot_format_results_records_and_manifest(run_dir):
         resume_study_run(output_dir=run_dir, command="x")
 
 
+def test_parallel_run_writes_the_same_files_as_the_serial_run(run_dir, tmp_path):
+    parallel = tmp_path / "run"
+    manifest = start_study_run(
+        config_path=CONFIG,
+        output_dir=parallel,
+        conditions=None,
+        methods=None,
+        command="test",
+        workers=2,
+    )
+    assert manifest["status"] == "completed"
+    serial_files = sorted(p.relative_to(run_dir) for p in run_dir.rglob("*") if p.is_file())
+    for relative in serial_files:
+        if relative.parts[0] in ("manifest.json", "working-tree.patch", "config-snapshot.json"):
+            continue  # run-level files hold timestamps, commands and the working tree
+        assert (parallel / relative).read_bytes() == (run_dir / relative).read_bytes(), relative
+
+
 def test_resume_redoes_an_interrupted_campaign_identically(tmp_path):
     run = tmp_path / "run"
     start_study_run(
@@ -97,17 +115,17 @@ def test_evaluation_accepts_prefixes_and_keeps_roles(run_dir):
 
 
 def test_technical_failure_keeps_evidence_and_stops_the_run(tmp_path, monkeypatch):
-    from sandbox_aero.study import paired_campaign
+    from sandbox_aero.study import conditioned_route
     from sandbox_aero.study.campaign_run import StudyTechnicalFailure
 
-    real = paired_campaign.execute_conditioned_sample
+    real = conditioned_route.execute_conditioned_sample
 
     def flaky(sample):
         if sample.sample_id == 7:
             raise RuntimeError("simulated scenario crash")
         return real(sample)
 
-    monkeypatch.setattr(paired_campaign, "execute_conditioned_sample", flaky)
+    monkeypatch.setattr(conditioned_route, "execute_conditioned_sample", flaky)
     run = tmp_path / "run"
     with pytest.raises(StudyTechnicalFailure, match="chow_robbins"):
         start_study_run(

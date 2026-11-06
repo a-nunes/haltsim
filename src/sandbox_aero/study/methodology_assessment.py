@@ -13,7 +13,8 @@ from sandbox_aero.study.adequacy import ADEQUATE, decide_a5
 from sandbox_aero.study.config import StudyConfig
 from sandbox_aero.study.requirement_rules import judge_interval
 
-ASAPY_METHOD = "asapy_relative_change"
+# The real rule has no A5 eligibility but stays practice 1 (decision 2026-10-30, item 10).
+ASAPY_METHODS = ("asapy_basic_stop", "asapy_relative_change")
 NOMINAL_INDEX = 0  # A3 U08: condition 0 is nominal
 # "Trust the criterion" uses the S1 point rate over the statistical criteria only:
 # AsaPy-inspired already is practice 1 (author decision, 2026-10-20).
@@ -28,15 +29,16 @@ def assess_methodology(config: StudyConfig, evaluation: Mapping[str, Any]) -> di
     decisions: dict[str, dict[str, Any]] = {}
     for name, condition in conditions.items():
         eligible = [m for m in condition["methods"] if m["eligible_for_a5"]]
-        by_name = {m["name"]: m for m in eligible}
+        by_name = {m["name"]: m for m in condition["methods"]}
+        asapy = next((name for name in ASAPY_METHODS if name in by_name), None)
         choices = {
             "methodology": tuple(condition["selection"]["winners"]),
-            "practice_asapy_always": (ASAPY_METHOD,) if ASAPY_METHOD in by_name else None,
+            "practice_asapy_always": None if asapy is None else (asapy,),
             "practice_trust_the_criterion": _cheapest(
                 [
                     m
                     for m in eligible
-                    if m["name"] != ASAPY_METHOD
+                    if m["name"] not in ASAPY_METHODS
                     and m["requirements"]["S1"]["rate"] >= NATIVE_STOP_FLOOR
                 ]
             ),

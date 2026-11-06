@@ -8,6 +8,7 @@ sample (author decision, 2026-10-20). Summary keys and formulas follow the 2026-
 scripts exactly.
 """
 
+import json
 import logging
 import resource
 from collections.abc import Mapping, Sequence
@@ -19,21 +20,19 @@ from typing import Any
 
 import numpy as np
 
-from sandbox_aero.study.conditioned_route import (
-    StudyScenario,
-    build_samples,
-    execute_conditioned_sample,
-)
 from sandbox_aero.study.conditions import Condition
 from sandbox_aero.study.config import ConditionSpec, StudyConfig
 from sandbox_aero.study.run_outputs import (
     artifact_hashes,
     code_provenance,
+    replace_json,
+    sha256_file,
     utc_now,
     write_new_csv,
     write_new_json,
 )
-from sandbox_aero.study.streams import COMPONENTS, SeedStreams, assert_distinct_streams
+from sandbox_aero.study.scenario_port import ScenarioPort
+from sandbox_aero.study.streams import SeedStreams, assert_distinct_streams
 
 logger = logging.getLogger(__name__)
 INTERVAL_CAVEAT = "Normal approximation; no guaranteed finite-sample coverage"
@@ -42,8 +41,8 @@ EXTENSION_CAVEAT = "Adaptive extension: normal approximation, no guaranteed 99% 
 
 def simulate_reference_rows(
     *,
-    scenario: StudyScenario,
-    condition: Condition,
+    scenario: ScenarioPort,
+    condition: Condition | None,
     streams: SeedStreams,
     first_sample_id: int,
     last_sample_id: int,
@@ -51,28 +50,17 @@ def simulate_reference_rows(
     """Scenario calls for ``first..last``; draws always start at sample 1 (continuation)."""
     if not 1 <= first_sample_id <= last_sample_id:
         raise ValueError("require 1 <= first_sample_id <= last_sample_id")
-    samples = build_samples(
-        scenario=scenario,
+    samples = scenario.build_samples(
         condition=condition,
         streams=streams,
         count=last_sample_id,
         campaign_id=1,
         campaign_seed=streams.master_seed,
     )
-    rows = []
-    for sample in samples[first_sample_id - 1 :]:
-        observation = execute_conditioned_sample(sample)
-        payload = sample.payload
-        rows.append(
-            {
-                "sample_id": sample.sample_id,
-                "altitude_ft": payload.altitude_ft,
-                "speed_kt": payload.speed_kt,
-                **observation.diagnostics,
-                **{f"condition_{name}": value for name, value in payload.condition.items()},
-            }
-        )
-    return rows
+    return [
+        {"sample_id": sample.sample_id, **scenario.reference_row(sample, scenario.execute(sample))}
+        for sample in samples[first_sample_id - 1 :]
+    ]
 
 
 def summarize_reference(
@@ -117,7 +105,7 @@ def run_condition_reference(
     plan = config.reference_plan
     preliminary = SeedStreams(config.master_seed, (plan.preliminary_purpose, condition.index))
     final = SeedStreams(config.master_seed, (plan.final_purpose, condition.index))
-    keys = [s.key(c) for s in (preliminary, final) for c in COMPONENTS.values()]
+    keys = [s.key(c) for s in (preliminary, final) for c in config.scenario.components.values()]
     assert_distinct_streams(config.master_seed, keys)
     output_dir.mkdir(parents=True, exist_ok=False)
     stage = _ReferenceStages(config, condition, output_dir, command)
@@ -135,6 +123,27 @@ def run_condition_reference(
         final_rows = final_rows + extra
         summary = stage.summarize(name, final_rows, final, new_rows=extra)
     return summary
+
+
+def set_config_references(config_path: Path, reference_dir: Path) -> dict[str, float]:
+    """Copy ``r`` of each condition from its last stage; ``r`` is fixed before the campaigns."""
+    raw = json.loads(config_path.read_text(encoding="utf-8"))
+    values = {}
+    for item in raw["conditions"]:
+        stages = reference_dir / item["name"]
+        extensions = sorted(stages.glob("extension-*"))
+        path = (extensions[-1] if extensions else stages / "final") / "summary.json"
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        if not summary["precision_target_met"]:
+            raise ValueError(f"{path}: the reference misses its precision target")
+        item["reference"] = {
+            "value": summary["mean"],
+            "source": str(path),
+            "summary_sha256": sha256_file(path),
+        }
+        values[item["name"]] = summary["mean"]
+    replace_json(config_path, raw)
+    return values
 
 
 class _ReferenceStages:
@@ -164,10 +173,11 @@ class _ReferenceStages:
         new_rows: list[dict] | None = None,
     ) -> dict[str, Any]:
         plan = self.config.reference_plan
+        response = self.config.scenario.response
         written = rows if new_rows is None else new_rows
-        _check_rows(written, first=written[0]["sample_id"])
+        _check_rows(written, first=written[0]["sample_id"], response=response)
         summary = summarize_reference(
-            [row["fuel_consumed"] for row in rows],
+            [row[response] for row in rows],
             confidence_level=plan.confidence_level,
             relative_target=plan.relative_half_width_target,
         )
@@ -185,11 +195,11 @@ class _ReferenceStages:
         return summary
 
 
-def _check_rows(rows: Sequence[Mapping[str, Any]], *, first: int) -> None:
+def _check_rows(rows: Sequence[Mapping[str, Any]], *, first: int, response: str) -> None:
     ids = [row["sample_id"] for row in rows]
     if ids != list(range(first, first + len(rows))):
         raise RuntimeError("reference sample IDs must be contiguous")
-    if not all(row["fuel_consumed"] > 0 for row in rows):
+    if not all(row[response] > 0 for row in rows):
         raise RuntimeError("reference responses must be positive")
 
 
@@ -214,7 +224,9 @@ def _stage_manifest(
             "reference_model": repr(condition.reference_model),
         },
         "master_seed": config.master_seed,
-        "stream_keys": {label: list(streams.key(c)) for label, c in COMPONENTS.items()},
+        "stream_keys": {
+            label: list(streams.key(c)) for label, c in config.scenario.components.items()
+        },
         "stream_key_definition": "(purpose, condition, component)",
         "bit_generator": "PCG64",
         "sample_ids": [rows[0]["sample_id"], rows[-1]["sample_id"]],
