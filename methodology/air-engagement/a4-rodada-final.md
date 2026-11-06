@@ -94,35 +94,35 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 360 execuções, acima 
 
 ### Erro do 1º míssil
 
-| Critério | Exatidão HaltSim | Exatidão ASA | Diferença [IC 95% de Newcombe] | Concordância | Custo HaltSim | Custo ASA | A5 HaltSim | A5 ASA |
+| Critério | Exatidão HaltSim | Exatidão ASA | Diferença [IC 95% de Newcombe, pareado] | Concordância | Custo HaltSim | Custo ASA | A5 HaltSim | A5 ASA |
 |---|---:|---:|---|---|---:|---:|---|---|
-| C01 | 94,25% | 94,76% | -0,51 [-1,77; 0,75] p.p. | concorda | 70,39 | 69,73 | adequado | adequado |
-| C03 | 93,94% | 94,49% | -0,55 [-1,84; 0,74] p.p. | concorda | 67,44 | 66,52 | inadequado | adequado |
+| C01 | 94,25% | 94,76% | -0,51 [-1,78; 0,75] p.p. | concorda | 70,39 | 69,73 | adequado | adequado |
+| C03 | 93,94% | 94,49% | -0,55 [-1,85; 0,74] p.p. | concorda | 67,44 | 66,52 | inadequado | adequado |
 | C04 | 94,41% | 94,41% | 0,00 [-1,27; 1,27] p.p. | concorda | 71,22 | 70,16 | adequado | adequado |
 | C05 | 95,75% | 96,18% | -0,43 [-1,53; 0,66] p.p. | concorda | 77,02 | 75,82 | adequado | adequado |
 | C06 | 93,86% | 94,65% | -0,79 [-2,08; 0,50] p.p. | inconclusivo | 67,37 | 66,50 | inadequado | adequado |
-| C07 | 93,19% | 94,57% | -1,38 [-2,70; -0,06] p.p. | inconclusivo | 68,54 | 68,05 | inadequado | adequado |
-| C08 | 94,57% | 94,45% | 0,12 [-1,14; 1,38] p.p. | concorda | 69,50 | 68,57 | adequado | adequado |
+| C07 | 93,19% | 94,57% | -1,38 [-2,71; -0,05] p.p. | inconclusivo | 68,54 | 68,05 | inadequado | adequado |
+| C08 | 94,57% | 94,45% | 0,12 [-1,14; 1,37] p.p. | concorda | 69,50 | 68,57 | adequado | adequado |
 | Naive | 94,57% | 94,92% | -0,35 [-1,59; 0,88] p.p. | concorda | 71,73 | 71,00 | adequado | adequado |
-| Confirmed | 95,43% | 95,71% | -0,28 [-1,42; 0,86] p.p. | concorda | 76,84 | 76,13 | adequado | adequado |
-| AsaPy | 80,91% | 82,20% | -1,30 [-3,43; 0,83] p.p. | inconclusivo | 32,81 | 32,98 | sem A5 | sem A5 |
+| Confirmed | 95,43% | 95,71% | -0,28 [-1,42; 0,87] p.p. | concorda | 76,84 | 76,13 | adequado | adequado |
+| AsaPy | 80,91% | 82,20% | -1,30 [-3,46; 0,86] p.p. | inconclusivo | 32,81 | 32,98 | sem A5 | sem A5 |
 | Fixed | 99,72% | 99,65% | 0,08 [-0,26; 0,43] p.p. | concorda | 145,00 | 145,00 | sem A5 | sem A5 |
 
 ### Tempo até o abate
 
-| Critério | Exatidão HaltSim | Exatidão ASA | Diferença [IC 95% de Newcombe] | Concordância | Custo HaltSim | Custo ASA | A5 HaltSim | A5 ASA |
+| Critério | Exatidão HaltSim | Exatidão ASA | Diferença [IC 95% de Newcombe, pareado] | Concordância | Custo HaltSim | Custo ASA | A5 HaltSim | A5 ASA |
 |---|---:|---:|---|---|---:|---:|---|---|
-| C01 | 90,04% | 92,36% | -2,32 [-3,89; -0,77] p.p. | inconclusivo | 91,16 | 83,38 | inadequado | inadequado |
+| C01 | 90,04% | 92,36% | -2,32 [-3,89; -0,76] p.p. | inconclusivo | 91,16 | 83,38 | inadequado | inadequado |
 | C03 | 90,12% | 92,44% | -2,32 [-3,88; -0,77] p.p. | inconclusivo | 88,54 | 81,13 | inadequado | inadequado |
 | C04 | 81,50% | 83,90% | -2,40 [-4,48; -0,32] p.p. | inconclusivo | 68,94 | 65,64 | inadequado | inadequado |
 | C05 | 89,45% | 91,57% | -2,13 [-3,74; -0,51] p.p. | inconclusivo | 84,34 | 78,45 | inadequado | inadequado |
 | C06 | 90,00% | 92,36% | -2,36 [-3,93; -0,80] p.p. | inconclusivo | 88,99 | 81,60 | inadequado | inadequado |
-| C07 | 90,08% | 91,61% | -1,54 [-3,13; 0,05] p.p. | inconclusivo | 78,19 | 73,42 | inadequado | inadequado |
+| C07 | 90,08% | 91,61% | -1,54 [-3,12; 0,05] p.p. | inconclusivo | 78,19 | 73,42 | inadequado | inadequado |
 | C08 | 90,08% | 92,44% | -2,36 [-3,92; -0,81] p.p. | inconclusivo | 90,38 | 83,01 | inadequado | inadequado |
 | Naive | 89,96% | 92,40% | -2,44 [-4,01; -0,88] p.p. | inconclusivo | 92,41 | 84,98 | inadequado | inadequado |
 | Confirmed | 90,55% | 93,35% | -2,80 [-4,30; -1,30] p.p. | inconclusivo | 98,24 | 91,22 | inadequado | inadequado |
-| AsaPy | 77,40% | 79,96% | -2,56 [-4,81; -0,31] p.p. | inconclusivo | 62,29 | 60,91 | sem A5 | sem A5 |
-| Fixed | 96,38% | 97,87% | -1,50 [-2,44; -0,58] p.p. | inconclusivo | 145,00 | 145,00 | sem A5 | sem A5 |
+| AsaPy | 77,40% | 79,96% | -2,56 [-4,80; -0,31] p.p. | inconclusivo | 62,29 | 60,91 | sem A5 | sem A5 |
+| Fixed | 96,38% | 97,87% | -1,50 [-2,45; -0,57] p.p. | inconclusivo | 145,00 | 145,00 | sem A5 | sem A5 |
 
 ## 4. Falhas e desvios
 
