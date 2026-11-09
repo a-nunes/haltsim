@@ -94,19 +94,19 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 733 execuções, acima 
 
 ### Consumo
 
-| Critério | Exatidão HaltSim | Exatidão ASA | Diferença [IC 95% de Newcombe] | Concordância | Custo HaltSim | Custo ASA | A5 HaltSim | A5 ASA |
+| Critério | Exatidão HaltSim | Exatidão ASA | Diferença [IC 95% de Newcombe, pareado] | Concordância | Custo HaltSim | Custo ASA | A5 HaltSim | A5 ASA |
 |---|---:|---:|---|---|---:|---:|---|---|
-| C01 | 95,20% | 94,96% | 0,24 [-0,96; 1,43] p.p. | concorda | 242,62 | 208,44 | adequado | adequado |
-| C03 | 95,08% | 94,80% | 0,28 [-0,94; 1,49] p.p. | concorda | 240,14 | 205,84 | adequado | adequado |
-| C04 | 89,72% | 93,15% | -3,43 [-4,97; -1,89] p.p. | inconclusivo | 211,54 | 202,57 | inadequado | inadequado |
-| C05 | 94,76% | 94,65% | 0,12 [-1,12; 1,36] p.p. | concorda | 242,66 | 212,58 | adequado | adequado |
-| C06 | 95,08% | 94,80% | 0,28 [-0,94; 1,49] p.p. | concorda | 240,14 | 205,84 | adequado | adequado |
-| C07 | 94,17% | 92,64% | 1,54 [0,17; 2,91] p.p. | inconclusivo | 231,39 | 195,19 | adequado | inadequado |
-| C08 | 94,80% | 94,92% | -0,12 [-1,34; 1,10] p.p. | concorda | 242,20 | 208,09 | adequado | adequado |
-| Naive | 95,35% | 95,31% | 0,04 [-1,13; 1,21] p.p. | concorda | 245,04 | 210,80 | adequado | adequado |
-| Confirmed | 95,51% | 95,63% | -0,12 [-1,26; 1,02] p.p. | concorda | 250,23 | 216,12 | adequado | adequado |
-| AsaPy | 50,98% | 55,63% | -4,65 [-7,38; -1,90] p.p. | inconclusivo | 33,37 | 34,92 | sem A5 | sem A5 |
-| Fixed | 97,52% | 98,27% | -0,75 [-1,56; 0,05] p.p. | concorda | 300,00 | 300,00 | sem A5 | sem A5 |
+| C01 | 95,20% | 94,96% | 0,24 [-0,65; 1,12] p.p. | concorda | 242,62 | 208,44 | adequado | adequado |
+| C03 | 95,08% | 94,80% | 0,28 [-0,64; 1,19] p.p. | concorda | 240,14 | 205,84 | adequado | adequado |
+| C04 | 89,72% | 93,15% | -3,43 [-4,70; -2,17] p.p. | discorda | 211,54 | 202,57 | inadequado | inadequado |
+| C05 | 94,76% | 94,65% | 0,12 [-0,84; 1,07] p.p. | concorda | 242,66 | 212,58 | adequado | adequado |
+| C06 | 95,08% | 94,80% | 0,28 [-0,64; 1,19] p.p. | concorda | 240,14 | 205,84 | adequado | adequado |
+| C07 | 94,17% | 92,64% | 1,54 [0,46; 2,62] p.p. | inconclusivo | 231,39 | 195,19 | adequado | inadequado |
+| C08 | 94,80% | 94,92% | -0,12 [-1,02; 0,78] p.p. | concorda | 242,20 | 208,09 | adequado | adequado |
+| Naive | 95,35% | 95,31% | 0,04 [-0,82; 0,90] p.p. | concorda | 245,04 | 210,80 | adequado | adequado |
+| Confirmed | 95,51% | 95,63% | -0,12 [-0,98; 0,74] p.p. | concorda | 250,23 | 216,12 | adequado | adequado |
+| AsaPy | 50,98% | 55,63% | -4,65 [-6,87; -2,42] p.p. | discorda | 33,37 | 34,92 | sem A5 | sem A5 |
+| Fixed | 97,52% | 98,27% | -0,75 [-1,34; -0,19] p.p. | concorda | 300,00 | 300,00 | sem A5 | sem A5 |
 
 ## 4. Falhas e desvios
 
@@ -125,7 +125,9 @@ C02 não rodou: a constante crítica 3,45 exige cerca de 733 execuções, acima 
 
 **Aprovado pelo autor em 03/11/2026** (rodadas G19 e G23 da revisão da dissertação; mesmo conteúdo do Cap. 5).
 
-1. As plataformas concordam em 8 de 11 critérios. Nenhum critério discorda. C04, C07 e AsaPy ficam inconclusivos.
+Concordância corrigida em 06/11/2026 para a forma pareada do intervalo de Newcombe ([decisão](../../docs/decisions/2026-11-06-correcao-newcombe-pareado.md)).
+
+1. As plataformas concordam em 8 de 11 critérios. C04 e AsaPy discordam, com o ASA mais exato; nenhum dos dois serve nas 2 plataformas. O C07 fica inconclusivo.
 2. O estado A5 difere só no C07: adequado no HaltSim e inadequado no ASA.
 3. A seleção muda. O HaltSim seleciona o C07. O ASA seleciona C03 e C06, empatados. O C07 tem exatidão de 92,64% no ASA, abaixo da tolerância de 93%. Neste cenário, a seleção do HaltSim não se transfere ao ASA.
 4. C03 e C06 são adequados nas 2 plataformas.

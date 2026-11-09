@@ -33,7 +33,7 @@ Protocolo da réplica nas duas plataformas ([decisão](../docs/decisions/2026-10
 
 | Eixo | Medida por par | Fonte |
 |---|---|---|
-| Exatidão | diferença de taxa HaltSim − ASA, com IC 95% de Newcombe | `asa/tools/pool_compare.py` |
+| Exatidão | diferença de taxa HaltSim − ASA, com IC 95% de Newcombe para dados pareados | `asa/tools/pool_compare.py` |
 | Economia | `n` médio de parada; redução contra o Fixed | `cost` do `evaluation.json` |
 | Conclusão | S1, S2, exatidão e estado A5 lado a lado | `table.csv` |
 | Preço da validação | seção 5 | manifestos |
@@ -42,6 +42,8 @@ Protocolo da réplica nas duas plataformas ([decisão](../docs/decisions/2026-10
 - concorda: o IC da diferença de exatidão fica todo dentro de ±2 pontos percentuais;
 - discorda: o IC fica todo fora de ±2 pontos percentuais;
 - inconclusivo: nos demais casos.
+
+**Forma do intervalo:** pareada (Newcombe, 1998b, método 10), porque a campanha `c` usa as mesmas entradas nas 2 plataformas. **Correção de 06/11/2026:** até essa data, o `pool_compare.py` calculava a forma para amostras independentes, contra o desenho pareado declarado acima. Os CSV dessa forma ficam como `comparison*-forma-independente.csv` ([decisão](../docs/decisions/2026-11-06-correcao-newcombe-pareado.md)).
 
 A margem de 2 pontos percentuais é a folga entre meta (0,95) e tolerância (0,93) do A5. O estado A5 é informativo. O C07 trocou de estado entre réplicas iguais (`outputs/teste-banco-10k-20261029/RESULTADO.md`).
 
@@ -189,17 +191,17 @@ O replay do consumo rodou sozinho. Os outros 3 rodaram juntos, em 3 processos.
 
 ## 6. Resultado da comparação
 
-**Status:** as tabelas vêm de `comparison*.csv`, `summary.json` e `report.json`. A leitura é rascunho do Claude e aguarda a revisão do autor ([decisão de 21/10/2026](../docs/decisions/2026-10-21-autoria-da-interpretacao.md)). Detalhe por critério: `a4-rodada-final.md` e `a5-rodada-final.md` de cada cenário.
+**Status:** as tabelas vêm de `comparison*.csv` (forma pareada desde 06/11/2026), `summary.json` e `report.json`. A leitura é rascunho do Claude e aguarda a revisão do autor ([decisão de 21/10/2026](../docs/decisions/2026-10-21-autoria-da-interpretacao.md)). Detalhe por critério: `a4-rodada-final.md` e `a5-rodada-final.md` de cada cenário.
 
 ### Exatidão e estado A5
 
-| Saída | Concorda | Discorda | Inconclusivo | Critérios inconclusivos | A5 igual | Seleção HaltSim | Seleção ASA |
-|---|---:|---:|---:|---|---:|---|---|
-| Consumo | 8 | 0 | 3 | AsaPy, C04, C07 | 8 de 9 | C07 | C03, C06 |
-| Erro do 1º míssil | 8 | 0 | 3 | AsaPy, C06, C07 | 6 de 9 | C08 | C06 |
-| Tempo até o abate | 0 | 0 | 11 | todos os 11 | 9 de 9 | nenhuma | nenhuma |
-| Distância da detecção | 10 | 0 | 1 | AsaPy | 9 de 9 | C06 | C06 |
-| **Total** | **26** | **0** | **18** | | **32 de 36** | | |
+| Saída | Concorda | Discorda | Inconclusivo | Critérios que discordam | Critérios inconclusivos | A5 igual | Seleção HaltSim | Seleção ASA |
+|---|---:|---:|---:|---|---|---:|---|---|
+| Consumo | 8 | 2 | 1 | AsaPy, C04 | C07 | 8 de 9 | C07 | C03, C06 |
+| Erro do 1º míssil | 8 | 0 | 3 | nenhum | AsaPy, C06, C07 | 6 de 9 | C08 | C06 |
+| Tempo até o abate | 0 | 0 | 11 | nenhum | todos os 11 | 9 de 9 | nenhuma | nenhuma |
+| Distância da detecção | 11 | 0 | 0 | nenhum | nenhum | 9 de 9 | C06 | C06 |
+| **Total** | **27** | **2** | **15** | | | **32 de 36** | | |
 
 ### Forma da resposta
 
@@ -229,7 +231,7 @@ A conclusão do HaltSim prevê a do ASA em parte, a um custo muito menor.
 
 1. **Radar:** prevê. Exatidão, estados A5 e seleção coincidem.
 2. **Erro do 1º míssil:** prevê a exatidão em 8 de 11 critérios. O estado A5 difere em 3 critérios, e a seleção muda de C08 para C06. O C08 é adequado nas 2 plataformas.
-3. **Consumo:** prevê a exatidão em 8 de 11 critérios. A seleção do HaltSim falha: o C07 tem exatidão de 92,64% no ASA, abaixo da tolerância. Este modelo não tem calibração, e o CV difere.
+3. **Consumo:** prevê a exatidão em 8 de 11 critérios. C04 e AsaPy discordam, com o ASA mais exato, mas nenhum dos dois serve nas 2 plataformas. A seleção do HaltSim falha: o C07 tem exatidão de 92,64% no ASA, abaixo da tolerância. Este modelo não tem calibração, e o CV difere.
 4. **Tempo até o abate:** o A5 coincide, porque nenhum candidato é adequado. A exatidão não fica comprovada: o HaltSim fica de 1,5 a 2,7 pontos percentuais abaixo do ASA, em todos os critérios.
 5. **Economia:** o custo por critério acompanha o CV. A razão de custo fica perto de 1,01 quando o CV coincide e chega a 1,17 no consumo, onde o CV difere.
 6. **Preço:** o ASA levou cerca de 30 vezes o tempo do HaltSim e cerca de [reservado: ASA] AsaCoins.
@@ -238,8 +240,8 @@ A conclusão do HaltSim prevê a do ASA em parte, a um custo muito menor.
 
 1. Três cenários num simulador são demonstração, não garantia de transferência.
 2. A calibração de 02 e 03 usou 2.000 execuções do ASA. A afirmação é: um piloto pequeno mais o HaltSim preveem a validação completa.
-3. Inconclusivo não é concordância. Dos 18 pares inconclusivos, 11 são do tempo até o abate.
-4. Nenhum par discorda, mas a regra exige o IC inteiro fora de ±2 pontos percentuais.
+3. Inconclusivo não é concordância. Dos 15 pares inconclusivos, 11 são do tempo até o abate.
+4. Os 2 pares que discordam são do consumo, a saída sem calibração.
 5. O custo no ASA é `virtual`, por replay. No HaltSim, é `realized`.
 6. O C07 trocou de estado entre réplicas iguais antes destas rodadas. A diferença dele aqui não sustenta uma conclusão isolada.
 7. No consumo, a assinatura da perda do gravador não foi verificada, porque a leitura usou filtro de tipo.
