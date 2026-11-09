@@ -1,4 +1,4 @@
-"""Reference ``r`` per condition (A3 U01, v0.3 §9): preliminary, fixed final size, extension.
+"""Reference ``r`` per condition (A3 U01, v1.0 §10): preliminary, fixed final size, extension.
 
 Same rule as the nominal reference of 2026-10-08: an independent MC preliminary
 sizes the final reference for a relative half-width target at a normal-approximation

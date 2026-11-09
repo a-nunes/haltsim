@@ -1,7 +1,7 @@
 """Check and approval of one Gate on the saved registry (decision D2).
 
 The check and the approval rules are in the core (``protocol_gates``, ``protocol_freeze``).
-The panel shows the approval state, lists the pendings with item and v0.3 section, and
+The panel shows the approval state, lists the pendings with item and v1.0 section, and
 records an approval with the approver's name.
 """
 
@@ -79,7 +79,7 @@ def _show_pendings(study: Study, gate: int) -> None:
 
 
 def show_pendings(pendings: tuple[Pending, ...], subject: str) -> None:
-    """List the pendings of a check with item and v0.3 section; ``subject`` names the check."""
+    """List the pendings of a check with item and v1.0 section; ``subject`` names the check."""
     if not pendings:
         st.success(
             f"{subject} tem 0 pendências. A checagem confere presença e consistência; "
@@ -89,7 +89,7 @@ def show_pendings(pendings: tuple[Pending, ...], subject: str) -> None:
     st.error(f"{subject} tem {len(pendings)} pendência(s).")
     st.markdown(
         "\n".join(
-            f"- **{pending.item}**: {pending.message} (v0.3 {pending.section})"
+            f"- **{pending.item}**: {pending.message} (v1.0 {pending.section})"
             for pending in pendings
         )
     )

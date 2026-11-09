@@ -1,4 +1,4 @@
-"""Human approval of Gates 1–3 and freeze of the A3 (decision D2; v0.3 §10.2–§10.3, §12.4).
+"""Human approval of Gates 1–3 and freeze of the A3 (decision D2; v1.0 §8 and §11).
 
 An approval records the Gate, the approver, the date and the SHA-256 of the Gate section
 (Gate 1 = ``a1``, Gate 2 = ``a2``, Gate 3 = ``a3``); it is invalid once that section
@@ -51,8 +51,9 @@ GATE_SECTIONS = dict(zip((1, 2, 3), SECTIONS, strict=True))
 GATE_CHECKS = {1: check_gate1, 2: check_gate2, 3: check_gate3}
 APPROVAL_FIELDS = frozenset({"gate", "approver", "approved_at", "section_hash"})
 NOT_FILLED = "não preenchido"
-# Repository files that a frozen run depends on (U21), as the scenario 01 freeze recorded.
-REPOSITORY_FILES = ("uv.lock", "docs/metodologia-experimental-v0.3.md")
+# Repository files that a frozen run depends on (U21): the lockfile and the methodology in
+# force. The freezes before 2026-11-09 recorded the v0.3 instead.
+REPOSITORY_FILES = ("uv.lock", "docs/metodologia-experimental-v1.0.md")
 _PROTOCOL = {spec.key: spec for spec in PROTOCOL_FIELDS}
 
 
@@ -113,17 +114,17 @@ def artifact_markdown(registry: Mapping[str, Any]) -> dict[str, str]:
     a1 = [line for spec in A1_FIELDS for line in _field(spec, registry["a1"], "##")]
     a2 = []
     for number, card in enumerate(registry["a2"]["metodos"], start=1):
-        a2 += [f"## Cartão {number}: {card_label(card, number)}", ""]
+        a2 += [f"## Ficha {number}: {card_label(card, number)}", ""]
         a2 += [line for spec in CARD_FIELDS for line in _field(spec, card, "###")]
     a3 = []
     for item in U_ITEMS:
-        a3 += [f"## {item.id} {item.label}", "", f"- Seção: v0.3 {item.section}"]
+        a3 += [f"## {item.id} {item.label}", "", f"- Seção: v1.0 {item.section}"]
         a3 += [line for source in item.sources for line in _source(source, registry)]
         a3.append("")
     return {
         "a1.md": _document("A1: perfil da campanha", a1),
-        "a2.md": _document("A2: cartões dos métodos", a2),
-        "a3.md": _document("A3: contrato de evidência (U01–U29)", a3),
+        "a2.md": _document("A2: fichas dos métodos", a2),
+        "a3.md": _document("A3: contrato de evidência (U01–U28)", a3),
     }
 
 
@@ -237,7 +238,7 @@ def _refuse_pendings(registry: Mapping[str, Any], gate: int) -> None:
         first = pendings[0]
         raise ValueError(
             f"O Gate {gate} tem {len(pendings)} pendência(s). A primeira: {first.item}: "
-            f"{first.message} (v0.3 {first.section})"
+            f"{first.message} (v1.0 {first.section})"
         )
 
 
@@ -278,9 +279,8 @@ def _document(title: str, lines: list[str]) -> str:
 
 
 def _field(spec: FieldSpec, values: Mapping[str, Any], heading: str) -> list[str]:
-    extension = "" if spec.core else ", extensão"
     lines = [f"{heading} {spec.id} {spec.label}", ""]
-    lines.append(f"- Origem: {spec.item_class.value} (v0.3 {spec.section}{extension})")
+    lines.append(f"- Origem: {spec.item_class.value} (v1.0 {spec.section})")
     lines += _value("Valor", values.get(spec.key))
     if spec.requires_justification:
         lines += _value("Justificativa", (values.get(JUSTIFICATIONS) or {}).get(spec.key))

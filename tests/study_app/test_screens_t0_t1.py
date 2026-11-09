@@ -93,7 +93,7 @@ def test_t1_of_an_open_study_with_invalid_json_shows_the_error(tmp_path):
 
 def test_t1_check_of_the_demonstration_example_has_no_pending(demo):
     app = app_at("T1 Perfil", demo)
-    assert len([field for field in app.caption if field.value.startswith("Classe:")]) == 13
+    assert len([field for field in app.caption if field.value.startswith("Classe:")]) == 9
     by_label(app.button, "Conferir Gate 1").click().run()
     assert not app.exception
     assert any("0 pendências" in text for text in texts(app.success))
@@ -101,9 +101,9 @@ def test_t1_check_of_the_demonstration_example_has_no_pending(demo):
 
 def test_t1_cost_unit_cleared_and_saved_gives_pending_g1_08(demo):
     app = app_at("T1 Perfil", demo)
-    app.text_area(key="a1.cost_unit").set_value("").run()
+    app.text_area(key="a1.budget.cost_unit").set_value("").run()
     by_label(app.button, "Salvar").click().run()
-    assert load_registry(demo / REGISTRY_FILE)["a1"]["cost_unit"] is None
+    assert not load_registry(demo / REGISTRY_FILE)["a1"]["budget"].get("cost_unit")
     by_label(app.button, "Conferir Gate 1").click().run()
     assert not app.exception
     assert any("**G1.08**" in text for text in texts(app.markdown))

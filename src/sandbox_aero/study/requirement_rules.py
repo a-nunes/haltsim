@@ -1,4 +1,4 @@
-"""S requirement rules judged by the Wilson interval (v0.3 §5.3).
+"""Adequacy requirement rules judged by the Wilson interval (v1.0 §7.3).
 
 The three-outcome rule with target ``m`` and tolerance ``t < m`` judges accuracy.
 With ``t == m`` the same table reduces exactly to the single-threshold rule of S1
@@ -42,7 +42,7 @@ def single_threshold(threshold: float) -> RateRequirement:
 
 
 def judge_interval(lower: float, upper: float, requirement: RateRequirement) -> RequirementOutcome:
-    """Apply the v0.3 three-outcome table to Wilson bounds ``(L, U)``."""
+    """Apply the judgement table with target and tolerance (v1.0 §7.3) to ``(L, U)``."""
     if lower > upper:
         raise ValueError("interval bounds must be ordered")
     m, t = requirement.target, requirement.tolerance

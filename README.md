@@ -17,7 +17,7 @@ O HaltSim **não** integra o ASA nem a biblioteca AsaPy: a regra da AsaPy é rei
 
 Documentos centrais:
 
-- Metodologia: [`docs/metodologia-experimental-v1.0.md`](docs/metodologia-experimental-v1.0.md), a mesma do Cap. 4 da dissertação. O código e o assistente ainda seguem a [v0.3](docs/metodologia-experimental-v0.3.md) (v1.0, §13).
+- Metodologia: [`docs/metodologia-experimental-v1.0.md`](docs/metodologia-experimental-v1.0.md), a mesma do Cap. 4 da dissertação. O código e o assistente seguem a v1.0; a [v0.3](docs/metodologia-experimental-v0.3.md) fica como histórico (v1.0, §13).
 - Decisões: [`docs/decisions/`](docs/decisions/).
 - Aplicação por cenário: [`methodology/`](methodology/README.md).
 - Termos (linguagem ubíqua): [`methodology/glossario.md`](methodology/glossario.md).
@@ -159,8 +159,8 @@ Este roteiro usa o estudo de demonstração (`examples/estudo-demonstracao.json`
 
 1. **T0 Estudo:** abra a aba "Copiar exemplo" e escolha "Estudo de demonstração". Mantenha a pasta sugerida (`outputs/estudos/estudo-demonstracao`) ou digite outra. Clique em "Copiar exemplo".
 2. **T1 Perfil:** clique em "Conferir Gate 1". Digite o seu nome em "Nome de quem aprova" e clique em "Aprovar Gate 1".
-3. **T2 Cartões:** faça o mesmo com o Gate 2.
-4. **T3 Contrato:** leia os valores derivados e a visão U01–U29. A demonstração não pede edição.
+3. **T2 Fichas:** faça o mesmo com o Gate 2.
+4. **T3 Contrato:** leia os valores derivados e a visão U01–U28. A demonstração não pede edição.
 5. **T4 Referência e Gate 3:** clique em "Rodar referência" e espere cerca de 5 s. Clique em "Usar este r". Depois, confira e aprove o Gate 3.
 6. **T5 Congelamento:** clique em "Congelar".
 7. **T6 Execução:** clique em "Rodar campanha principal" e espere cerca de 15 s. Depois, clique em "Rodar avaliação".
@@ -174,19 +174,19 @@ Use este fluxo para um estudo próprio:
 
 1. **T0 Estudo:** abra um estudo, crie um estudo vazio ou copie um exemplo para uma pasta de trabalho nova. A tela mostra os Gates e o próximo passo.
 2. **T1 Perfil:** preencha o A1, salve, confira o Gate 1 e aprove com o seu nome.
-3. **T2 Cartões:** edite os cartões do A2, confira o Gate 2 e aprove.
-4. **T3 Contrato:** preencha a configuração de execução e os itens U do A3. A tela mostra os valores derivados e a visão U01–U29.
+3. **T2 Fichas:** edite as fichas dos métodos (A2), confira o Gate 2 e aprove.
+4. **T3 Contrato:** preencha a configuração de execução e os itens U do A3. A tela mostra os valores derivados e a visão U01–U28.
 5. **T4 Referência e Gate 3:** rode a referência das condições sem `r`, clique em "Usar este r", confira o Gate 3 e aprove.
 6. **T5 Congelamento:** congele o A3 numa pasta nova. A versão é a do protocolo (U25). O congelamento exige os Gates 1–3 válidos e a árvore Git limpa (U22).
 7. **T6 Execução:** rode a rodada piloto (opcional) e a campanha principal sobre o A3 congelado. Retome uma rodada interrompida ou com falha. Depois, avalie a campanha principal.
-8. **T7 Resultados:** escolha a avaliação concluída e clique em "Gerar A4 e A5". A tela mostra o resumo do A5 e as abas do A4, do A5, das expectativas × resultado (U26) e da avaliação da metodologia (U29), com download.
+8. **T7 Resultados:** escolha a avaliação concluída e clique em "Gerar A4 e A5". A tela mostra o resumo do A5 e as abas do A4, do A5, das expectativas × resultado (U26) e da avaliação da metodologia, com download.
 
 ### Regras que a interface aplica pelo núcleo
 
 - Uma aprovação perde a validade quando a seção aprovada muda.
-- Uma rodada piloto grava o propósito de seed novo no U08. Depois dela, a campanha principal fica bloqueada até uma entrada nova no U27 e um congelamento novo (v0.3, Etapa 4, fase piloto).
+- Uma rodada piloto grava o propósito de semente novo no U08. Depois dela, a campanha principal fica bloqueada até uma entrada nova no U27 e um congelamento novo (v1.0, Etapa 4, piloto).
 - Os dados da rodada piloto não entram na avaliação final.
-- Uma divergência entre a rodada, a avaliação e o A3 congelado bloqueia o A5 (v0.3, §5.4). A T7 mostra a mensagem do núcleo e não grava nada.
+- Uma divergência entre a rodada, a avaliação e o A3 congelado bloqueia o A5 (v1.0, §7.4). A T7 mostra a mensagem do núcleo e não grava nada.
 
 ### Pasta do estudo
 

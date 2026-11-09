@@ -24,7 +24,7 @@ from sandbox_aero.study.protocol_registry import comparison_set, export_a3_confi
 
 AFTER_REFERENCE = "a calcular depois da referência"
 NOT_WITHIN_HORIZON = f"a regra não vale até {CAMPAIGN_COUNT_HORIZON} campanhas"
-NO_MODE = "falta o modo no A1.06"
+NO_MODE = "falta o modo no A1.04"
 EPSILON = "ε (relative_precision)"
 CAMPAIGN_COUNT_RULE = (
     "Regra do Wilson: (a) o caso inconclusivo é impossível; (b) a largura fica abaixo de "
@@ -54,9 +54,9 @@ def derived_values(registry: Mapping[str, Any]) -> tuple[DerivedValue, ...]:
         DerivedValue(
             "U04",
             "Conjunto de comparação",
-            "Cartões elegíveis ao A5 (A2.17) que rodam, sem incompativel_com_perfil (A2.16), "
-            "na ordem dos cartões",
-            {"cartões no A2": len(registry["a2"]["metodos"])},
+            "Fichas elegíveis à declaração (A2.06) que rodam, sem incompativel_com_perfil "
+            "(A2.05), na ordem das fichas",
+            {"fichas no A2": len(registry["a2"]["metodos"])},
             comparison_set(registry),
         ),
         _cost_status(registry),
@@ -117,4 +117,4 @@ def _cost_status(registry: Mapping[str, Any]) -> DerivedValue:
     mode = condition.get(MODE) if isinstance(condition, dict) else None
     rule = "; ".join(f"{name} → {status}" for name, status in COST_STATUS_BY_MODE.items())
     status = COST_STATUS_BY_MODE.get(mode, NO_MODE) if isinstance(mode, str) else NO_MODE
-    return DerivedValue("U16", "cost_status", f"Pelo modo: {rule}", {"modo (A1.06)": mode}, status)
+    return DerivedValue("U16", "cost_status", f"Pelo modo: {rule}", {"modo (A1.04)": mode}, status)

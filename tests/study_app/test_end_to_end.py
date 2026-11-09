@@ -80,7 +80,7 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
     # 2. Gates 1 and 2: check and approve.
     go(app, "T1 Perfil")
     approve(app, 1)
-    go(app, "T2 Cartões")
+    go(app, "T2 Fichas")
     approve(app, 2)
     go(app, "T3 Contrato")
 

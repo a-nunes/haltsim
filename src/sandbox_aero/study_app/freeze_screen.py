@@ -25,7 +25,7 @@ def render() -> None:
     if study is None:
         return
     st.write(
-        "Congele o A3 numa pasta nova (v0.3 §10.3). O congelamento exige os Gates 1–3 "
+        "Congele o A3 numa pasta nova (v1.0 §11). O congelamento exige os Gates 1–3 "
         "aprovados e válidos e a árvore Git limpa (U22). A versão é a versão do protocolo "
         "(U25), da configuração de execução."
     )

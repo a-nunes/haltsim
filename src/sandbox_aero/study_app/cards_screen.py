@@ -16,7 +16,7 @@ from sandbox_aero.study.protocol_registry import card_label, export_a3_config, n
 from sandbox_aero.study.protocol_schema import CARD_FIELDS, parameter_parts
 from sandbox_aero.study_app import forms, gate_panel, study_session
 
-TITLE = "T2 Cartões"
+TITLE = "T2 Fichas"
 SECTION = "a2"
 GATE = 2
 CARDS = "metodos"
@@ -36,7 +36,7 @@ def render() -> None:
     if study is None:
         return
     st.write(
-        "Inclua um cartão por método (A2, v0.3 §5.2). Salve, confira o Gate 2 e peça a "
+        "Inclua uma ficha por método (A2, v1.0 §7.2). Salve, confira o Gate 2 e peça a "
         "aprovação de uma pessoa."
     )
     st.caption(
@@ -52,9 +52,9 @@ def render() -> None:
 
 
 def _show_cards(cards: list[dict[str, Any]]) -> None:
-    st.header("Cartões")
+    st.header("Fichas")
     if not cards:
-        st.info("O estudo não tem cartões. Inclua o primeiro cartão abaixo.")
+        st.info("O estudo não tem fichas. Inclua a primeira ficha abaixo.")
         return
     rows = []
     for number, card in enumerate(cards, start=1):
@@ -73,10 +73,10 @@ def _show_cards(cards: list[dict[str, Any]]) -> None:
 
 def _edit_card(study: study_session.Study, cards: list[dict[str, Any]]) -> bool:
     """Draw the chosen card and its actions; return True when it has unsaved changes."""
-    st.header("Cartão em edição")
+    st.header("Ficha em edição")
     revision = st.session_state.get(REVISION, 0)
     index = st.selectbox(
-        "Cartão",
+        "Ficha",
         range(len(cards)),
         index=min(st.session_state.get(SELECTED, 0), len(cards) - 1),
         format_func=lambda i: f"{i + 1}. {card_label(cards[i], i + 1)}",
@@ -89,22 +89,22 @@ def _edit_card(study: study_session.Study, cards: list[dict[str, Any]]) -> bool:
     save, up, down, remove = st.columns(4)
     if save.button("Salvar", type="primary"):
         changed = [*cards[:index], shown, *cards[index + 1 :]]
-        _write(study, changed, index, f"Cartão {name} salvo em {study.registry_path}.")
+        _write(study, changed, index, f"Ficha {name} salva em {study.registry_path}.")
     for column, label, step in ((up, "Subir", -1), (down, "Descer", 1)):
         target = index + step
         if column.button(label, disabled=unsaved or not 0 <= target < len(cards)):
             order = cards.copy()
             order[index], order[target] = order[target], order[index]
-            _write(study, order, target, f"Cartão {name} movido para a posição {target + 1}.")
-    confirmed = remove.checkbox(f"Confirmo a remoção do cartão {name}", key=f"{key}.remove")
-    if remove.button("Remover cartão", disabled=not confirmed):
+            _write(study, order, target, f"Ficha {name} movida para a posição {target + 1}.")
+    confirmed = remove.checkbox(f"Confirmo a remoção da ficha {name}", key=f"{key}.remove")
+    if remove.button("Remover ficha", disabled=not confirmed):
         kept = [*cards[:index], *cards[index + 1 :]]
-        _write(study, kept, max(index - 1, 0), f"Cartão {name} removido.")
+        _write(study, kept, max(index - 1, 0), f"Ficha {name} removida.")
     return unsaved
 
 
 def _card_input(card: dict[str, Any], *, key: str) -> dict[str, Any]:
-    """Draw the 18 fields; the method shown in A2.01 gives the parameters of A2.08."""
+    """Draw the 10 fields; the method shown in A2.01 gives the parameters of A2.04."""
     shown = forms.section_input((_SPECS[IDENTIFIER],), card, key=key)
     identifier = shown.get(IDENTIFIER)
     method = identifier.get("name") if isinstance(identifier, dict) else None
@@ -124,18 +124,18 @@ def _card_input(card: dict[str, Any], *, key: str) -> dict[str, Any]:
     if extra := sorted(set(parameters) - names):
         st.warning(
             f"{', '.join(extra)}: não são parâmetros editáveis de {method}. Eles saem do "
-            "cartão ao salvar."
+            "ficha ao salvar."
         )
     return {**shown, PARAMETERS: {k: v for k, v in parameters.items() if k in names}}
 
 
 def _add_card(study: study_session.Study, cards: list[dict[str, Any]], *, disabled: bool) -> None:
-    st.header("Incluir cartão")
-    method = st.selectbox("Método do cartão novo", tuple(PROCEDURES))
-    if st.button("Incluir cartão", disabled=disabled):
+    st.header("Incluir ficha")
+    method = st.selectbox("Método da ficha nova", tuple(PROCEDURES))
+    if st.button("Incluir ficha", disabled=disabled):
         card = {**new_card(), IDENTIFIER: {"name": method, "label": None}}
         number = len(cards) + 1
-        _write(study, [*cards, card], number - 1, f"Cartão {number} incluído: {method}.")
+        _write(study, [*cards, card], number - 1, f"Ficha {number} incluída: {method}.")
 
 
 def _show_comparison_set(registry: dict[str, Any]) -> None:
@@ -143,12 +143,13 @@ def _show_comparison_set(registry: dict[str, Any]) -> None:
     st.header("Conjunto de comparação")
     exported = export_a3_config(registry)
     st.caption(
-        "Rodam na campanha (methods), na ordem dos cartões. Os elegíveis ao A5 recebem a "
-        "declaração A5; os baselines e os não elegíveis ficam só no A4."
+        "Rodam na campanha (methods), na ordem das fichas. Os elegíveis recebem a "
+        "declaração de adequação; os comparadores e os não elegíveis ficam só no registro "
+        "de resultados."
     )
     methods = [{**_identity(item), **_role_and_eligibility(item)} for item in exported["methods"]]
     _table(methods, "Nenhum método roda.")
-    st.caption("Excluídos (excluded_methods): não rodam. O motivo é a justificativa do A2.16.")
+    st.caption("Excluídos (excluded_methods): não rodam. O motivo é a justificativa do A2.05.")
     excluded = [
         {**_identity(item), "Motivo": item["reason"]} for item in exported["excluded_methods"]
     ]

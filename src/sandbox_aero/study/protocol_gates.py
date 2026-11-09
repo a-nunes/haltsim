@@ -1,7 +1,7 @@
-"""Automatic checks of Gates 1, 2 and 3 (v0.3 §6) over a study registry.
+"""Automatic checks of Gates 1, 2 and 3 (v1.0 §8) over a study registry.
 
 Each check returns the pendings that block the Gate: the methodology item, a short
-Portuguese message and the v0.3 section. A check confirms presence and consistency
+Portuguese message and the v1.0 section. A check confirms presence and consistency
 only; a person approves the Gate (decision D2). The checks read the registry and
 write nothing.
 """
@@ -32,6 +32,7 @@ from sandbox_aero.study.requirement_rules import RateRequirement
 CAMPAIGN_COUNT_HORIZON = 10_000
 UNCERTAIN = "incerta"
 MODE = "mode"
+COST_UNIT = "cost_unit"
 # Errors of an invalid configuration; any other exception is a technical failure.
 CONFIG_ERRORS = (ValueError, KeyError, TypeError)
 
@@ -39,54 +40,66 @@ _A1 = {spec.key: spec for spec in A1_FIELDS}
 _CARD = {spec.key: spec for spec in CARD_FIELDS}
 _U_SECTIONS = {item.id: item.section for item in U_ITEMS}
 _CONDITION = _A1["evaluated_condition"]
+_BUDGET = _A1["budget"]
 _CONDITION_WITHOUT_MODE = replace(
     _CONDITION, parts=tuple(part for part in _CONDITION.parts if part.key != MODE)
 )
-# Gate 1 items and the A1 fields that define them (item classification, §3.12). The
-# mode of A1.06 is G1.06; the fallback of G1.07 is A1.12.
+_BUDGET_WITHOUT_COST = replace(
+    _BUDGET, parts=tuple(part for part in _BUDGET.parts if part.key != COST_UNIT)
+)
+# Gate 1 items (v1.0 §8) and the A1 fields that define them. The mode of A1.04 is G1.06;
+# the cost unit of A1.07 is G1.08; the ceiling conduct of G1.07 is A1.08.
 GATE1_FIELDS: tuple[tuple[str, FieldSpec], ...] = (
     ("G1.01", _A1["sampling_unit"]),
     ("G1.02", _A1["estimand"]),
     ("G1.03", _A1["supported_decision"]),
     ("G1.04", _A1["quality_target"]),
     ("G1.05", _CONDITION_WITHOUT_MODE),
-    ("G1.07", _A1["budget"]),
+    ("G1.07", _BUDGET_WITHOUT_COST),
     ("G1.07", _A1["cap_and_fallback"]),
-    ("G1.08", _A1["cost_unit"]),
-    ("G1.09", _A1["early_stop_consequence"]),
+    ("G1.09", _A1["stop_consequences"]),
     ("G1.10", _A1["domain_limits"]),
 )
-# Gate 2 order (v0.3 §6): role, terminal objective, A5 scope; compatibility if eligible.
+# Gate 2 order (v1.0 §8): role, terminal objective, scope of the adequacy statement;
+# compatibility if eligible.
 GATE2_KEYS = ("identifier", "role", "terminal_objective", "eligible_for_a5")
 
 
 def check_gate1(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
     """Gate 1, sufficient profile: the ten items G1.01–G1.10 of the A1."""
     a1 = registry.get("a1") or {}
-    condition = a1.get(_CONDITION.key)
-    mode = condition.get(MODE) if isinstance(condition, dict) else None
-    view = {**a1, _CONDITION.key: _without_mode(condition)}
+    condition, budget = a1.get(_CONDITION.key), a1.get(_BUDGET.key)
+    view = {
+        **a1,
+        _CONDITION.key: _without(condition, MODE),
+        _BUDGET.key: _without(budget, COST_UNIT),
+    }
     pendings = [
-        Pending(item, f"{spec.id}: {pending.message}", f"§6, {pending.section}")
+        Pending(item, f"{spec.id}: {pending.message}", f"§8, {pending.section}")
         for item, spec in GATE1_FIELDS
         for pending in _validate(spec, view)
     ]
-    if mode not in EVALUATION_MODES:
+    if _part(condition, MODE) not in EVALUATION_MODES:
         pendings.append(
             Pending(
                 "G1.06",
-                "A1.06: escolha o modo parada operacional (operational_stop) ou replay.",
-                f"§6, {_CONDITION.section}",
+                "A1.04: escolha o modo parada operacional (operational_stop) ou replay.",
+                f"§8, {_CONDITION.section}",
             )
         )
-    return (*pendings, *_budget_pendings(a1.get("budget")))
+    cost_unit = _part(budget, COST_UNIT)
+    if not (isinstance(cost_unit, str) and cost_unit.strip()):
+        pendings.append(
+            Pending("G1.08", "A1.07: Falta preencher: Unidade de custo.", f"§8, {_BUDGET.section}")
+        )
+    return (*pendings, *_budget_pendings(budget))
 
 
 def check_gate2(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
-    """Gate 2, comparability and prospective eligibility (v0.3 §4.3 and §6)."""
+    """Gate 2, comparability and prospective eligibility (v1.0 §8)."""
     cards = (registry.get("a2") or {}).get("metodos") or []
     if not cards:
-        return (Pending("A2", "Crie pelo menos um cartão de método.", "§6, §5.2"),)
+        return (Pending("A2", "Crie pelo menos uma ficha de método.", "§8, §7.2"),)
     pendings = [
         pending
         for number, card in enumerate(cards, start=1)
@@ -96,7 +109,7 @@ def check_gate2(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
 
 
 def check_gate3(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
-    """Gate 3, freezable protocol (v0.3 §5.3 and §6): the pre-check plus ``r`` (U01).
+    """Gate 3, freezable protocol (v1.0 §7.3 and §8): the pre-check plus ``r`` (U01).
 
     Each condition needs its reference ``r``, which T4 runs and records.
     """
@@ -110,8 +123,8 @@ def check_gate3(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
 def precheck_gate3(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
     """Gate 3 without the missing references ``r``; it guides the filling of the A3.
 
-    The protocol fields come from the schema; U12 there gives the reason of each unused
-    extension. The execution configuration must parse; then the method parameters of
+    The protocol fields come from the schema. The execution configuration must parse;
+    then the method parameters of
     each condition with ``r`` must be valid (U06), with checks of U14, U26 and U08.
     """
     protocol = (registry.get("a3") or {}).get("protocolo") or {}
@@ -120,7 +133,7 @@ def precheck_gate3(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
         config = parse_study_config(export_a3_config(registry))
     except CONFIG_ERRORS as error:
         message = f"A configuração de execução é inválida: {type(error).__name__}: {error}"
-        return (*pendings, Pending("A3", message, "§5.3"))
+        return (*pendings, Pending("A3", message, "§7.3"))
     return (
         *pendings,
         *_parameter_pendings(config),
@@ -202,10 +215,14 @@ def _validate(spec: FieldSpec, values: Mapping[str, Any]) -> tuple[Pending, ...]
     return validate_value(spec, values.get(spec.key), justification=justifications.get(spec.key))
 
 
-def _without_mode(condition: Any) -> Any:
-    if not isinstance(condition, dict):
-        return condition
-    return {key: value for key, value in condition.items() if key != MODE}
+def _part(value: Any, key: str) -> Any:
+    return value.get(key) if isinstance(value, dict) else None
+
+
+def _without(value: Any, key: str) -> Any:
+    if not isinstance(value, dict):
+        return value
+    return {name: part for name, part in value.items() if name != key}
 
 
 def _budget_pendings(budget: Any) -> Iterator[Pending]:
@@ -213,13 +230,13 @@ def _budget_pendings(budget: Any) -> Iterator[Pending]:
         return
     n_min, n_max, batch = (budget.get(key) for key in ("n_min", "n_max", "batch_size"))
     if isinstance(n_min, int) and isinstance(n_max, int) and n_min > n_max:
-        yield Pending("G1.07", f"A1.11: n_min ({n_min}) é maior que n_max ({n_max}).", "§6, §5.1")
+        yield Pending("G1.07", f"A1.07: n_min ({n_min}) é maior que n_max ({n_max}).", "§8, §7.1")
     if isinstance(batch, int) and batch < 1:
-        yield Pending("G1.07", "A1.11: o tamanho do lote precisa ser pelo menos 1.", "§6, §5.1")
+        yield Pending("G1.07", "A1.07: o tamanho do lote precisa ser pelo menos 1.", "§8, §7.1")
 
 
 def card_pendings(card: Mapping[str, Any], number: int) -> tuple[Pending, ...]:
-    """Gate 2 pendings of one card at position ``number``; G2.C1 needs the whole set."""
+    """Gate 2 pendings of one method sheet at ``number``; G2.C1 needs the whole set."""
     return tuple(_card_pendings(card, card_label(card, number)))
 
 
@@ -231,21 +248,22 @@ def _card_pendings(card: Mapping[str, Any], name: str) -> Iterator[Pending]:
             yield Pending(pending.item, f"{name}: {pending.message}", pending.section)
     compatibility = card.get("compatibility")
     justification = (card.get(JUSTIFICATIONS) or {}).get("compatibility")
-    # shortcut: the A3 hypothesis is found by the word "hipótese" in the A2.16
+    # shortcut: the A3 hypothesis is found by the word "hipótese" in the A2.05
     # justification (schema help); a separate field would need a schema change.
     if eligible and compatibility == UNCERTAIN and "hipótese" not in str(justification).casefold():
         yield Pending(
             "G2.05",
-            f"{name}: a compatibilidade é incerta. Registre na justificativa do A2.16 a "
-            "hipótese que o A3 avalia.",
-            "§6, §4.3",
+            f"{name}: a compatibilidade é incerta. Registre na justificativa do A2.05 a "
+            "hipótese que o contrato avalia.",
+            "§8, §7.2",
         )
     if not eligible and compatibility == INCOMPATIBLE:
         yield Pending(
-            "A2.16",
-            f"{name}: só um método elegível ao A5 recebe incompativel_com_perfil. Um "
-            "método fora do escopo do A5 fica no A4, no papel declarado.",
-            "§6, §4.3",
+            "A2.05",
+            f"{name}: só um método elegível à declaração recebe incompativel_com_perfil. Um "
+            "método fora do escopo da declaração fica no registro de resultados, no papel "
+            "declarado.",
+            "§8, §7.2",
         )
 
 
@@ -266,8 +284,8 @@ def _comparability_pendings(cards: list[Mapping[str, Any]]) -> Iterator[Pending]
         yield Pending(
             "G2.C1",
             "O conjunto de comparação tem objetivos terminais diferentes. Justifique a "
-            f"comparabilidade no A2.04 de: {', '.join(missing)}.",
-            "§6, §4.2",
+            f"comparabilidade no A2.03 de: {', '.join(missing)}.",
+            "§8, §7.2",
         )
 
 
@@ -337,7 +355,7 @@ def _seed_pendings(config: StudyConfig, used_purposes: Any) -> Iterator[Pending]
     if isinstance(used_purposes, list) and config.campaign_purpose in used_purposes:
         yield Pending(
             "U08",
-            f"O propósito de seed da campanha ({config.campaign_purpose}) já foi usado. "
+            f"O propósito de semente da campanha ({config.campaign_purpose}) já foi usado. "
             "Use um ramo novo.",
             _U_SECTIONS["U08"],
         )

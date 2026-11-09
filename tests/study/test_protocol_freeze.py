@@ -122,7 +122,7 @@ def test_markdown_comes_from_the_schema_without_disk(registry):
 
     assert set(markdown) == {"a1.md", "a2.md", "a3.md"}
     assert all(f"## {spec.id} {spec.label}" in markdown["a1.md"] for spec in A1_FIELDS)
-    assert markdown["a2.md"].count("## Cartão ") == len(registry["a2"]["metodos"])
+    assert markdown["a2.md"].count("## Ficha ") == len(registry["a2"]["metodos"])
     assert all(f"### {spec.id} {spec.label}" in markdown["a2.md"] for spec in CARD_FIELDS)
     assert all(f"## {item.id} {item.label}" in markdown["a3.md"] for item in U_ITEMS)
     assert all(f"{spec.id} {spec.label}:" in markdown["a3.md"] for spec in PROTOCOL_FIELDS)
@@ -147,7 +147,7 @@ def test_scenario_01_freeze_writes_the_frozen_config_markdown_and_manifest(
     }
     assert manifest["version"] == VERSION and manifest["a3_sha256"] == a3_hash(registry)
     assert manifest["approvals"] == approvals and manifest["code"] == provenance()
-    repository_files = ("uv.lock", "docs/metodologia-experimental-v0.3.md")
+    repository_files = ("uv.lock", "docs/metodologia-experimental-v1.0.md")
     assert manifest["repository_files"] == {
         name: sha256_file(ROOT / name) for name in repository_files
     }

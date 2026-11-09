@@ -19,7 +19,6 @@ from sandbox_aero.study.protocol_schema import (
     CONDITION_MODEL_PARTS,
     CONDITION_PARTS,
     EXECUTION_TOP_PARTS,
-    EXTENSION_PARTS,
     PROTOCOL_FIELDS,
     RATE_PARTS,
     RATE_REQUIREMENTS,
@@ -45,8 +44,8 @@ SECTION = "a3"
 EXECUTION, PROTOCOL = "execucao", "protocolo"
 CONDITIONS, MODEL, REFERENCE = "conditions", "model", "reference"
 SEEDS, EXPECTATIONS = "used_seed_purposes", "prior_expectations"
-# Protocol fields whose parts come from the registry or the schema.
-ADVERSE, UNUSED_EXTENSIONS = "adverse_assumptions", "unused_extensions"
+# Protocol field whose parts come from the registry.
+ADVERSE = "adverse_assumptions"
 # Screen state: a revision that each write bumps, so the widgets start again from disk.
 REVISION = "a3.revision"
 _PROTOCOL = {spec.key: spec for spec in PROTOCOL_FIELDS}
@@ -59,7 +58,7 @@ def render() -> None:
     if study is None:
         return
     st.write(
-        "Preencha o contrato de evidência (A3, v0.3 §5.3): a configuração de execução e os "
+        "Preencha o contrato de evidência (A3, v1.0 §7.3): a configuração de execução e os "
         "itens do protocolo. Salve e faça a conferência prévia. A referência r e o Gate 3 "
         f"ficam na tela {reference_screen.TITLE}."
     )
@@ -72,7 +71,7 @@ def render() -> None:
     unsaved = shown != saved
     if unsaved:
         st.warning(
-            "Há mudanças não salvas. Os valores derivados, a visão U01–U29 e a conferência "
+            "Há mudanças não salvas. Os valores derivados, a visão U01–U28 e a conferência "
             "prévia usam o A3 salvo."
         )
     if st.button("Salvar", type="primary"):
@@ -113,7 +112,7 @@ def _execution_input(
         forms.put(
             shown, "requirements", _requirements_input(execution.get("requirements"), key=key)
         )
-    with st.expander(_title("Campanhas e seeds", "campaigns")):
+    with st.expander(_title("Campanhas e sementes", "campaigns")):
         shown = forms.parts_input(EXECUTION_TOP_PARTS, shown, key=f"{key}.top")
         _put_parts(shown, "campaigns", CAMPAIGN_PARTS, key=key)
         protocol = forms.section_input((_PROTOCOL[SEEDS],), protocol, key=f"{key}.{PROTOCOL}")
@@ -180,7 +179,7 @@ def _protocol_input(
     conditions = [c for c in (registry[SECTION][EXECUTION] or {}).get(CONDITIONS) or [] if c]
     key = f"{key}.{PROTOCOL}"
     with st.expander("Protocolo (a3.protocolo)"):
-        st.caption("O U08 (propósitos de seed já usados) fica em Campanhas e seeds.")
+        st.caption("O U08 (propósitos de semente já usados) fica em Campanhas e sementes.")
         for spec in PROTOCOL_FIELDS:
             if spec.key == EXPECTATIONS:
                 rows = tuple(dict.fromkeys(comparison_set(registry)))
@@ -201,8 +200,6 @@ def _protocol_input(
 def _with_parts(spec: FieldSpec, conditions: list[Any]) -> FieldSpec:
     if spec.key == ADVERSE:
         return replace(spec, parts=adverse_parts(conditions))
-    if spec.key == UNUSED_EXTENSIONS:
-        return replace(spec, parts=EXTENSION_PARTS)
     return spec
 
 

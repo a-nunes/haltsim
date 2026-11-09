@@ -1,8 +1,8 @@
-"""T7 results screen: A4, A5, expectations × result (U26) and methodology assessment (U29).
+"""T7 results screen: A4, A5, expectations × result (U26) and methodology assessment.
 
 The core checks a completed evaluation against the frozen A3 and writes the four Markdown
-files into a new folder, ``relatorios/<avaliacao>/``. A divergence blocks the A5 (v0.3,
-§5.4). The screen shows the core refusal, the files and a summary of the evaluation.
+files into a new folder, ``relatorios/<avaliacao>/``. A divergence blocks the A5 (v1.0,
+§7.4). The screen shows the core refusal, the files and a summary of the evaluation.
 """
 
 from datetime import date
@@ -31,7 +31,7 @@ TABS = {
     A4_FILE: "A4",
     A5_FILE: "A5",
     EXPECTATIONS_FILE: "Expectativas × resultado (U26)",
-    METHODOLOGY_FILE: "Avaliação da metodologia (U29)",
+    METHODOLOGY_FILE: "Avaliação da metodologia",
 }
 
 
@@ -42,9 +42,10 @@ def render() -> None:
     if study is None:
         return
     st.write(
-        "Gere e leia o A4, o A5, as expectativas × resultado (U26) e a avaliação da "
-        "metodologia (U29) (v0.3, Etapas 5 e 7). O HaltSim confere a avaliação contra o A3 "
-        "congelado antes de gerar. Uma divergência bloqueia o A5 (v0.3, §5.4)."
+        "Gere e leia o registro de resultados (A4), a declaração de adequação (A5), as "
+        "expectativas × resultado (U26) e a avaliação da metodologia, que é avaliação da "
+        "pesquisa (v1.0, Etapa 5 e §3). O HaltSim confere a avaliação contra o A3 congelado "
+        "antes de gerar. Uma divergência bloqueia o A5 (v1.0, §7.4)."
     )
     folders = StudyFolders(study.folder.absolute())
     evaluations = completed_evaluations(folders)

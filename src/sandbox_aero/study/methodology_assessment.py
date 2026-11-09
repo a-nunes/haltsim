@@ -1,4 +1,7 @@
-"""Assessment of the methodology itself (A3 U29; decision 2026-10-19-pratica-atual-e-ablacao).
+"""Assessment of the methodology itself (decision 2026-10-19-pratica-atual-e-ablacao).
+
+It is research evaluation, not a step of use nor a contract item (v1.0 §3); the frozen
+contracts of the final rounds still call it U29.
 
 Pure post-processing of ``evaluate_study`` output, with the same recorded data.
 A recommendation error is a recommended criterion whose observed accuracy rate is

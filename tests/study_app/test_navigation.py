@@ -6,7 +6,7 @@ MAIN = Path(__file__).parents[2] / "src" / "sandbox_aero" / "study_app" / "main.
 SCREEN_TITLES = (
     "T0 Estudo",
     "T1 Perfil",
-    "T2 Cartões",
+    "T2 Fichas",
     "T3 Contrato",
     "T4 Referência e Gate 3",
     "T5 Congelamento",

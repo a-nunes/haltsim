@@ -223,7 +223,7 @@ def table_rows(evaluation: dict[str, Any]) -> list[dict[str, Any]]:
 def evaluate_study(
     config: StudyConfig, records_by_condition: dict[str, Sequence[MethodRecord]]
 ) -> dict[str, Any]:
-    """Per-condition evaluation plus the U29 methodology assessment on the same data."""
+    """Per-condition evaluation plus the methodology assessment on the same data."""
     evaluation = {
         "protocol_version": config.protocol_version,
         "rules": {

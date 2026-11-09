@@ -2,9 +2,7 @@
   "a1": {
     "supported_decision": "Investigar quando encerrar a estimação com qualidade suficiente e menor custo; nenhuma decisão operacional aeronáutica downstream foi definida",
     "estimand": "Esperança de `fuel_consumed` para rota de 150 NM sob a distribuição nominal definida na seção 3.1; não é média de um grid nem consumo em condição fixa",
-    "response": "`fuel_consumed`, escalar positivo, em unidades sintéticas",
-    "sampling_unit": "Uma execução identificada do cenário, com suas entradas e seed",
-    "execution_structure": "independencia",
+    "sampling_unit": "Uma execução identificada do cenário, com suas entradas e semente",
     "evaluated_condition": {
       "scenario": "Confirmado: `synthetic-route-model-v1`, preservando o modelo atual na condição nominal",
       "inputs": "Confirmado em 2026-10-05: altitude uniforme entre 10.000–35.000 ft e velocidade uniforme entre 350–550 kt, independentes entre si; rota fixa de 150 NM",
@@ -13,26 +11,22 @@
       "mode": "operational_stop"
     },
     "quality_target": "Confirmada para desenvolvimento: semi-largura relativa de 2% e nível nominal de intervalo de 95%; avaliar cobertura entre campanhas, sem supor garantia sequencial. Regras substantivas, limiares de aceitação e incerteza ainda serão definidos em A3",
-    "cost_unit": "Número de execuções efetivamente realizadas por campanha até a parada; medir separadamente execuções de referência ou verificação",
-    "early_stop_consequence": "Pode produzir estimativa imprecisa ou intervalo com confiabilidade insuficiente",
-    "late_stop_consequence": "Consome execuções além das necessárias para o requisito definido",
+    "stop_consequences": "Parar cedo: Pode produzir estimativa imprecisa ou intervalo com confiabilidade insuficiente. Parar tarde: Consome execuções além das necessárias para o requisito definido.",
     "budget": {
       "n_min": 50,
       "n_max": 300,
       "batch_size": 5,
-      "checkpoints": "Os checkpoints elegíveis começam em 50 e seguem em 55, 60, …, 300."
+      "checkpoints": "Os checkpoints elegíveis começam em 50 e seguem em 55, 60, …, 300.",
+      "cost_unit": "Número de execuções efetivamente realizadas por campanha até a parada; medir separadamente execuções de referência ou verificação"
     },
     "cap_and_fallback": "Confirmado: avaliar o critério antes do limite, inclusive em 300. Se a condição terminal do procedimento for atendida, registrar parada pelo critério; caso contrário, registrar `n_max_reached`. Preservar estimativa e intervalo observado, quando disponível. Parada pelo critério não equivale à declaração de adequação A5",
     "domain_limits": "Não generalizar para outros cenários, desenhos amostrais, batches ou ASA/AsaPy sem avaliação própria",
     "justificativas": {
       "estimand": "Decisão humana de 2026-10-05: “Média na campanha” em vez de “Média em condição fixa” (methodology/fuel-route/a1-perfil-campanha.md, §6). Distribuição nominal confirmada na §3.1.",
-      "response": "Saída do cenário `synthetic-route-model-v1` (methodology/fuel-route/a1-perfil-campanha.md, §2). A resposta é sintética, não consumo validado de uma aeronave real.",
       "sampling_unit": "methodology/fuel-route/a1-perfil-campanha.md, §3; política de seeds revisada na §3.5.",
-      "execution_structure": "Desenho nominal pretendido: execuções iid com altitude, velocidade, vento e ruído independentes. Política de seeds/streams e implementação sequencial ainda precisam de verificação antes da rodada (methodology/fuel-route/a1-perfil-campanha.md, §3; revisão na §3.5).",
       "evaluated_condition": "Cenário, entradas, amostragem e condição nominal confirmados pelo usuário em 2026-10-05 (methodology/fuel-route/a1-perfil-campanha.md, §3 e §3.1). Modo: parada operacional, confirmado: executar um lote, avaliar o critério e não iniciar outro lote após a parada; não interromper uma execução individual pela metade (§3 e §3.4).",
       "quality_target": "methodology/fuel-route/a1-perfil-campanha.md, §3.2: escolha inicial de bancada, não requisito operacional de aeronave.",
-      "cost_unit": "methodology/fuel-route/a1-perfil-campanha.md, §3.4: contar somente as execuções efetivamente feitas naquela campanha. O cap conta todas as execuções do cenário, inclusive auxiliares (reconciliação de 07/10/2026).",
-      "budget": "Cap externo comum de 300 execuções. Perfil inicial: mínimo 50 e lote 5; não é restrição universal do motor. Recortes autorizados em 2026-10-07 preservam estágios iniciais, unidades, grupos e etapas próprios (methodology/fuel-route/a1-perfil-campanha.md, §3 e §3.4).",
+      "budget": "Cap externo comum de 300 execuções. Perfil inicial: mínimo 50 e lote 5; não é restrição universal do motor. Recortes autorizados em 2026-10-07 preservam estágios iniciais, unidades, grupos e etapas próprios (methodology/fuel-route/a1-perfil-campanha.md, §3 e §3.4). Unidade de custo: methodology/fuel-route/a1-perfil-campanha.md, §3.4: contar somente as execuções efetivamente feitas naquela campanha. O cap conta todas as execuções do cenário, inclusive auxiliares (reconciliação de 07/10/2026).",
       "cap_and_fallback": "Regra confirmada pelo usuário em 2026-10-05 (methodology/fuel-route/a1-perfil-campanha.md, §3.4)."
     }
   },
@@ -43,37 +37,25 @@
           "name": "relative_magnitude",
           "label": "C01"
         },
-        "family": "relative",
         "role": "candidate",
         "terminal_objective": "Precisão relativa à magnitude: largura total relativa 0,04 da estimativa, com salvaguarda 1/n.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Pressupostos/garantia.",
         "parameters": {
           "n_min": 50,
           "batch_size": 5,
           "relative_width": 0.04,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Pendências; compatibilidade na §9.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "relative",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C01: Pendências; compatibilidade na §9.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c01-relative-magnitude.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c01-relative-magnitude.md). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026).",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: hipótese iid e condições assintóticas; referência e requisitos comuns precisam ser operacionalizados em A3; não há garantia finita herdada do port. Hipótese avaliada no A3: desempenho empírico sob as condições do A3.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -83,35 +65,23 @@
           "name": "chow_robbins",
           "label": "C03"
         },
-        "family": "absolute",
         "role": "candidate",
         "terminal_objective": "Precisão absoluta da média: semi-largura alvo d = 0,02 · r da condição.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Pressupostos/garantia.",
         "parameters": {
           "pilot_size": 50,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Pendências; compatibilidade na §9.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "absolute",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C03: Pendências; compatibilidade na §9.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c03-chow-robbins.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c03-chow-robbins.md). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026). A semi-largura alvo d = 0,02 · r vem da condição.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: hipótese iid e condições assintóticas; referência e requisitos comuns precisam ser operacionalizados em A3; não há garantia finita herdada do port. Hipótese avaliada no A3: desempenho empírico sob as condições do A3.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -121,35 +91,23 @@
           "name": "steland_chang",
           "label": "C04"
         },
-        "family": "absolute",
         "role": "candidate",
         "terminal_objective": "Precisão absoluta da média: semi-largura alvo d = 0,02 · r da condição.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Pressupostos/garantia.",
         "parameters": {
           "minimum_initial_size": 50,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Pendências; compatibilidade na §9.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "absolute",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C04: Pendências; compatibilidade na §9.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c04-steland-chang.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c04-steland-chang.md). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026). A semi-largura alvo d = 0,02 · r vem da condição.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: hipótese iid e condições assintóticas; referência e requisitos comuns precisam ser operacionalizados em A3; não há garantia finita herdada do port. Hipótese avaliada no A3: desempenho empírico sob as condições do A3.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -159,37 +117,25 @@
           "name": "hu_multistage",
           "label": "C05"
         },
-        "family": "absolute",
         "role": "candidate",
         "terminal_objective": "Precisão absoluta da média: semi-largura alvo d = 0,02 · r da condição.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Pressupostos/garantia.",
         "parameters": {
           "pilot_size": 51,
           "group_size": 5,
           "rho": 0.5,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Pendências; compatibilidade na §9.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "absolute",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C05: Pendências; compatibilidade na §9.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c05-hu-multistage.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c05-hu-multistage.md). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026). A semi-largura alvo d = 0,02 · r vem da condição.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: robustez empírica fora da hipótese iid normal original, não estabelecida no combustível. Hipótese avaliada no A3: desempenho empírico fora da hipótese normal; o A5 julga os requisitos da aplicação, sem estender a garantia teórica.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -199,37 +145,25 @@
           "name": "hu_double_sequential",
           "label": "C06"
         },
-        "family": "absolute",
         "role": "candidate",
         "terminal_objective": "Precisão absoluta da média: semi-largura alvo d = 0,02 · r da condição.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Pressupostos/garantia.",
         "parameters": {
           "pilot_size": 51,
           "group_size": 5,
           "rho": 0.5,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Pendências; compatibilidade na §9.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "absolute",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C06: Pendências; compatibilidade na §9.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c06-hu-double-sequential.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c06-hu-double-sequential.md). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026). A semi-largura alvo d = 0,02 · r vem da condição.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: robustez empírica fora da hipótese iid normal original, não estabelecida no combustível. Hipótese avaliada no A3: desempenho empírico fora da hipótese normal; o A5 julga os requisitos da aplicação, sem estender a garantia teórica.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -239,36 +173,24 @@
           "name": "grouped_contrast",
           "label": "C07"
         },
-        "family": "absolute",
         "role": "candidate",
         "terminal_objective": "Precisão absoluta da média: semi-largura alvo d = 0,02 · r da condição.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Pressupostos/garantia.",
         "parameters": {
           "pilot_groups": 10,
           "group_size": 5,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Pendências; compatibilidade na §9.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "absolute",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C07: Pendências; compatibilidade na §9.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c07-grouped-contrast.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c07-grouped-contrast.md). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026). A semi-largura alvo d = 0,02 · r vem da condição.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: robustez empírica fora da hipótese iid normal original, não estabelecida no combustível. Hipótese avaliada no A3: desempenho empírico fora da hipótese normal; o A5 julga os requisitos da aplicação, sem estender a garantia teórica.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -278,36 +200,24 @@
           "name": "grouped_variance",
           "label": "C08"
         },
-        "family": "absolute",
         "role": "candidate",
         "terminal_objective": "Precisão absoluta da média: semi-largura alvo d = 0,02 · r da condição.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Pressupostos/garantia.",
         "parameters": {
           "pilot_groups": 10,
           "group_size": 5,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Pendências; compatibilidade na §9.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "absolute",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C08: Pendências; compatibilidade na §9.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c08-grouped-variance.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c08-grouped-variance.md). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026). A semi-largura alvo d = 0,02 · r vem da condição.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: robustez empírica fora da hipótese iid normal original, não estabelecida no combustível. Hipótese avaliada no A3: desempenho empírico fora da hipótese normal; o A5 julga os requisitos da aplicação, sem estender a garantia teórica.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -317,37 +227,25 @@
           "name": "naive_fwci",
           "label": "Naive"
         },
-        "family": "relative",
         "role": "candidate",
         "terminal_objective": "Precisão relativa: semi-largura relativa ε = 0,02 do intervalo t.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Naive FWCI: Regra.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha Naive/Confirmed FWCI: compatibilidade preliminar e justificativa.",
         "parameters": {
           "n_min": 50,
           "batch_size": 5,
           "relative_epsilon": 0.02,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Naive FWCI: Limite.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5 (fontes) e §8 (módulo próprio).",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026, linha Naive/Confirmed FWCI.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Naive FWCI: Limite.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a1-perfil-campanha.md, §3, linha Limites de transferência, e methodology/fuel-route/a3-campanha-principal.md, U24.",
+        "family": "relative",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha Naive/Confirmed FWCI: compatibilidade preliminar e justificativa.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Naive FWCI: Limite.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Naive FWCI: Limite.",
         "justificativas": {
           "identifier": "Método local (methodology/fuel-route/a2-candidatos.md, §5); módulo stopping/naive_fwci_procedure.py (§8).",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Perfil do A1 (n_min 50, lote 5) e ε = 0,02 (A1, §3.2). Valores do piloto v2, confirmados no A3 (U06; D1 de 19/10/2026).",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: critérios estatísticos locais do mesmo objetivo, sem garantia sequencial. Hipótese avaliada no A3: exatidão empírica com os mesmos requisitos S dos demais.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -357,12 +255,8 @@
           "name": "confirmed_fwci",
           "label": "Confirmed"
         },
-        "family": "relative",
         "role": "candidate",
         "terminal_objective": "Precisão relativa: semi-largura relativa ε = 0,02 em k_confirm = 2 checkpoints consecutivos.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Confirmed FWCI: Regra.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha Naive/Confirmed FWCI: compatibilidade preliminar e justificativa.",
         "parameters": {
           "n_min": 50,
           "batch_size": 5,
@@ -370,25 +264,17 @@
           "confidence_level": 0.95,
           "k_confirm": 2
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Confirmed FWCI: Limite.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5 (fontes) e §8 (módulo próprio).",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026, linha Naive/Confirmed FWCI.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Confirmed FWCI: Limite.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a1-perfil-campanha.md, §3, linha Limites de transferência, e methodology/fuel-route/a3-campanha-principal.md, U24.",
+        "family": "relative",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha Naive/Confirmed FWCI: compatibilidade preliminar e justificativa.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Confirmed FWCI: Limite.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Confirmed FWCI: Limite.",
         "justificativas": {
           "identifier": "Método local (methodology/fuel-route/a2-candidatos.md, §5); decisão docs/decisions/2026-10-07-online-confirmed-asapy.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026); sem mudança de papel na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Perfil do A1 (n_min 50, lote 5) e ε = 0,02. k_confirm = 2 confirmado no A3 (U06; D1 de 19/10/2026); o port não aprovava o valor (docs/decisions/2026-10-07-online-confirmed-asapy.md).",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: critérios estatísticos locais do mesmo objetivo, sem garantia sequencial. Hipótese avaliada no A3: exatidão empírica com os mesmos requisitos S dos demais.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 (Gate 2 de 08/10/2026) e §11: elegível, sem mudança. Objetivo avaliado: exatidão |x̄ − r| ≤ d e os requisitos S do A3 (U10), iguais para todos."
         }
@@ -398,37 +284,25 @@
           "name": "asapy_relative_change",
           "label": "AsaPy-inspired"
         },
-        "family": "stability",
         "role": "diagnostic_baseline",
         "terminal_objective": "Estabilidade relativa da média e do desvio-padrão entre lotes.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha AsaPy-inspired: Regra.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha AsaPy-inspired: compatibilidade preliminar e justificativa.",
         "parameters": {
           "n_min": 50,
           "batch_size": 5,
           "asapy_threshold": 0.02,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha AsaPy-inspired: Limite.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5 (fontes) e §8 (módulo próprio).",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026, linha AsaPy-inspired.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha AsaPy-inspired: Limite.",
         "compatibility": "incerta",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §9: AsaPy e publicação.",
+        "family": "stability",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha AsaPy-inspired: compatibilidade preliminar e justificativa.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha AsaPy-inspired: Limite.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha AsaPy-inspired: Limite.",
         "justificativas": {
           "identifier": "Método local (methodology/fuel-route/a2-candidatos.md, §5); decisão docs/decisions/2026-10-07-online-confirmed-asapy.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §5 e §9; comparador da prática atual na campanha principal (§11; docs/decisions/2026-10-19-c02-fora-e-asapy-mesma-regra.md).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9 (objetivo terminal e saída). Conjunto de comparação único com os 10 elegíveis (§11; A3 U20): mesma saída, mesmos requisitos S e mesmo teto por condição.",
           "parameters": "Perfil do A1 (n_min 50, lote 5). Limiar AsaPy 0,02 confirmado no A3 (U06; D1 de 19/10/2026); o limiar mede estabilidade e não equivale à precisão relativa ε.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: baseline elegível por decisão humana. Hipótese avaliada no A3: a estimativa produzida pela regra de estabilidade cumpre os requisitos S; o A5 não presume que estabilidade implique precisão.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9 e §11: baseline elegível por decisão humana, com a mesma exatidão dos demais. É o comparador da prática atual (prática 1 do U29)."
         }
@@ -438,32 +312,20 @@
           "name": "fixed_budget",
           "label": "Fixed"
         },
-        "family": "fixed_budget",
         "role": "fixed_budget_baseline",
         "terminal_objective": "Consumo do orçamento: n_max da condição.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Fixed budget: Regra.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha Fixed budget: compatibilidade preliminar e justificativa.",
         "parameters": {},
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Fixed budget: Limite.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §5 (fontes) e §8 (módulo próprio).",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026, linha Fixed budget.",
-        "cap_and_fallback": null,
-        "related_baseline": "Nenhum: o orçamento fixo é o comparador de custo.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Fixed budget: Limite.",
         "compatibility": "compativel",
         "eligible_for_a5": false,
-        "forbidden_transfer": "Ver methodology/fuel-route/a1-perfil-campanha.md, §3, linha Limites de transferência, e methodology/fuel-route/a3-campanha-principal.md, U24.",
+        "family": "fixed_budget",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §9, linha Fixed budget: compatibilidade preliminar e justificativa.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Fixed budget: Limite.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §5, linha Fixed budget: Limite.",
         "justificativas": {
           "identifier": "Método local (methodology/fuel-route/a2-candidatos.md, §5); módulo stopping/fixed_budget_procedure.py (§8).",
           "role": "methodology/fuel-route/a2-candidatos.md, §5 e §9; sem mudança na campanha principal (§11).",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §9: consumir o orçamento; comparador de custo, fora do conjunto de comparação do A5.",
           "parameters": "Sem parâmetros no cartão: o orçamento vem do n_max da condição (A3 U06 e U16).",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §5: papel fixed_budget_baseline.",
           "compatibility": "methodology/fuel-route/a2-candidatos.md, §9: referência de custo realizado; não reconhece precisão e fica fora do escopo A5.",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §9: baseline de custo realizado; não reconhece precisão."
         }
@@ -473,12 +335,8 @@
           "name": "sts_relative",
           "label": "C02"
         },
-        "family": "relative",
         "role": "candidate",
         "terminal_objective": "Precisão relativa: semi-largura relativa 0,02.",
-        "output_class": null,
-        "observed_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Regra/evidência.",
-        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Pressupostos/garantia.",
         "parameters": {
           "relative_epsilon": 0.02,
           "beta": 0.725,
@@ -486,25 +344,17 @@
           "critical_value": 3.45,
           "confidence_level": 0.95
         },
-        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Pressupostos/garantia.",
-        "available_evidence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Evidência disponível.",
-        "supported_modes": [
-          "operational_stop"
-        ],
-        "batch_dependence": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Modo; recorte aprovado na §8 e no methodology/fuel-route/a1-perfil-campanha.md, §3.4, quadro da reconciliação de 07/10/2026.",
-        "cap_and_fallback": null,
-        "related_baseline": "Orçamento fixo (fixed_budget) sob o mesmo desenho.",
-        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Pendências; incompatibilidade na §11.",
         "compatibility": "incompativel_com_perfil",
         "eligible_for_a5": true,
-        "forbidden_transfer": "Ver methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Transferência proibida.",
+        "family": "relative",
+        "assumptions": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Pressupostos/garantia.",
+        "declared_guarantee": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Pressupostos/garantia.",
+        "known_risks": "Ver methodology/fuel-route/a2-candidatos.md, §4, cartão C02: Pendências; incompatibilidade na §11.",
         "justificativas": {
           "identifier": "Port reconciliado em 08/10/2026 (methodology/fuel-route/a2-candidatos.md, §8); decisão docs/decisions/2026-10-07-c02-sts-relative.md.",
           "role": "methodology/fuel-route/a2-candidatos.md, §11: papel candidate; não roda.",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §3 e §8 (STSb, semi-largura relativa 0,02).",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8; docs/decisions/2026-10-07-c02-sts-relative.md): m = 10, crítico 3,45, beta = 0,725, semi-largura relativa 0,02. Valores da configuração do piloto v2.",
-          "supported_modes": "methodology/fuel-route/a2-candidatos.md, §8: port no caminho de parada operacional. O A3 usa parada operacional (U15).",
-          "related_baseline": "methodology/fuel-route/a2-candidatos.md, §4, Campos comuns ainda abertos: Comparador.",
           "compatibility": "Critical constant 3.45 needs about 733 runs, above n_max in all three conditions (docs/decisions/2026-10-19-c02-fora-e-asapy-mesma-regra.md)",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §11: candidato elegível que recebe o estado A5 incompativel_com_perfil sem rodar."
         }
@@ -626,13 +476,6 @@
       "selection": {
         "rule": "Custo realizado em execuções: distribuição e pares contra Fixed. Seleção condicional por condição: vence o candidato adequado com menor custo médio; custo médio idêntico é empate, e todos os empatados vencem. O intervalo t pareado da diferença é reportado ao lado, sem mudar a regra",
         "delta": 0
-      },
-      "unused_extensions": {
-        "post_stop_retreat": "A parada operacional não coleta a trajetória depois da parada (A1, §3.4).",
-        "batch_sensitivity": "O A3 fixa o lote de 5 execuções (U07) e declara outros batches fora da transferência (U24).",
-        "false_plateau": "A v0.3 não o define de forma operacional.",
-        "local_stability": "A v0.3 não a define de forma operacional.",
-        "overshoot": "A v0.3 não o define de forma operacional."
       },
       "failures_and_exclusions": "Sem retry automático. Falha técnica preserva a evidência e interrompe para diagnóstico. `n_max_reached` e `budget_insufficient` entram nas taxas e falham S1. `source_exhausted` e `failed` são investigação T, não falha estatística",
       "outliers": "Nenhuma exclusão de outliers",
@@ -769,7 +612,6 @@
         "used_seed_purposes": "methodology/fuel-route/a3-campanha-principal.md, U08: propósitos 0–2 dos pilotos e 4 do caso simples (20/10/2026) não são reutilizados. A campanha principal usa o ramo novo 3: SeedSequence(20261008, spawn_key=(3, condição, campanha, componente)).",
         "numeric_tolerances": "methodology/fuel-route/a3-campanha-principal.md, U09: herdado da configuração do piloto v2 (D1 de 19/10/2026). Campos exatos: entradas, ids, chaves de stream, contagens e estado.",
         "selection": "methodology/fuel-route/a3-campanha-principal.md, U11: herdado + D4 (19/10/2026). Sem limiar material (δ = 0), fixado antes.",
-        "unused_extensions": "methodology/fuel-route/a3-campanha-principal.md, U12: docs/decisions/2026-10-19-favorecimento-e-itens-sem-definicao.md.",
         "failures_and_exclusions": "methodology/fuel-route/a3-campanha-principal.md, U17: herdado (A3 do piloto, §4 e §5.1; D1 de 19/10/2026).",
         "outliers": "methodology/fuel-route/a3-campanha-principal.md, U18: herdado (D1 de 19/10/2026).",
         "sensitivity_and_favoritism": "methodology/fuel-route/a3-campanha-principal.md, U28: docs/decisions/2026-10-19-favorecimento-e-itens-sem-definicao.md."

@@ -116,7 +116,7 @@ Regras de uso:
 
 - **Termos:** **perfil da campanha** (A1), **fichas dos métodos** (A2; uma ficha por método, candidato ou comparador), **contrato de evidência** (A3), **registro de resultados** (A4) e **declaração de adequação** (A5).
 - **Sai:** "cartão" e "cartões"; "A1" a "A5" no texto corrido; "estado A5" (use "estado da declaração"); "escopo do A5" (use "escopo da declaração").
-- **Não muda:** os nomes de arquivo (`a1-perfil-campanha.md`, `a2-candidatos.md`, `a3-rodada-final.md` etc.), o código (`CARD_FIELDS`, `cards_screen.py`) e a tela "T2 Cartões" do assistente.
+- **Não muda:** os nomes de arquivo (`a1-perfil-campanha.md`, `a2-candidatos.md`, `a3-rodada-final.md` etc.) e os identificadores do código (`CARD_FIELDS`, `cards_screen.py`). A tela do assistente passou a "T2 Fichas".
 
 ### B6 — regra de julgamento com meta e tolerância
 
@@ -256,4 +256,4 @@ Estes sentidos ficam no texto atual. Em texto novo, prefira o termo da coluna "P
 
 - ~~**Largura fixa.**~~ Resolvida em 09/11/2026: C03 a C08 são "procedimentos de intervalo de largura fixa", como na literatura e no Cap. 4 da dissertação; o limiar deles é o limiar de parada absoluto (A9 e B2).
 - ~~**Dissertação.**~~ Resolvida: o Cap. 4 usa "execução" e "unidade amostral", e o campo "Estrutura das observações" saiu do perfil.
-- **Código.** O esquema dos formulários, o assistente e o teste `tests/study/test_protocol_schema.py` (que proíbe "semente" nos rótulos) seguem os termos de 25/10/2026. Alinhar o código é outra tarefa.
+- ~~**Código.**~~ Resolvida em 09/11/2026: o esquema dos formulários, o assistente e o teste `tests/study/test_protocol_schema.py` seguem estes termos. O teste agora proíbe "seed", "cartão", "régua", "bancada", "AsaPy-inspired" e "três resultados" nos rótulos e nas ajudas.

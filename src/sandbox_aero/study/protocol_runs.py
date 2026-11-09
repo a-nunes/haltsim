@@ -56,7 +56,7 @@ class StudyFolders:
         return self.root / EVALUATIONS / _folder_name(name)
 
     def report(self, evaluation: str) -> Path:
-        """A4, A5, U26 and U29 of one evaluation (Etapas 5 e 7), written once."""
+        """A4, A5, U26 and the methodology assessment of one evaluation, written once."""
         return self.root / "relatorios" / _folder_name(evaluation)
 
     @property
@@ -119,7 +119,7 @@ class RunState:
 
     @property
     def evaluable(self) -> bool:
-        """Only a completed main campaign is evaluated: pilot data stay out (v0.3, Etapa 4)."""
+        """Only a completed main campaign is evaluated: pilot data stay out (v1.0, Etapa 4)."""
         return self.status == COMPLETED and not self.exploratory
 
 
@@ -158,7 +158,7 @@ def frozen_a3(folder: Path, manifest: Mapping[str, Any]) -> FrozenA3:
 
 
 def refuse_changed_registry(registry: Mapping[str, Any], frozen: FrozenA3) -> None:
-    """The main campaign needs the registry as frozen (v0.3, Etapa 4, fase piloto).
+    """The main campaign needs the registry as frozen (v1.0, Etapa 4, piloto).
 
     A change after the freeze, such as the seed purpose of a pilot run (U08), needs a new
     freeze, with a new U27 entry, before the main campaign.
@@ -166,8 +166,8 @@ def refuse_changed_registry(registry: Mapping[str, Any], frozen: FrozenA3) -> No
     if a3_hash(registry) != frozen.a3_sha256:
         raise ValueError(
             f"O registro mudou depois do congelamento da versão {frozen.version} (por exemplo, "
-            "o propósito de seed de uma rodada piloto, U08). Antes da campanha principal, "
-            "registre a mudança no U27 e congele uma versão nova (v0.3, Etapa 4, fase piloto)."
+            "o propósito de semente de uma rodada piloto, U08). Antes da campanha principal, "
+            "registre a mudança no U27 e congele uma versão nova (v1.0, Etapa 4, piloto)."
         )
 
 
@@ -209,7 +209,7 @@ def resume_command(run_dir: Path) -> list[str]:
 def evaluate_command(run_dir: Path, output_dir: Path, *, campaigns: int) -> list[str]:
     if run_dir.name.startswith(PILOT_PREFIX):
         raise ValueError(
-            "Os dados da rodada piloto não entram na avaliação final (v0.3, Etapa 4). "
+            "Os dados da rodada piloto não entram na avaliação final (v1.0, Etapa 4). "
             "Avalie uma rodada da campanha principal."
         )
     return [

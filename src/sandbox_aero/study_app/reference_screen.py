@@ -35,7 +35,7 @@ def render() -> None:
     if study is None:
         return
     st.write(
-        "Rode a referência r das condições sem r (U01, v0.3 §9). Use o r do último estágio "
+        "Rode a referência r das condições sem r (U01, v1.0 §10). Use o r do último estágio "
         "que atingiu a meta de precisão. Depois, confira o Gate 3 e peça a aprovação de uma "
         "pessoa."
     )

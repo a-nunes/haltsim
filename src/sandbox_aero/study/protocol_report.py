@@ -1,4 +1,4 @@
-"""A4, A5, expectations × result (U26) and methodology assessment (U29) in Markdown.
+"""A4, A5, expectations × result (U26) and methodology assessment in Markdown.
 
 The capability of the former ``render_results.py`` (outside Git) now lives in the package
 ("o legado sai, a capacidade fica"; no LaTeX). The numbers come only from the files of a
@@ -7,7 +7,7 @@ U24 and U26 come from the frozen study registry, not from constants.
 
 ``load_report_inputs`` reads the files once. ``check_report_inputs`` turns every
 divergence between data, manifests, summary and frozen A3 into a ``ValueError``: it
-blocks the A5 (v0.3 §5.4). The ``render_*`` functions are pure; ``report_files`` checks,
+blocks the A5 (v1.0 §7.4). The ``render_*`` functions are pure; ``report_files`` checks,
 then renders the four files, and ``write_report`` writes them into a new folder.
 ``generate_report`` runs the three for one evaluation; ``a5_overview`` summarizes it.
 """
@@ -66,7 +66,7 @@ OUTCOME = {
     INCONCLUSIVE: "inconclusivo",
 }
 REQUIREMENT = {
-    "S1": "S1 (conclusão nativa)",
+    "S1": "S1 (taxa de conclusão)",
     "S2": "S2 (incerteza declarada)",
     "accuracy": "Exatidão",
 }
@@ -77,18 +77,20 @@ STATE_WORD = {
     INCOMPATIBLE: "incompatível",
 }
 REASON_PT = (
-    ("all S requirements met", "todos os requisitos S atendidos"),
+    ("all S requirements met", "todos os requisitos de adequação atendidos"),
     ("conclusive failure", "falha conclusiva"),
     ("not judgeable", "não julgável"),
     ("accuracy", "exatidão"),
     ("declared incompatible with the profile (A2)", "declarado incompatível com o perfil (A2)"),
 )
-U29_FORMS = {
-    "methodology": "Metodologia (S antes de P)",
-    "practice_asapy_always": "Prática 1: AsaPy sempre",
+# Forms of decision of the methodology assessment: research evaluation, not a contract item
+# (v1.0 §3). The practice name follows the dissertation (glossary B11).
+ASSESSMENT_FORMS = {
+    "methodology": "Metodologia (requisitos antes do custo)",
+    "practice_asapy_always": "Prática 1: regra disponível na AsaPy",
     "practice_trust_the_criterion": "Prática 2: confiar no critério",
     "ablation_without_wilson": "Ablação 1: sem Wilson",
-    "ablation_without_s_before_p": "Ablação 2: sem “S antes de P”",
+    "ablation_without_s_before_p": "Ablação 2: sem “requisitos antes do custo”",
     "ablation_without_adverse_conditions": "Ablação 3: sem condições adversas",
 }
 _MISSING = object()
@@ -219,7 +221,7 @@ def write_report(files: Mapping[str, str], out_dir: Path) -> list[Path]:
     return [write_new_text(out_dir / name, text) for name, text in files.items()]
 
 
-# --- Checks (v0.3 §5.4: an unresolved divergence blocks the A5) ------------------------
+# --- Checks (v1.0 §7.4: an unresolved divergence blocks the A5) ------------------------
 
 
 def check_report_inputs(inputs: ReportInputs) -> None:
@@ -234,7 +236,7 @@ def check_report_inputs(inputs: ReportInputs) -> None:
 
 
 def _block(message: str) -> None:
-    raise ValueError(f"{message} A divergência bloqueia o A5 (v0.3, §5.4).")
+    raise ValueError(f"{message} A divergência bloqueia o A5 (v1.0, §7.4).")
 
 
 def _check_frozen_a3(inputs: ReportInputs) -> None:
@@ -322,7 +324,7 @@ def _check_method(
             "nunca como sucesso."
         )
     if any(judgement["total"] != count for judgement in method["requirements"].values()):
-        _block(f"{where}: o total de um requisito S difere do número de campanhas.")
+        _block(f"{where}: o total de um requisito de adequação difere do número de campanhas.")
     a5 = method["a5"]
     expected = decide_a5(
         eligible=method["eligible_for_a5"],
@@ -335,18 +337,18 @@ def _check_method(
         expected.reason,
         list(expected.limitations),
     ):
-        _block(f"{where}: o estado A5 difere da ordem decisória da Etapa 5.")
+        _block(f"{where}: o estado da declaração difere da ordem decisória da Etapa 5.")
     if a5["state"] is not None:
         if a5["recommended_action"] != RECOMMENDED_ACTION[a5["state"]]:
             _block(f"{where}: a ação recomendada difere do mapa fixo.")
         if a5["contract_version"] != version:
-            _block(f"{where}: a versão do contrato da declaração A5 difere da avaliação.")
+            _block(f"{where}: a versão do contrato da declaração de adequação difere da avaliação.")
 
 
 def _check_methodology_assessment(inputs: ReportInputs) -> None:
     expected = json.loads(json.dumps(assess_methodology(inputs.config, inputs.summary)))
     if expected != inputs.summary["methodology_assessment"]:
-        _block("A avaliação da metodologia (U29) do summary.json difere da regra do U29.")
+        _block("A avaliação da metodologia do summary.json difere da regra do código.")
 
 
 def _differences(a: Any, b: Any, path: str = "") -> list[str]:
@@ -406,7 +408,7 @@ def render_a4(inputs: ReportInputs, *, generated_on: str) -> str:
         f"| SHA-256 de `table.csv` | `{em['artifacts'].get('table.csv', 'ausente')}` |",
         f"| SHA-256 do manifesto da avaliação | `{inputs.evaluation_manifest_sha256}` |",
         f"| SHA-256 de `{RECORDS}` | {records} |",
-        f"| Seeds | seed-mestra {run['master_seed']}; propósito {run['campaign_purpose']}; "
+        f"| Sementes | semente-mestra {run['master_seed']}; propósito {run['campaign_purpose']}; "
         f"chave `{run['spawn_key']}` |",
         f"| Modo e custo | `{run['evaluation_mode']}`; custo `{run['cost_status']}` em "
         f"`{run['cost_unit']}`; retentativas automáticas: {run['automatic_retries']} |",
@@ -493,11 +495,11 @@ def _a4_terminal_states(condition: Mapping[str, Any]) -> list[str]:
     out = [
         f"### 1.{condition['index'] + 1} Estados terminais: {condition['condition']}",
         "",
-        "`n_max_reached` e `budget_insufficient` contam como falha no S1. Eles nunca contam "
-        "como sucesso. Outros estados são investigação T.",
+        "`n_max_reached` e `budget_insufficient` contam como não conclusão na taxa de "
+        "conclusão (S1). Eles nunca contam como sucesso. Outros estados são falhas técnicas.",
         "",
         "| Método | Papel | Execuções | `completed` | `n_max_reached` | `budget_insufficient` | "
-        "Outros (T) | Validade T |",
+        "Outros (técnicos) | Validade técnica |",
         "|---|---|---:|---:|---:|---:|---|---|",
     ]
     for m in condition["methods"]:
@@ -645,18 +647,23 @@ def render_a5(inputs: ReportInputs, *, generated_on: str) -> str:
         f"(`a1.md` em `{inputs.frozen_dir}`).",
         "- Objetivo terminal: semi-largura alvo "
         f"`d = {_num(s['rules']['relative_precision'])} · r` da média.",
-        f"- Requisitos S: S1 ≥ {_pct(rules['S1']['target'])} (limiar único); S2 ≥ "
+        f"- Requisitos de adequação: taxa de conclusão (S1) ≥ {_pct(rules['S1']['target'])} "
+        f"(limiar único); incerteza declarada (S2) ≥ "
         f"{_pct(rules['S2']['target'])} (limiar único); exatidão com meta "
         f"{_pct(rules['accuracy']['target'])} e tolerância {_pct(rules['accuracy']['tolerance'])}. "
         f"Wilson de {_pct(s['rules']['rate_confidence_level'])}.",
         f"- Modo `{run['evaluation_mode']}`. Custo `{run['cost_status']}`, em "
         f"`{run['cost_unit']}`. "
-        + (f"Baseline: {fixed} com o `n_max` da condição." if fixed else "Sem baseline de custo."),
-        f"- Sem A5 (fora do escopo): {', '.join(outside) or 'nenhum'}. Esses métodos ficam "
-        "só no A4.",
+        + (
+            f"Base de comparação do custo: {fixed} com o `n_max` da condição."
+            if fixed
+            else "Sem base de comparação do custo."
+        ),
+        f"- Sem declaração (fora do escopo): {', '.join(outside) or 'nenhum'}. Esses métodos "
+        "ficam só no registro de resultados.",
         f"- Transferência proibida (U24): {transfer}",
         "",
-        "## Resumo: estado A5 por candidato e condição",
+        "## Resumo: estado da declaração por candidato e condição",
         "",
         *_a5_table(s),
     ]
@@ -716,8 +723,9 @@ def _a5_condition(inputs: ReportInputs, c: Mapping[str, Any]) -> list[str]:
         f"`r = {_num(c['reference'], 4)}`; `d = {_num(c['half_width_target'])}`; "
         f"{_integer(c['campaign_count'])} campanhas.",
         "",
-        "| Candidato | Papel | Família | Estado A5 | Motivo | Ressalvas | Ação recomendada | "
-        "S1 · S2 · exatidão | Custo médio (IC t 95%) | `cost_status` | Contrato |",
+        "| Candidato | Papel | Família | Estado da declaração | Motivo | Ressalvas | "
+        "Ação recomendada | S1 · S2 · exatidão | Custo médio (IC t 95%) | `cost_status` | "
+        "Contrato |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for m in c["methods"]:
@@ -726,10 +734,11 @@ def _a5_condition(inputs: ReportInputs, c: Mapping[str, Any]) -> list[str]:
         a5 = m["a5"]
         requirements = " · ".join(OUTCOME[j["outcome"]] for j in m["requirements"].values())
         cost = f"{_num(m['cost']['mean']['mean'])} {_t_interval(m['cost']['mean'])}"
+        action = a5["recommended_action"] or "investigar a falha técnica antes da declaração"
         out.append(
             f"| {m['label']} | `{m['role']}` | `{m['family']}` | `{a5['state'] or a5['reason']}` | "
             f"{_reason_pt(a5['reason'])} | {'; '.join(a5['limitations']) or 'nenhuma'} | "
-            f"{a5['recommended_action'] or 'investigar a falha T antes do A5'} | {requirements} | "
+            f"{action} | {requirements} | "
             f"{cost} | `{a5['cost_status']}` | `{a5['contract_version']}` |"
         )
     for e in c["excluded_methods"]:
@@ -852,17 +861,18 @@ def _observed(method: Mapping[str, Any]) -> str:
     )
 
 
-# --- Methodology assessment (U29) -------------------------------------------------------
+# --- Methodology assessment (research evaluation, v1.0 §3) -----------------------------
 
 
 def render_methodology_assessment(inputs: ReportInputs) -> str:
-    """U29: the methodology, the current practices and the ablations, on the same data."""
+    """The methodology, the current practices and the ablations, on the same data."""
     s = inputs.summary
     ma = s["methodology_assessment"]
     asapy_name = next((name for name in ASAPY_METHODS if name in inputs.labels), ASAPY_METHODS[-1])
     asapy = inputs.labels.get(asapy_name, asapy_name)
     out = [
-        f"# Avaliação da metodologia (U29, contrato `{s['protocol_version']}`, rascunho gerado)",
+        f"# Avaliação da metodologia (avaliação da pesquisa, contrato `{s['protocol_version']}`, "
+        "rascunho gerado)",
         "",
         f"Contrato: `{s['protocol_version']}`. Mesmos dados da campanha. Sem rodada nova.",
         "",
@@ -874,7 +884,9 @@ def render_methodology_assessment(inputs: ReportInputs) -> str:
         f"`{ma['ablation_without_adverse_conditions_source']}` em todas as condições.",
         "- “Erro evitado pela metodologia”: esta forma erra, e a metodologia completa não erra.",
     ]
-    totals = {key: [0, 0, 0, 0] for key in U29_FORMS}  # errors, with, without, not applicable
+    totals = {
+        key: [0, 0, 0, 0] for key in ASSESSMENT_FORMS
+    }  # errors, with, without, not applicable
     for c in s["conditions"]:
         decisions = ma["conditions"][c["condition"]]
         base = decisions["methodology"]
@@ -886,7 +898,7 @@ def render_methodology_assessment(inputs: ReportInputs) -> str:
             "Muda a decisão? | Erro evitado pela metodologia? |",
             "|---|---|---|---|---:|---|---|",
         ]
-        for key, label in U29_FORMS.items():
+        for key, label in ASSESSMENT_FORMS.items():
             outcome = decisions[key]
             recommendation, error, accuracy, cost = _u29_cell(inputs, outcome)
             changes = avoided = "—"
@@ -908,7 +920,9 @@ def render_methodology_assessment(inputs: ReportInputs) -> str:
         "Não se aplica |",
         "|---|---:|---:|---:|---:|",
     ]
-    out += [f"| {U29_FORMS[k]} | {e} | {w} | {n} | {x} |" for k, (e, w, n, x) in totals.items()]
+    out += [
+        f"| {ASSESSMENT_FORMS[k]} | {e} | {w} | {n} | {x} |" for k, (e, w, n, x) in totals.items()
+    ]
     return "\n".join(out) + "\n"
 
 
@@ -946,7 +960,11 @@ def _status_counts(records: Iterable[MethodRecord]) -> dict[str, dict[str, int]]
 def _a5_word(method: Mapping[str, Any]) -> str:
     a5 = method["a5"]
     if a5["state"] is None:
-        return "sem A5 (falha T)" if a5["reason"] == NO_A5_TECHNICALLY_INVALID else "não elegível"
+        return (
+            "sem declaração (falha técnica)"
+            if a5["reason"] == NO_A5_TECHNICALLY_INVALID
+            else "não elegível"
+        )
     if TOLERANCE_CAVEAT in a5["limitations"]:
         return STATE_WORD[a5["state"]] + ", com ressalva de tolerância"
     return STATE_WORD[a5["state"]] + (", com ressalva" if a5["limitations"] else "")
