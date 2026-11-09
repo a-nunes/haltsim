@@ -24,9 +24,7 @@ from sandbox_aero.study.run_outputs import artifact_hashes, write_new_json
 ROOT = Path(__file__).parents[2]
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
 SCENARIO_01 = ROOT / "examples" / "estudo-cenario-01.json"
-SCENARIO_01_FROZEN = (
-    ROOT / "methodology" / "fuel-route" / "a3-campanha-principal-config.json"
-)
+SCENARIO_01_FROZEN = ROOT / "methodology" / "fuel-route" / "a3-campanha-principal-config.json"
 OUTPUTS = ROOT / "outputs"
 OFFICIAL = OUTPUTS / "pos-resultado-campanha-principal" / "campanha-principal-20261020"
 OFFICIAL_RUN = OUTPUTS / "campanha-principal-20261020"
@@ -102,6 +100,11 @@ def terminal_counts(markdown):
         if sections and len(cells) == 8 and cells[0] != "Método" and "---" not in cells[0]:
             sections[-1][cells[0]] = tuple(cells[2:7])
     return sections
+
+
+def counts(rows):
+    """Table rows without the first cell, the label of each row."""
+    return [row.strip("|").split("|")[1:] for row in rows]
 
 
 def table_after(markdown, heading):
@@ -199,7 +202,7 @@ def test_a_divergence_between_data_manifests_and_frozen_a3_blocks_the_a5(
 
     with pytest.raises(ValueError, match=message) as refused:
         report_files(replace(inputs, **{field: value}), generated_on=TODAY)
-    assert str(refused.value).endswith("A divergência bloqueia o A5 (v0.3, §5.4).")
+    assert str(refused.value).endswith("A divergência bloqueia o A5 (v1.0, §7.4).")
 
 
 def test_writing_into_an_existing_folder_is_refused(tmp_path):
@@ -223,7 +226,7 @@ def test_main_campaign_reproduces_the_official_a5_states_winners_and_counts(tmp_
         registry=registry,
     )
     files = report_files(inputs, generated_on=TODAY)
-    a4, a5, u29 = (
+    a4, a5, assessment = (
         (OFFICIAL / name).read_text(encoding="utf-8")
         for name in (
             "a4-campanha-principal.md",
@@ -242,6 +245,7 @@ def test_main_campaign_reproduces_the_official_a5_states_winners_and_counts(tmp_
     assert len(terminal_counts(a4)) == 3 and all(
         len(section) == 12 for section in terminal_counts(a4)
     )
-    assert table_after(files[METHODOLOGY_FILE], "## Contagem de erros") == table_after(
-        u29, "## Contagem de erros"
+    # Counts only: the official file of 2026-10-20 names the practice with the old term.
+    assert counts(table_after(files[METHODOLOGY_FILE], "## Contagem de erros")) == counts(
+        table_after(assessment, "## Contagem de erros")
     )

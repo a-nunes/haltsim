@@ -17,7 +17,7 @@ def render() -> None:
     if study is None:
         return
     st.write(
-        "Preencha o perfil da campanha (A1, v0.3 §5.1). Salve, confira o Gate 1 e peça a "
+        "Preencha o perfil da campanha (A1, v1.0 §7.1). Salve, confira o Gate 1 e peça a "
         "aprovação de uma pessoa."
     )
     saved = study.registry.get(SECTION) or {}

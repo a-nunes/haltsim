@@ -1,4 +1,4 @@
-"""Per-campaign events of the S requirements and D diagnostics (v0.3 §5.3, A3 U10/U12)."""
+"""Per-campaign events of the adequacy requirements and the diagnostics (v1.0 §7.3, U10)."""
 
 from dataclasses import dataclass
 from math import isfinite

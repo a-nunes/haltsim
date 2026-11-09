@@ -152,7 +152,7 @@ def comparison_set(registry: Mapping[str, Any]) -> tuple[str, ...]:
 
 
 def item_values(registry: Mapping[str, Any], item: UItem) -> dict[str, Any]:
-    """Filled values of one A3 item by source location (U01–U29 view).
+    """Filled values of one A3 item by source location (U01–U28 view).
 
     A card source gives the value of each card by card label. A code rule or a freeze
     output has no value in the registry. A blank value is left out.

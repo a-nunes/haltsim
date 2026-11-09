@@ -1,4 +1,4 @@
-"""T6 execution screen: pilot run, main campaign, resume and evaluation (v0.3, Etapa 4).
+"""T6 execution screen: pilot run, main campaign, resume and evaluation (v1.0, Etapa 4).
 
 Every run uses the frozen ``a3-config.json`` only. The core builds the ``study-*``
 commands and reads the run manifests; the process adapter runs the commands. The state
@@ -108,16 +108,16 @@ def _pilot(
 ) -> None:
     st.header("1. Rodada piloto (opcional)")
     st.write(
-        "A rodada piloto é exploratória (v0.3, Etapa 4, fase piloto). Ela roda poucas "
-        "campanhas, com um propósito de seed próprio. Os dados do piloto não entram na "
-        "avaliação final (v0.3, Etapa 4)."
+        "A rodada piloto é exploratória (v1.0, Etapa 4, piloto). Ela roda poucas "
+        "campanhas, com um propósito de semente próprio. Os dados do piloto não entram na "
+        "avaliação final (v1.0, Etapa 4)."
     )
     st.warning(
-        "Antes de rodar: a rodada piloto grava o propósito de seed novo no U08 "
+        "Antes de rodar: a rodada piloto grava o propósito de semente novo no U08 "
         "(used_seed_purposes). Isso muda o A3, e a aprovação do Gate 3 perde a validade. "
         "Depois do piloto, a campanha principal fica bloqueada até você registrar a mudança "
-        f"no U27 e congelar uma versão nova na tela {freeze_screen.TITLE} (v0.3, Etapa 4, "
-        "fase piloto)."
+        f"no U27 e congelar uma versão nova na tela {freeze_screen.TITLE} (v1.0, Etapa 4, "
+        "piloto)."
     )
     name = st.text_input(f"Nome da rodada piloto (a pasta começa com {PILOT_PREFIX})", str(number))
     count = st.number_input("Campanhas da rodada piloto", min_value=1, value=PILOT_CAMPAIGNS)
@@ -149,8 +149,8 @@ def _main_campaign(
         return
     st.write(
         f"A campanha principal roda o study-campaign sobre a configuração congelada "
-        f"{frozen.version}, com {frozen.campaign_count} campanhas por condição (U14; v0.3, "
-        "Etapa 4, fase campanha principal)."
+        f"{frozen.version}, com {frozen.campaign_count} campanhas por condição (U14; v1.0, "
+        "Etapa 4, campanha principal)."
     )
     name = st.text_input("Nome da rodada da campanha principal", f"campanha-{number}")
     if not st.button("Rodar campanha principal", type="primary"):

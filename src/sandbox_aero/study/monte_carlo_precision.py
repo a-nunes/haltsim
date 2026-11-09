@@ -1,4 +1,4 @@
-"""Monte Carlo precision of study metrics (v0.3 §8): Wilson for rates, Student t for means."""
+"""Monte Carlo precision of study metrics (v1.0 §10): Wilson for rates, Student t for means."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

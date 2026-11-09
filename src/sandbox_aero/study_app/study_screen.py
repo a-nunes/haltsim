@@ -27,7 +27,7 @@ WORK_FOLDER = REPOSITORY / "outputs" / "estudos"  # outside Git, so the freeze s
 # Next step by the first Gate without a valid approval; None means Gates 1–3 are valid.
 NEXT_STEPS = {
     1: f"na Etapa 1: preencha o perfil (A1) e aprove o Gate 1 na tela {profile_screen.TITLE}.",
-    2: f"na Etapa 2: preencha os cartões (A2) e aprove o Gate 2 na tela {cards_screen.TITLE}.",
+    2: f"na Etapa 2: preencha as fichas (A2) e aprove o Gate 2 na tela {cards_screen.TITLE}.",
     3: f"na Etapa 3: preencha o contrato (A3) na tela {contract_screen.TITLE} e aprove o "
     f"Gate 3 na tela {reference_screen.TITLE}.",
     None: f"na Etapa 3: congele o A3 na tela {freeze_screen.TITLE}.",

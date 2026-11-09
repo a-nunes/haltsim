@@ -61,10 +61,10 @@ def test_t3_campaign_count_below_the_minimum_gives_u14_with_the_minimum(demo):
     assert "falta a referência r" not in pendings  # T4 runs the reference
 
 
-def test_t3_u_view_has_29_items_with_their_sources_and_derived_values_wait_for_r(demo):
+def test_t3_u_view_has_28_items_with_their_sources_and_derived_values_wait_for_r(demo):
     app = t3(demo)
     derived, view = (table.value for table in app.table[-2:])
-    assert view["Item"].tolist() == [f"U{number:02d}" for number in range(1, 30)]
+    assert view["Item"].tolist() == [f"U{number:02d}" for number in range(1, 29) if number != 12]
     assert all(view["Fonte"].str.len() > 0)
     assert "falta a referência r" in view.set_index("Item").loc["U01", "Pendências"]
     d = derived.set_index("Nome").loc["Semi-largura alvo d, condição nominal"]

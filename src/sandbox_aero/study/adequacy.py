@@ -1,4 +1,4 @@
-"""A5 state, automatic caveat, recommended action and conditional selection (v0.3 §5.5)."""
+"""A5 state, automatic caveat, recommended action and conditional selection (v1.0 §7.5)."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -21,7 +21,7 @@ RECOMMENDED_ACTION = {
     INSUFFICIENT_EVIDENCE: "investigar",
     INCOMPATIBLE: "rejeitar, para este perfil",
 }
-# Fixed caveat text of v0.3 §5.3 for "atende com tolerância".
+# Fixed caveat text of v1.0 §7.3 for "atende com tolerância".
 TOLERANCE_CAVEAT = "exatidão entre 93% e 95%, abaixo do nível nominal"
 NO_A5_OUTSIDE_SCOPE = "outside_a5_scope"
 NO_A5_TECHNICALLY_INVALID = "technically_invalid"
@@ -44,7 +44,8 @@ def decide_a5(
     technically_valid: bool,
     requirements: Mapping[str, RequirementOutcome],
 ) -> A5Decision:
-    """Decision order of v0.3 Step 5: scope, compatibility, T validity, sufficiency, S.
+    """Decision order of v1.0 §7.5: scope, compatibility, technical validity, sufficiency,
+    adequacy requirements.
 
     A conclusive failure beats an inconclusive requirement, because no further evidence
     could make the method adequate (Step 5 amendment of 2026-10-20).

@@ -80,14 +80,14 @@ def test_rule_shortcuts_equal_the_definition_over_every_success_count(requiremen
 # Gate 1
 
 
-def test_gate1_without_cost_unit_reports_g1_08_with_the_v03_section(scenario_01):
-    scenario_01["a1"]["cost_unit"] = None
+def test_gate1_without_cost_unit_reports_g1_08_with_the_v1_0_section(scenario_01):
+    scenario_01["a1"]["budget"]["cost_unit"] = None
 
     (pending,) = check_gate1(scenario_01)
 
     assert pending.item == "G1.08"
-    assert pending.message.startswith("A1.08:")
-    assert pending.section == "§6, §5.1"
+    assert pending.message.startswith("A1.07:") and "Unidade de custo" in pending.message
+    assert pending.section == "§8, §7.1"
 
 
 def test_gate1_reports_the_budget_when_n_min_exceeds_n_max_or_the_batch_is_empty(scenario_01):
@@ -110,34 +110,34 @@ def test_gate1_on_a_new_registry_reports_each_of_the_ten_items():
     pendings = check_gate1(new_registry())
 
     assert sorted(set(items(pendings))) == [f"G1.{n:02d}" for n in range(1, 11)]
-    assert all(pending.section.startswith("§6") for pending in pendings)
+    assert all(pending.section.startswith("§8") for pending in pendings)
 
 
 # Gate 2
 
 
-def test_gate2_eligible_card_without_compatibility_justification_reports_a2_16(scenario_01):
+def test_gate2_eligible_card_without_compatibility_justification_reports_a2_05(scenario_01):
     del card(scenario_01, "C03")["justificativas"]["compatibility"]
 
     pendings = check_gate2(scenario_01)
 
-    assert "A2.16" in items(pendings)
-    assert all(p.message.startswith("C03:") for p in pendings if p.item == "A2.16")
+    assert "A2.05" in items(pendings)
+    assert all(p.message.startswith("C03:") for p in pendings if p.item == "A2.05")
 
 
-def test_gate2_role_outside_method_roles_reports_a2_03(scenario_01):
+def test_gate2_role_outside_method_roles_reports_a2_02(scenario_01):
     card(scenario_01, "C03")["role"] = "candidato"
 
     (pending,) = check_gate2(scenario_01)
 
-    assert pending.item == "A2.03"
+    assert pending.item == "A2.02"
     assert "candidato" in pending.message
 
 
 def test_gate2_reports_an_excluded_card_without_role(scenario_01):
     card(scenario_01, "C02")["role"] = None  # export gives role None and no method
 
-    assert items(check_gate2(scenario_01)) == ["A2.03"]
+    assert items(check_gate2(scenario_01)) == ["A2.02"]
 
 
 def test_gate2_uncertain_compatibility_needs_the_a3_hypothesis(scenario_01):
@@ -151,19 +151,19 @@ def test_gate2_different_terminal_objectives_need_a_justification(scenario_01):
 
     pendings = check_gate2(scenario_01)
 
-    assert items(pendings) == ["A2.04", "G2.C1"]
+    assert items(pendings) == ["A2.03", "G2.C1"]
     assert "AsaPy-inspired" in pendings[1].message
 
 
 def test_gate2_incompatible_card_needs_a_reason_and_eligibility(scenario_01):
     excluded = card(scenario_01, "C02")
     del excluded["justificativas"]["compatibility"]
-    assert items(check_gate2(scenario_01)) == ["A2.16"]
+    assert items(check_gate2(scenario_01)) == ["A2.05"]
 
     excluded["justificativas"]["compatibility"] = "Precisa de cerca de 733 execuções."
     excluded["eligible_for_a5"] = False
     (pending,) = check_gate2(scenario_01)
-    assert pending.item == "A2.16" and "elegível" in pending.message
+    assert pending.item == "A2.05" and "elegível" in pending.message
 
 
 def test_gate2_without_cards_reports_the_a2():
@@ -180,7 +180,7 @@ def test_gate3_condition_without_reference_reports_u01_with_the_condition(scenar
 
     assert pending.item == "U01"
     assert "heavy_tail" in pending.message
-    assert pending.section == "§5.3, §9"
+    assert pending.section == "§7.3, §10"
 
 
 def test_gate3_campaign_count_below_the_minimum_reports_u14_with_the_minimum(scenario_01):
@@ -190,7 +190,7 @@ def test_gate3_campaign_count_below_the_minimum_reports_u14_with_the_minimum(sce
 
     assert pending.item == "U14"
     assert "2.400" in pending.message and "2.505" in pending.message
-    assert pending.section == "§5.3, §8"
+    assert pending.section == "§7.3, §10"
 
 
 def test_gate3_invalid_method_parameter_reports_u06_with_the_prepare_methods_message(
@@ -216,15 +216,15 @@ def test_gate3_invalid_configuration_reports_the_original_error(scenario_01):
     assert "KeyError" in pending.message and "scenario" in pending.message
 
 
-def test_gate3_reports_expectation_extension_reason_and_reused_seed(scenario_01):
+def test_gate3_reports_expectation_adverse_assumption_and_reused_seed(scenario_01):
     protocol = scenario_01["a3"]["protocolo"]
     del protocol["prior_expectations"]["Naive"]["dependence"]
-    protocol["unused_extensions"]["overshoot"] = " "
+    protocol["adverse_assumptions"]["heavy_tail"] = " "
     protocol["used_seed_purposes"].append(3)
 
     pendings = check_gate3(scenario_01)
 
-    assert sorted(items(pendings)) == ["U08", "U12", "U26"]
+    assert sorted(items(pendings)) == ["U03", "U08", "U26"]
     expectation = next(p for p in pendings if p.item == "U26")
     assert "Naive" in expectation.message and "dependence" in expectation.message
 
@@ -233,7 +233,7 @@ def test_gate3_on_a_new_registry_reports_pendings_without_failing():
     pendings = check_gate3(new_registry())
 
     assert "A3" in items(pendings) and "U14" not in items(pendings)
-    assert all(pending.section.startswith("§5.3") for pending in pendings)
+    assert all(pending.section.startswith("§7.3") for pending in pendings)
 
 
 def test_checks_do_not_change_the_registry(scenario_01):

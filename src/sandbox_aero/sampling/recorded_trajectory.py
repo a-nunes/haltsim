@@ -1,4 +1,4 @@
-"""Replay adapters: one simulated trajectory served to each procedure (v0.3, §4.4)."""
+"""Replay adapters: one simulated trajectory served to each procedure (v1.0, §9)."""
 
 from sandbox_aero.experiments.procedure_execution import (
     Observation,

@@ -121,7 +121,7 @@ def test_t7_generates_the_four_files_in_a_new_folder_and_shows_the_a5_summary(st
         "A4",
         "A5",
         "Expectativas × resultado (U26)",
-        "Avaliação da metodologia (U29)",
+        "Avaliação da metodologia",
     ]
     assert not any(button.label == "Gerar A4 e A5" for button in app.button)
 

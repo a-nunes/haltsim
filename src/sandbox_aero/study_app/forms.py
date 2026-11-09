@@ -1,6 +1,6 @@
 """Form fields drawn from the artifact schema (``FieldSpec``); no label is written by hand.
 
-A field shows its label, help, class, v0.3 section and the scenario 01 example. A decision
+A field shows its label, help, class, v1.0 section and the fuel scenario example. A decision
 field also asks for its justification. A field that a person does not fill (automatic, or
 derived and not overridable) is read-only. The functions return the values on screen;
 the screen saves them, and the core validates them.
@@ -213,13 +213,12 @@ def _mappings_input(
 
 
 def _header(spec: FieldSpec) -> str:
-    extension = "" if spec.core else " · extensão"
-    st.caption(f"Classe: {spec.item_class.value} · v0.3 {spec.section}{extension}")
+    st.caption(f"Classe: {spec.item_class.value} · v1.0 {spec.section}")
     return f"{spec.id} {spec.label}"
 
 
 def _example(spec: FieldSpec) -> None:
-    st.caption(f"Exemplo do cenário 01: {_example_text(spec)}")
+    st.caption(f"Exemplo do consumo de combustível: {_example_text(spec)}")
 
 
 def _select(label: str, options: tuple[Any, ...], value: Any, **kwargs: Any) -> Any:

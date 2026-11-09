@@ -22,7 +22,7 @@ from sandbox_aero.study.protocol_schema import (
 
 ALL_FIELDS = (*A1_FIELDS, *CARD_FIELDS, *PROTOCOL_FIELDS)
 REDUCED_CONFIG = Path(__file__).parents[1] / "fixtures" / "study-config-reduced.json"
-# Terms the glossary removes (methodology/glossario.md, §1 "Sai" and §4 "Preferir").
+# Terms the glossary removes (methodology/glossario.md, "Sai" of §1 and §4 "Preferir").
 REMOVED_TERMS = (
     "chamada",
     "online",
@@ -32,9 +32,15 @@ REMOVED_TERMS = (
     "critério fixo",
     "adequado com tolerância",
     "meia-largura",
-    "semente",
+    "seed",
     "linha de base",
     "ponto de decisão",
+    "cartão",
+    "cartões",
+    "régua",
+    "bancada",
+    "asapy-inspired",
+    "três resultados",
 )
 
 
@@ -42,27 +48,27 @@ def by_id(specs, item_id):
     return next(spec for spec in specs if spec.id == item_id)
 
 
-def test_a1_has_13_fields_with_unique_ids_checked_by_gate_1():
-    assert [spec.id for spec in A1_FIELDS] == [f"A1.{i:02d}" for i in range(1, 14)]
+def test_a1_has_the_9_fields_of_v1_0_with_unique_ids_checked_by_gate_1():
+    assert [spec.id for spec in A1_FIELDS] == [f"A1.{i:02d}" for i in range(1, 10)]
     assert {(spec.artifact, spec.gate) for spec in A1_FIELDS} == {(Artifact.A1, 1)}
 
 
-def test_card_has_18_fields_tied_to_method_spec_roles_and_procedures():
-    assert [spec.id for spec in CARD_FIELDS] == [f"A2.{i:02d}" for i in range(1, 19)]
-    identifier, role = by_id(CARD_FIELDS, "A2.01"), by_id(CARD_FIELDS, "A2.03")
+def test_card_has_the_10_fields_of_v1_0_tied_to_method_spec_roles_and_procedures():
+    assert [spec.id for spec in CARD_FIELDS] == [f"A2.{i:02d}" for i in range(1, 11)]
+    identifier, role = by_id(CARD_FIELDS, "A2.01"), by_id(CARD_FIELDS, "A2.02")
     card_keys = {spec.key for spec in CARD_FIELDS} | {part.key for part in identifier.parts}
     assert {f.name for f in fields(MethodSpec)} <= card_keys
 
     assert set(role.choices) == METHOD_ROLES
-    assert validate_value(role, "candidato", justification="ok")[0].item == "A2.03"
+    assert validate_value(role, "candidato", justification="ok")[0].item == "A2.02"
     for name in PROCEDURES:
         assert validate_value(identifier, {"name": name, "label": "X"}, justification="ok") == ()
     (pending,) = validate_value(identifier, {"name": "t_test", "label": "X"}, justification="ok")
     assert pending.item == "A2.01" and "t_test" in pending.message
 
 
-def test_u_view_has_29_items_and_every_source_points_to_something_real():
-    assert [item.id for item in U_ITEMS] == [f"U{i:02d}" for i in range(1, 30)]
+def test_u_view_has_28_items_without_u12_and_every_source_points_to_something_real():
+    assert [item.id for item in U_ITEMS] == [f"U{i:02d}" for i in range(1, 29) if i != 12]
     card_keys = {spec.key for spec in CARD_FIELDS}
     config_keys = set(json.loads(REDUCED_CONFIG.read_text(encoding="utf-8")))
     protocol = {}
@@ -96,32 +102,30 @@ def test_decisions_require_justification_and_automatic_fields_are_not_editable()
 
 
 def test_enum_value_outside_the_domain_gives_pending_with_item_and_section():
-    compatibility = by_id(CARD_FIELDS, "A2.16")
+    compatibility = by_id(CARD_FIELDS, "A2.05")
     (pending,) = validate_value(compatibility, "talvez", justification="ok")
-    assert (pending.item, pending.section) == ("A2.16", "§5.2, §4.3")
+    assert (pending.item, pending.section) == ("A2.05", "§7.2, §8")
     assert "talvez" in pending.message
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])
 def test_missing_required_value_gives_pending_without_raising(value):
-    (pending,) = validate_value(by_id(A1_FIELDS, "A1.13"), value)
-    assert pending.item == "A1.13" and pending.message.startswith("Falta preencher")
-    assert len(validate_value(by_id(A1_FIELDS, "A1.11"), value)) == 2  # value and justification
-    assert validate_value(by_id(CARD_FIELDS, "A2.05"), value) == ()  # derived: the tool fills it
+    (pending,) = validate_value(by_id(A1_FIELDS, "A1.09"), value)
+    assert pending.item == "A1.09" and pending.message.startswith("Falta preencher")
+    assert len(validate_value(by_id(A1_FIELDS, "A1.07"), value)) == 2  # value and justification
 
 
 @pytest.mark.parametrize(
     ("item_id", "value", "fragment"),
     [
-        ("A1.11", {"n_min": True, "n_max": 300, "batch_size": 5, "checkpoints": "x"}, "n_min"),
-        ("A1.11", {"n_min": 50, "n_max": 300, "batch_size": 5, "checkpoints": "x", "y": 1}, "y"),
-        ("A1.06", {"scenario": "s", "inputs": "i", "sampling": "mc"}, "Modo"),
-        ("A2.11", ["operational_stop", "live"], "Item 2"),
-        ("A2.17", "sim", "booleano"),
+        ("A1.07", {"n_min": True, "n_max": 300, "batch_size": 5, "checkpoints": "x"}, "n_min"),
+        ("A1.07", {"n_min": 50, "n_max": 300, "batch_size": 5, "checkpoints": "x", "y": 1}, "y"),
+        ("A1.07", {"n_min": 50, "n_max": 300, "batch_size": 5, "checkpoints": "x"}, "custo"),
+        ("A1.04", {"scenario": "s", "inputs": "i", "sampling": "mc"}, "Modo"),
+        ("A2.06", "sim", "booleano"),
         ("U08", [0, 1.5], "Item 2"),
         ("U09", {"rtol": float("nan"), "atol": 1e-10}, "rtol"),
-        ("U12", {"recuo": "motivo"}, "recuo"),
-        ("U12", {"overshoot": " "}, "overshoot"),
+        ("U03", {"heavy_tail": " "}, "heavy_tail"),
         ("U27", [{"date": "2026-10-25", "change": "c", "reason": "r"}], "Decisão"),
     ],
 )
@@ -139,9 +143,12 @@ def test_labels_and_help_use_glossary_terms():
         assert not [term for term in REMOVED_TERMS if term in text.lower()], text
 
 
-def test_every_scenario_01_example_passes_its_own_validation():
+def test_every_fuel_scenario_example_passes_its_own_validation():
     for spec in ALL_FIELDS:
-        assert validate_value(spec, spec.example, justification="Exemplo do cenário 01.") == ()
+        assert (
+            validate_value(spec, spec.example, justification="Exemplo do consumo de combustível.")
+            == ()
+        )
 
 
 def test_editable_parameters_of_chow_robbins_leave_out_the_derived_half_width():

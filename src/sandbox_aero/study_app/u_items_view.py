@@ -1,4 +1,4 @@
-"""Views of the evidence contract (A3) on T3: derived values and the items U01–U29.
+"""Views of the evidence contract (A3) on T3: derived values and the items U01–U28.
 
 Both views read the saved registry. The values, the sources and the pendings come from
 the core; this module only formats them.
@@ -18,7 +18,7 @@ from sandbox_aero.study_app.forms import BOOLEAN_LABELS
 
 TO_FILL = "a preencher"
 NO_PENDING = "nenhuma"
-VALUE_WIDTH = 120  # characters of a value in the U01–U29 table
+VALUE_WIDTH = 120  # characters of a value in the U01–U28 table
 # Sources without a value in the registry: the table shows the kind of source instead.
 FIXED_SOURCES = (Source.CODE_RULE, Source.FREEZE)
 # The campaign count rule takes about 0.3 s; the cache keeps each rerun of the screen fast.
@@ -54,7 +54,7 @@ def show_derived_values(registry: Mapping[str, Any]) -> None:
 
 
 def show_u_items(registry: Mapping[str, Any]) -> None:
-    st.header("Visão U01–U29")
+    st.header("Visão U01–U28")
     st.caption(
         "Para cada item do A3: a fonte, o valor atual no registro salvo e as pendências do "
         "Gate 3, inclusive as da referência r."
