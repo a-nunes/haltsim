@@ -540,12 +540,18 @@ A implementação só cresce quando o protocolo exige. A arquitetura e os comand
 
 Os outros três são `study-set-reference`, `study-asa-reference` e `study-replay`.
 
-**Divergências conhecidas entre esta descrição e o código.** O código implementa a forma da v0.3. Nenhuma divergência abaixo muda uma decisão das rodadas finais.
+**Código e esta descrição.** Desde 09/11/2026, o código segue este documento (branch `refactor/codigo-metodologia-v1`):
 
-- O esquema dos formulários (`study/protocol_schema.py`) e o assistente (`study_app/`) ainda usam o perfil com 13 campos, as fichas com 18 e os nomes da v0.3, como "Cartões" na tela T2.
-- O código ainda usa os itens U12 (diagnósticos) e U29 (avaliação da metodologia), por exemplo em `protocol_report.py` e `methodology_assessment.py`.
-- O congelamento grava o *hash* da v0.3, e não deste documento (`REPOSITORY_FILES`).
-- O teste `tests/study/test_protocol_schema.py` proíbe "semente" nos rótulos, pela regra antiga do glossário.
+- o esquema dos formulários (`study/protocol_schema.py`) e o assistente (`study_app/`) usam o perfil com 9 campos, as fichas com 10, o contrato sem U12 e os nomes da §7, como a tela "T2 Fichas";
+- a avaliação da metodologia é relatada como avaliação da pesquisa, e não como item U29 do contrato;
+- o congelamento grava o *hash* deste documento (`REPOSITORY_FILES`).
+
+Ficam como estão, porque são registros ou identificadores:
+
+- os contratos congelados e as declarações das rodadas (`methodology/<cenário>/a3-*.md` e `a5-*.md`), que chamam a avaliação da metodologia de U29;
+- os identificadores de código e de configuração, como `eligible_for_a5`, `evaluated_condition` e `cap_and_fallback`.
+
+Um estudo do assistente criado antes de 09/11/2026 não abre com o código atual, porque o registro tem os campos antigos. Ele é reproduzido no *commit* gravado no seu congelamento, como pede a reprodutibilidade por versão (§11).
 
 ## 14. Mudanças em relação à v0.3
 
