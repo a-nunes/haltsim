@@ -4,7 +4,7 @@ Sandbox experimental mínimo para avaliar critérios de parada em simulações e
 
 ## Propósito
 
-Este projeto é uma bancada experimental local e reprodutível (HaltSim) para avaliar critérios de parada de campanhas Monte Carlo. Ele oferece:
+Este projeto é o HaltSim, um ambiente sintético de avaliação, local e reprodutível, para avaliar critérios de parada de campanhas Monte Carlo. Ele oferece:
 
 - amostragem como porta, com adaptadores Monte Carlo (MC) e LHS;
 - procedimentos de parada independentes, executados em parada operacional, em lotes;
@@ -13,11 +13,11 @@ Este projeto é uma bancada experimental local e reprodutível (HaltSim) para av
 
 ## Escopo
 
-A bancada **não** integra ASA nem AsaPy real. O cenário é um modelo reduzido, sintético e inspirado em Breguet de consumo de combustível numa rota. Consumo de combustível é uma métrica da bancada, não uma contribuição científica.
+O HaltSim **não** integra o ASA nem a biblioteca AsaPy: a regra da AsaPy é reimplementada, e o ASA é avaliado à parte, por *replay*. Os cenários são modelos reduzidos e sintéticos: consumo de combustível numa rota (inspirado em Breguet), engajamento BVR e detecção radar. As métricas são do ambiente sintético, não contribuições científicas.
 
 Documentos centrais:
 
-- Metodologia: [`docs/metodologia-experimental-v0.3.md`](docs/metodologia-experimental-v0.3.md).
+- Metodologia: [`docs/metodologia-experimental-v1.0.md`](docs/metodologia-experimental-v1.0.md), a mesma do Cap. 4 da dissertação. O código e o assistente ainda seguem a [v0.3](docs/metodologia-experimental-v0.3.md) (v1.0, §13).
 - Decisões: [`docs/decisions/`](docs/decisions/).
 - Aplicação por cenário: [`methodology/`](methodology/README.md).
 - Termos (linguagem ubíqua): [`methodology/glossario.md`](methodology/glossario.md).
