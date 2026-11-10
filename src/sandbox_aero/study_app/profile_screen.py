@@ -24,4 +24,5 @@ def render() -> None:
         study, SECTION, shown
     ):
         study_session.flash(t("profile.saved", file=study.registry_path.name))
+    navigation.report_unsaved(shown != saved)
     gate_panel.render_gate(study, GATE, unsaved=shown != saved)

@@ -40,6 +40,7 @@ def render() -> None:
     cards = study.registry[SECTION][CARDS]
     _show_cards(cards)
     unsaved = _edit_card(study, cards) if cards else False
+    navigation.report_unsaved(unsaved)
     _add_card(study, cards, disabled=unsaved)
     _show_comparison_set(study.registry)
     gate_panel.render_gate(study, GATE, unsaved=unsaved)

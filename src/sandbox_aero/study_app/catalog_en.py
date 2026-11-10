@@ -15,6 +15,10 @@ MESSAGES = {
     "nav.unreadable": "The open study cannot be read. The Study screen shows the error.",
     "nav.back": "Back: {title}",
     "nav.forward": "Next: {title}",
+    "nav.unsaved": (
+        "This screen has unsaved changes. Save them before you change screens. A screen "
+        "change loses them."
+    ),
     "nav.progress": "Study progress",
     "nav.before_stages": "Before the stages",
     "stage.short": "Stage {number}",
@@ -152,8 +156,12 @@ MESSAGES = {
     "campaign.button": "Run main campaign",
     "reference.use": "Use this r",
     "reference.in_use": "The contract already uses this r for the {condition} condition.",
+    "format.percent": "{value}%",
     "format.joined": "{first} and {last}",
     "download.label": "{document} — {file}",
+    "document.a1": "Campaign profile (A1)",
+    "document.a2": "Method sheets (A2)",
+    "document.a3": "Evidence contract (A3)",
     "common.save": "Save",
     "common.yes": "Yes",
     "common.no": "No",
@@ -190,6 +198,8 @@ MESSAGES = {
     "freeze.manifest": "Version {version}: {folder}",
     "freeze.a3_hash": "Contract (A3) SHA-256: `{hash}`",
     "freeze.revision": "Code revision: `{revision}`. Frozen on {when}.",
+    "freeze.short_hash": "SHA-256 (start)",
+    "freeze.full_hashes": "Full SHA-256 values, in sha256sum format:",
     "freeze.file": "File",
     "freeze.tag_help": (
         "Suggested tag command. HaltSim runs no Git command. If you want the tag, run the "

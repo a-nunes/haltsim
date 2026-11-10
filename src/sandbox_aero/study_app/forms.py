@@ -19,6 +19,8 @@ from sandbox_aero.study_app.i18n import known, schema_text, t
 
 BOOLEANS = (True, False)
 LIST_SEPARATOR = ";"
+# Text parts that hold a short name or code, not prose: one line instead of a text area.
+SINGLE_LINE_PARTS = frozenset({"label", "name", "date", "protocol_version", "cost_unit"})
 
 
 def section_input(
@@ -171,16 +173,7 @@ def parts_input(
     """
     original = value if isinstance(value, dict) else {}
     shown = {
-        part.key: _control(
-            part_label(part, owner=owner),
-            part.field_type,
-            original.get(part.key),
-            choices=part.choices,
-            item_type=part.item_type,
-            help=None,
-            disabled=disabled,
-            key=f"{key}.{part.key}",
-        )
+        part.key: _part_control(part, original, key=key, disabled=disabled, owner=owner)
         for part in parts
     }
     if not isinstance(value, dict) and all(item is None for item in shown.values()):
@@ -189,6 +182,25 @@ def parts_input(
     for name, item in shown.items():
         put(result, name, item)  # an absent part stays absent while it is empty
     return result
+
+
+def _part_control(
+    part: Part, values: Mapping[str, Any], *, key: str, disabled: bool, owner: str | None
+) -> Any:
+    label, value = part_label(part, owner=owner), values.get(part.key)
+    if part.field_type is FieldType.TEXT and part.key in SINGLE_LINE_PARTS:
+        text = st.text_input(label, value or "", disabled=disabled, key=f"{key}.{part.key}")
+        return text or None
+    return _control(
+        label,
+        part.field_type,
+        value,
+        choices=part.choices,
+        item_type=part.item_type,
+        help=None,
+        disabled=disabled,
+        key=f"{key}.{part.key}",
+    )
 
 
 def _control(

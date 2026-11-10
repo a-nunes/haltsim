@@ -150,7 +150,16 @@ def test_t5_freezes_after_the_confirmation_and_then_disables_the_frozen_version(
     }
     assert json.loads((frozen / "manifest.json").read_text())["version"] == "demonstracao-v1"
     assert any(a3_hash(registry) in text for text in texts(app.markdown))
-    assert "git tag -a a3-demonstracao-v1 0123abc" in app.code[0].value
+    assert any("git tag -a a3-demonstracao-v1 0123abc" in code.value for code in app.code)
+    manifest = json.loads((frozen / "manifest.json").read_text())
+    hashes = app.table[1].value.set_index("Arquivo")["SHA-256 (início)"]
+    assert hashes["a1.md"] == manifest["files"]["a1.md"][:12]  # short in the table
+    assert any(f"{manifest['files']['a1.md']}  a1.md" in code.value for code in app.code)
+    assert [button.label for button in app.download_button] == [
+        "Perfil da campanha (A1) — a1.md",
+        "Fichas dos métodos (A2) — a2.md",
+        "Contrato de evidência (A3) — a3.md",
+    ]
 
     assert any("demonstracao-v1 já está congelada" in text for text in texts(app.success))
     assert by_label(app.button, "Congelar").disabled  # the frozen version is done
@@ -167,6 +176,7 @@ def test_t4_runs_the_demo_reference_and_shows_its_stages_after_a_reload(demo):
     assert not app.exception
     stages = app.table[1].value.set_index("Estágio")
     assert stages.loc["final", "Meta de precisão"] == "atingida"
+    assert stages.loc["final", "Semi-largura relativa"].endswith(" %")  # as in the log
     by_label(app.button, "Usar este r").click().run()
     reference = load_registry(demo / REGISTRY_FILE)["a3"]["execucao"]["conditions"][0]["reference"]
     assert reference["source"].endswith("referencia/ref-1/nominal/final/summary.json")

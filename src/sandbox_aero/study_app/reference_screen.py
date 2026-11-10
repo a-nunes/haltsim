@@ -26,7 +26,7 @@ from sandbox_aero.study_app import (
     navigation,
     study_session,
 )
-from sandbox_aero.study_app.formatting import number, study_path
+from sandbox_aero.study_app.formatting import number, percent, study_path
 from sandbox_aero.study_app.i18n import t
 
 KEY = "reference"
@@ -151,7 +151,7 @@ def _show_stages(study: study_session.Study, reference_dir: Path, condition: str
                 t("reference.stage"): _label(stage.name),
                 t("reference.executions"): number(stage.sample_count),
                 t("reference.mean"): number(stage.mean),
-                t("reference.half_width"): number(stage.relative_half_width),
+                t("reference.half_width"): percent(stage.relative_half_width),
                 t("reference.target"): met[bool(stage.precision_target_met)],
             }
             for stage in stages

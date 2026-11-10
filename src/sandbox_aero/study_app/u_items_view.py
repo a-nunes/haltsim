@@ -4,7 +4,7 @@ Both views read the saved registry. The values, the sources and the pendings com
 the core; this module only formats them.
 """
 
-import json
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -18,7 +18,10 @@ from sandbox_aero.study_app.formatting import number
 from sandbox_aero.study_app.forms import yes_no
 from sandbox_aero.study_app.i18n import schema_text, t
 
-VALUE_WIDTH = 120  # characters of a value in the U01–U28 table
+TEXT_WIDTH = 140  # characters of one text inside a value of the U01–U28 table
+SHORT_HASH = 12  # hex digits of a SHA-256 inside a value
+SEED = "seed"  # a key with a seed: its integer shows without thousands separators
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 # Sources without a value in the registry: the table shows the kind of source instead.
 FIXED_SOURCES = (Source.CODE_RULE, Source.FREEZE)
 # The campaign count rule takes about 0.3 s; the cache keeps each rerun of the screen fast.
@@ -76,13 +79,41 @@ def show_u_items(registry: Mapping[str, Any]) -> None:
 
 def _current(item: UItem, values: dict[str, Any]) -> str:
     if values:
-        text = "; ".join(
-            f"{where} = {json.dumps(value, ensure_ascii=False)}" for where, value in values.items()
-        )
-        return text if len(text) <= VALUE_WIDTH else f"{text[: VALUE_WIDTH - 1]}…"
+        return " | ".join(f"{where} = {_readable(value, where)}" for where, value in values.items())
     if all(source.kind in FIXED_SOURCES for source in item.sources):
         return " | ".join(_source(source.kind) for source in item.sources)
     return t("items.to_fill")
+
+
+def _readable(value: Any, key: str = "") -> str:
+    """A registry value as words and numbers, not JSON.
+
+    A mapping shows "key: value" pairs, a list goes in brackets, and a semicolon separates
+    the items, because the comma is the decimal mark in Portuguese. A seed shows without
+    thousands separators; a SHA-256 and a long text are shortened.
+    """
+    if isinstance(value, dict):
+        if not value:
+            return t("common.none")
+        return "; ".join(f"{name}: {_nested(item, name)}" for name, item in value.items())
+    if isinstance(value, list):
+        return f"[{'; '.join(_nested(item, key) for item in value)}]"
+    if value is None:
+        return "—"
+    if isinstance(value, int) and not isinstance(value, bool) and SEED in key:
+        return str(value)
+    if isinstance(value, str):
+        if _SHA256.fullmatch(value):
+            return f"{value[:SHORT_HASH]}…"
+        return value if len(value) <= TEXT_WIDTH else f"{value[: TEXT_WIDTH - 1]}…"
+    return _text(value)
+
+
+def _nested(value: Any, key: str) -> str:
+    """A value inside another one; a mapping goes in parentheses."""
+    return (
+        f"({_readable(value, key)})" if isinstance(value, dict) and value else _readable(value, key)
+    )
 
 
 def _source(kind: Source) -> str:

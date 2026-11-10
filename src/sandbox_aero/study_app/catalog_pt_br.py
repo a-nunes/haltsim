@@ -11,6 +11,10 @@ MESSAGES = {
     "nav.unreadable": "O estudo aberto não pode ser lido. A tela Estudo mostra o erro.",
     "nav.back": "Voltar: {title}",
     "nav.forward": "Seguir: {title}",
+    "nav.unsaved": (
+        "Esta tela tem mudanças não salvas. Salve antes de trocar de tela. A troca de tela "
+        "descarta as mudanças."
+    ),
     "nav.progress": "Progresso do estudo",
     "nav.before_stages": "Antes das etapas",
     "stage.short": "Etapa {number}",
@@ -148,8 +152,12 @@ MESSAGES = {
     "campaign.button": "Rodar campanha principal",
     "reference.use": "Usar este r",
     "reference.in_use": "O contrato já usa este r na condição {condition}.",
+    "format.percent": "{value} %",
     "format.joined": "{first} e {last}",
     "download.label": "{document} — {file}",
+    "document.a1": "Perfil da campanha (A1)",
+    "document.a2": "Fichas dos métodos (A2)",
+    "document.a3": "Contrato de evidência (A3)",
     "common.save": "Salvar",
     "common.yes": "Sim",
     "common.no": "Não",
@@ -186,6 +194,8 @@ MESSAGES = {
     "freeze.manifest": "Versão {version}: {folder}",
     "freeze.a3_hash": "SHA-256 do contrato (A3): `{hash}`",
     "freeze.revision": "Revisão do código: `{revision}`. Congelado em {when}.",
+    "freeze.short_hash": "SHA-256 (início)",
+    "freeze.full_hashes": "SHA-256 completos, no formato do sha256sum:",
     "freeze.file": "Arquivo",
     "freeze.tag_help": (
         "Comando de tag sugerido. O HaltSim não roda comandos Git. Se quiser a tag, rode o "

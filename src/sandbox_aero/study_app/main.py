@@ -69,11 +69,15 @@ def main() -> None:
         captions=[navigation.stage_label(screen) for screen in SCREENS],
         key=navigation.SCREEN_KEY,
     )
+    unsaved_notice = st.sidebar.empty()
     st.sidebar.caption(t("app.version", version=PROTOTYPE_VERSION))
     st.sidebar.caption(t("app.local_only"))
     if progress:
         _stepper(choice, progress)
+    navigation.clear_unsaved()
     SCREENS[choice].render()
+    if navigation.has_unsaved():
+        unsaved_notice.warning(t("nav.unsaved"), icon=":material/edit_note:")
     _footer(choice)
 
 
@@ -134,6 +138,8 @@ def _footer(choice: str) -> None:
     order = tuple(SCREENS)
     index = order.index(choice)
     st.divider()
+    if navigation.has_unsaved():
+        st.warning(t("nav.unsaved"), icon=":material/edit_note:")
     back, forward = st.columns(2)
     with back:
         if index > 0:

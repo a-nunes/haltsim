@@ -133,7 +133,7 @@ def test_t1_check_of_the_demonstration_example_has_no_pending(demo):
 
 def test_t1_cost_unit_cleared_and_saved_gives_pending_g1_08(demo):
     app = app_at("profile", demo)
-    app.text_area(key="a1.budget.cost_unit").set_value("").run()
+    app.text_input(key="a1.budget.cost_unit").set_value("").run()
     by_label(app.button, "Salvar").click().run()
     assert not load_registry(demo / REGISTRY_FILE)["a1"]["budget"].get("cost_unit")
     by_label(app.button, "Conferir Gate 1").click().run()

@@ -69,6 +69,7 @@ def render() -> None:
     protocol = _protocol_input(study.registry, protocol, key=key)
     shown = {**saved, EXECUTION: shown_execution, PROTOCOL: protocol}
     unsaved = shown != saved
+    navigation.report_unsaved(unsaved)
     if unsaved:
         st.warning(t("contract.unsaved"))
     if st.button(t("common.save"), type="primary"):

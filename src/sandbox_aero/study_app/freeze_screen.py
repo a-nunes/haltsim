@@ -19,11 +19,12 @@ from sandbox_aero.study.protocol_freeze import (
 from sandbox_aero.study.protocol_runs import StudyFolders
 from sandbox_aero.study_app import contract_screen, gate_panel, navigation, study_session
 from sandbox_aero.study_app.formatting import date_time, study_path
-from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.i18n import known, t
 from sandbox_aero.study_app.page_style import irreversible_block
 
 KEY = "freeze"
 MARKDOWN_SUFFIX = ".md"
+SHORT_HASH = 12  # hex digits of a SHA-256 in the table; the full list follows it
 
 
 def render() -> None:
@@ -115,15 +116,29 @@ def _show_manifest(folder: Path, manifest: dict[str, Any], *, study: Path, expan
             )
         )
         hashes = {**manifest["files"], **manifest.get("repository_files", {})}
-        st.table([{t("freeze.file"): name, "SHA-256": digest} for name, digest in hashes.items()])
+        st.table(
+            [
+                {t("freeze.file"): name, t("freeze.short_hash"): digest[:SHORT_HASH]}
+                for name, digest in hashes.items()
+            ]
+        )
+        st.caption(t("freeze.full_hashes"))
+        st.code("\n".join(f"{digest}  {name}" for name, digest in hashes.items()), language=None)
         st.caption(t("freeze.tag_help"))
         st.code(manifest["suggested_tag_command"], language="bash")
         st.caption(t("freeze.markdown", folder=shown))
         for name in (name for name in manifest["files"] if name.endswith(MARKDOWN_SUFFIX)):
             st.download_button(
-                name,
+                download_label(name),
                 (folder / name).read_text(encoding="utf-8"),
                 file_name=name,
                 mime="text/markdown",
+                icon=":material/download:",
                 key=f"download.{folder.name}.{name}",
             )
+
+
+def download_label(name: str) -> str:
+    """Document name and file name of a frozen Markdown file: "Perfil da campanha (A1) — a1.md"."""
+    key = f"document.{name.removesuffix(MARKDOWN_SUFFIX)}"
+    return t("download.label", document=t(key), file=name) if known(key) else name

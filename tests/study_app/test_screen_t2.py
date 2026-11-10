@@ -101,7 +101,7 @@ def test_t2_moves_and_removes_a_card_in_the_registry(demo):
     app = t2(demo)
     by_label(app.button, "Descer").click().run()
     assert saved_labels(demo) == ["Naive", "C03", "AsaPy-inspired", "Fixed"]
-    assert by_label(app.text_area, "Rótulo").value == "C03"  # the moved card stays in edition
+    assert by_label(app.text_input, "Rótulo").value == "C03"  # the moved card stays in edition
     assert by_label(app.button, "Remover ficha").disabled
     by_label(app.checkbox, "Confirmo a remoção da ficha C03").check().run()
     by_label(app.button, "Remover ficha").click().run()

@@ -89,7 +89,9 @@ def test_a_list_of_mappings_grows_from_its_empty_item():
     amendment = {"date": "2026-10-25", "change": "c", "reason": "r", "decision": "d"}
     app = AppTest.from_function(draw_protocol_field, args=("amendments", [amendment])).run()
     assert not app.exception
-    assert [area.value for area in app.text_area] == ["2026-10-25", "c", "r", "d", "", "", "", ""]
+    # The date is a short value on one line; the other parts are prose in text areas.
+    assert [line.value for line in app.text_input] == ["2026-10-25", ""]
+    assert [area.value for area in app.text_area] == ["c", "r", "d", "", "", ""]
     assert app.markdown[-1].value == repr([amendment])
-    app.text_area[4].set_value("2026-10-26").run()
+    app.text_input[1].set_value("2026-10-26").run()
     assert app.markdown[-1].value == repr([amendment, {"date": "2026-10-26"}])

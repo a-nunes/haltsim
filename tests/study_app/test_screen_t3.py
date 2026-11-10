@@ -78,7 +78,7 @@ def test_t3_new_study_saves_a_heavy_tail_condition_with_the_keys_of_its_kind(tmp
     assert not app.exception
     assert any("configuração de execução válida" in error.value for error in app.error)
     by_label(app.button, "Incluir condição").click().run()
-    by_label(app.text_area, "Nome da condição (name)").set_value("heavy_tail")
+    by_label(app.text_input, "Nome da condição (name)").set_value("heavy_tail")
     by_label(app.number_input, "Teto (n_max)").set_value(800)
     by_label(app.selectbox, "Tipo de condição (kind)").set_value("day_factor").run()
     by_label(app.selectbox, "Tipo de condição (kind)").set_value("heavy_tail").run()

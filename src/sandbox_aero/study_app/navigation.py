@@ -37,3 +37,24 @@ def go_to(screen: str) -> None:
 
 def go_button(screen: str, label: str, **kwargs: object) -> None:
     st.button(label, on_click=go_to, args=(screen,), key=f"go.{screen}.{label}", **kwargs)
+
+
+UNSAVED_KEY = "unsaved"
+
+
+def clear_unsaved() -> None:
+    """Start a run with no unsaved edits; the open screen reports its own."""
+    st.session_state[UNSAVED_KEY] = False
+
+
+def report_unsaved(unsaved: bool) -> None:
+    """Record whether the open screen shows edits that are not saved yet.
+
+    A screen switch drops the widgets of the screen, and their edits with them; the
+    sidebar and the footer warn while this flag is set.
+    """
+    st.session_state[UNSAVED_KEY] = st.session_state.get(UNSAVED_KEY, False) or unsaved
+
+
+def has_unsaved() -> bool:
+    return bool(st.session_state.get(UNSAVED_KEY, False))

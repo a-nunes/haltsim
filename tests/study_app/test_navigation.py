@@ -69,3 +69,12 @@ def test_the_stepper_names_each_stage_with_its_state_in_words_and_marks_the_curr
     assert '<li class="stage pending current" aria-current="step">' in stepper
     assert '<span class="name">Caracterizar a campanha</span>' in stepper
     assert '<span class="status">pendente</span>' in stepper  # text, not color alone
+
+
+def test_unsaved_edits_show_a_notice_in_the_sidebar_and_by_the_screen_buttons(tmp_path):
+    app = demo_app(tmp_path, "profile")
+    assert not app.sidebar.warning
+    app.main.text_area[0].input("Outra decisão.").run()
+    notice = "Esta tela tem mudanças não salvas. Salve antes de trocar de tela."
+    assert any(text.value.startswith(notice) for text in app.sidebar.warning)
+    assert any(text.value.startswith(notice) for text in app.main.warning)
