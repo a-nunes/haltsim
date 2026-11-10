@@ -21,7 +21,7 @@ from sandbox_aero.study_app.jobs import job_status, start_job
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
-T6 = "T6 Execução"
+T6 = "campaign"
 
 
 @pytest.fixture
@@ -74,9 +74,9 @@ def write_manifest(run_dir, *, status, completed):
     (run_dir / "manifest.json").write_text(json.dumps(manifest))
 
 
-def app_at(folder):
+def app_at(folder, screen=T6):
     app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["screen"] = T6
+    app.session_state["screen"] = screen
     app.session_state["study_dir"] = str(folder)
     return app.run()
 
@@ -105,7 +105,7 @@ def test_t6_without_a_frozen_a3_shows_the_notice_and_no_run_button(demo):
     app = app_at(demo)
     assert not app.exception
     assert any("Não há A3 congelado" in text for text in texts(app.warning))
-    assert not app.button
+    assert not [button for button in app.button if not button.key.startswith("go.")]
 
 
 def test_t6_main_campaign_runs_study_campaign_on_the_frozen_config(demo, started):
@@ -200,13 +200,15 @@ def test_t6_a_running_run_keeps_its_state_after_a_reload_and_resumes_once_interr
     assert job_status(demo / "logs", "retomada-campanha-1-1")
 
 
-def test_t6_evaluates_a_completed_main_campaign_with_the_frozen_campaign_count(demo, started):
+def test_results_screen_evaluates_a_completed_main_campaign_with_the_frozen_campaign_count(
+    demo, started
+):
     freeze_demo(demo)
     for name in ("campanha-1", "piloto-exploratorio-1"):
         start_job([sys.executable, "-c", "pass"], jobs_dir=demo / "logs", name="rodada-" + name)
         wait(demo / "logs", "rodada-" + name)
         write_manifest(demo / "rodadas" / name, status="completed", completed=200)
-    app = app_at(demo)
+    app = app_at(demo, "results")
     selector = by_label(app.selectbox, "Campanha principal a avaliar")
     assert selector.options == ["campanha-1"]  # the pilot data stay out of the evaluation
     by_label(app.button, "Rodar avaliação").click().run()

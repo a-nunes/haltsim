@@ -17,9 +17,9 @@ from sandbox_aero.study.protocol_runs import (
     reference_command,
     reference_stages,
 )
-from sandbox_aero.study_app import contract_screen, gate_panel, jobs, study_session
+from sandbox_aero.study_app import contract_screen, gate_panel, jobs, navigation, study_session
 
-TITLE = "T4 Referência e Gate 3"
+KEY = "reference"
 GATE = 3
 SECTION = "a3"
 JOB_PREFIX = "referencia-"  # job name of a reference run in the study logs
@@ -29,7 +29,7 @@ STAGE_LABELS = {"preliminary": "preliminar", "final": "final"}
 
 
 def render() -> None:
-    st.title(TITLE)
+    st.title(navigation.title(KEY))
     study_session.show_flash()
     study = study_session.open_study()
     if study is None:
@@ -63,7 +63,8 @@ def _conditions(registry: dict[str, Any]) -> list[dict[str, Any]]:
 def _show_conditions(conditions: list[dict[str, Any]]) -> None:
     st.header("Condições")
     if not conditions:
-        st.info(f"O estudo não tem condições. Inclua as condições na tela {contract_screen.TITLE}.")
+        screen = navigation.title(contract_screen.KEY)
+        st.info(f"O estudo não tem condições. Inclua as condições na tela {screen}.")
         return
     rows = []
     for condition in conditions:

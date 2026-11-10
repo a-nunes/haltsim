@@ -22,7 +22,7 @@ def demo(tmp_path):
 
 def t2(folder):
     app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["screen"] = "T2 Fichas"
+    app.session_state["screen"] = "cards"
     app.session_state["study_dir"] = str(folder)
     return app.run()
 

@@ -18,7 +18,7 @@ from sandbox_aero.study.run_outputs import artifact_hashes, write_new_json
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
-T7 = "T7 Resultados"
+T7 = "results"
 CANDIDATES = ("C03", "Naive", "AsaPy-inspired")  # the eligible cards of the demonstration
 
 
@@ -97,13 +97,13 @@ def generated(folder):
     return app
 
 
-def test_t7_without_a_completed_evaluation_shows_the_notice_and_no_generate_button(tmp_path):
+def test_results_without_a_frozen_contract_shows_the_notice_and_no_action_button(tmp_path):
     folder = tmp_path / "demo"
     create_study(load_registry(DEMO), folder)
     app = app_at(folder)
     assert not app.exception
-    assert any("Não há avaliação concluída" in text for text in texts(app.warning))
-    assert not app.button
+    assert any("Não há A3 congelado" in text for text in texts(app.warning))
+    assert not [button for button in app.button if not button.key.startswith("go.")]
 
 
 def test_t7_generates_the_four_files_in_a_new_folder_and_shows_the_a5_summary(study):
@@ -118,8 +118,8 @@ def test_t7_generates_the_four_files_in_a_new_folder_and_shows_the_a5_summary(st
         assert f"| {label} | " in summary
     assert "Ressalvas:" in summary
     assert [tab.label for tab in app.tabs] == [
-        "A4",
-        "A5",
+        "Registro de resultados (A4)",
+        "Declaração de adequação (A5)",
         "Expectativas × resultado (U26)",
         "Avaliação da metodologia",
     ]

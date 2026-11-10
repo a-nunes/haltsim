@@ -28,7 +28,7 @@ from sandbox_aero.study_app.reference_screen import JOB_PREFIX
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
-T4, T5 = "T4 Referência e Gate 3", "T5 Congelamento"
+T4, T5 = "reference", "freeze"
 
 
 @pytest.fixture

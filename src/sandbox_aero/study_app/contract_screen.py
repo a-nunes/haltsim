@@ -34,12 +34,13 @@ from sandbox_aero.study.protocol_schema import (
 from sandbox_aero.study_app import (
     forms,
     gate_panel,
+    navigation,
     reference_screen,
     study_session,
     u_items_view,
 )
 
-TITLE = "T3 Contrato"
+KEY = "contract"
 SECTION = "a3"
 EXECUTION, PROTOCOL = "execucao", "protocolo"
 CONDITIONS, MODEL, REFERENCE = "conditions", "model", "reference"
@@ -52,7 +53,7 @@ _PROTOCOL = {spec.key: spec for spec in PROTOCOL_FIELDS}
 
 
 def render() -> None:
-    st.title(TITLE)
+    st.title(navigation.title(KEY))
     study_session.show_flash()
     study = study_session.open_study()
     if study is None:
@@ -60,7 +61,7 @@ def render() -> None:
     st.write(
         "Preencha o contrato de evidência (A3, v1.0 §7.3): a configuração de execução e os "
         "itens do protocolo. Salve e faça a conferência prévia. A referência r e o Gate 3 "
-        f"ficam na tela {reference_screen.TITLE}."
+        f"ficam na tela {navigation.title(reference_screen.KEY)}."
     )
     saved = study.registry[SECTION]
     key = f"{SECTION}.{st.session_state.get(REVISION, 0)}"
@@ -83,7 +84,7 @@ def render() -> None:
     st.caption(
         "Mostra as pendências do Gate 3 sem as da referência r, para orientar o "
         f"preenchimento. A conferência e a aprovação do Gate 3 ficam na tela "
-        f"{reference_screen.TITLE}."
+        f"{navigation.title(reference_screen.KEY)}."
     )
     if st.button("Conferir antes da referência"):
         gate_panel.show_pendings(precheck_gate3(study.registry), "A conferência prévia")
@@ -121,7 +122,8 @@ def _execution_input(
 
 def _show_references(conditions: list[Any]) -> None:
     st.caption(
-        f"O valor de r de cada condição vem da referência, na tela {reference_screen.TITLE}. "
+        "O valor de r de cada condição vem da referência, na tela "
+        f"{navigation.title(reference_screen.KEY)}. "
         "Ele só aparece aqui."
     )
     rows = []
@@ -130,7 +132,11 @@ def _show_references(conditions: list[Any]) -> None:
         rows.append(
             {
                 "Condição": str(condition.get("name") if isinstance(condition, dict) else None),
-                "r": str(reference.get("value", f"falta: rode na tela {reference_screen.TITLE}")),
+                "r": str(
+                    reference.get(
+                        "value", f"falta: rode na tela {navigation.title(reference_screen.KEY)}"
+                    )
+                ),
                 "source": str(reference.get("source")),
             }
         )

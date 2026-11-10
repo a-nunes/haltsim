@@ -25,7 +25,7 @@ def texts(elements):
 def go(app, screen):
     app.sidebar.radio[0].set_value(screen).run()
     assert not app.exception
-    assert app.main.title[0].value == screen
+    assert app.session_state["screen"] == screen
 
 
 def approve(app, gate):
@@ -78,14 +78,14 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
     assert app.session_state["study_dir"] == str(folder)
 
     # 2. Gates 1 and 2: check and approve.
-    go(app, "T1 Perfil")
+    go(app, "profile")
     approve(app, 1)
-    go(app, "T2 Fichas")
+    go(app, "cards")
     approve(app, 2)
-    go(app, "T3 Contrato")
+    go(app, "contract")
 
     # 3. T4: run the reference and use r; 4. approve Gate 3.
-    go(app, "T4 Referência e Gate 3")
+    go(app, "reference")
     by_label(app.button, "Rodar referência").click().run()
     finish(app, logs, "referencia-ref-1")
     by_label(app.button, "Usar este r").click().run()
@@ -93,19 +93,19 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
     approve(app, 3)
 
     # 5. T5: freeze the A3.
-    go(app, "T5 Congelamento")
+    go(app, "freeze")
     by_label(app.button, "Congelar").click().run()
     assert any("congelado em" in text for text in texts(app.success))
 
-    # 6. T6: main campaign, then its evaluation.
-    go(app, "T6 Execução")
+    # 6. Main campaign.
+    go(app, "campaign")
     by_label(app.button, "Rodar campanha principal").click().run()
     finish(app, logs, "rodada-campanha-1")
+
+    # 7. Results: evaluate the main campaign, then generate and read the A5.
+    go(app, "results")
     by_label(app.button, "Rodar avaliação").click().run()
     finish(app, logs, "avaliacao-avaliacao-1")
-
-    # 7. T7: generate and read the A5.
-    go(app, "T7 Resultados")
     by_label(app.button, "Gerar A4 e A5").click().run()
     assert not app.exception
     a5 = (folder / "relatorios" / "avaliacao-1" / "a5.md").read_text(encoding="utf-8")

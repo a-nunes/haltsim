@@ -1,4 +1,4 @@
-"""T6 execution screen: pilot run, main campaign, resume and evaluation (v1.0, Etapa 4).
+"""Pilot and main campaign screen: pilot run, main campaign and resume (v1.0, Etapa 4).
 
 Every run uses the frozen ``a3-config.json`` only. The core builds the ``study-*``
 commands and reads the run manifests; the process adapter runs the commands. The state
@@ -18,16 +18,15 @@ from sandbox_aero.study.protocol_runs import (
     RunState,
     StudyFolders,
     campaign_command,
-    evaluate_command,
     frozen_a3,
     pilot_command,
     refuse_changed_registry,
     resume_command,
     run_state,
 )
-from sandbox_aero.study_app import freeze_screen, jobs, study_session
+from sandbox_aero.study_app import freeze_screen, jobs, navigation, study_session
 
-TITLE = "T6 Execução"
+KEY = "campaign"
 SECTION = "a3"
 # Job names in the study logs: rodada-<pasta>, retomada-<pasta>-<k>, avaliacao-<nome>.
 RUN_JOB, RESUME_JOB, EVALUATION_JOB = "rodada-", "retomada-", "avaliacao-"
@@ -38,7 +37,7 @@ STATE_STYLE = {RUNNING: st.info, DONE: st.success, FAILED: st.error, INTERRUPTED
 
 
 @dataclass(frozen=True)
-class _Row:
+class JobRow:
     """One run or evaluation of the study, with the last process that worked on it."""
 
     kind: str
@@ -57,36 +56,35 @@ class _Row:
 
 
 def render() -> None:
-    st.title(TITLE)
+    st.title(navigation.title(KEY))
     study_session.show_flash()
     study = study_session.open_study()
     if study is None:
         return
     st.write(
-        "Rode a Etapa 4 sobre o A3 congelado: a fase piloto, se quiser, e a fase campanha "
-        "principal. Depois, retome uma rodada interrompida ou com falha e avalie a "
-        "campanha principal. Cada rodada roda num processo separado. A tela continua livre."
+        "Rode a Etapa 4 sobre o contrato congelado: a fase piloto, se quiser, e a fase "
+        "campanha principal. Retome uma rodada interrompida ou com falha. Cada rodada roda "
+        "num processo separado. A tela continua livre."
     )
     folders = StudyFolders(study.folder.absolute())
-    frozen = _frozen(folders)
+    frozen = select_frozen(folders)
     if frozen is None:
         return
     names = jobs.job_names(folders.logs)
-    _pilot(study, folders, frozen, number=_count(names, RUN_JOB + PILOT_PREFIX) + 1)
-    main_runs = _count(names, RUN_JOB) - _count(names, RUN_JOB + PILOT_PREFIX)
+    _pilot(study, folders, frozen, number=count_jobs(names, RUN_JOB + PILOT_PREFIX) + 1)
+    main_runs = count_jobs(names, RUN_JOB) - count_jobs(names, RUN_JOB + PILOT_PREFIX)
     _main_campaign(study, folders, frozen, number=main_runs + 1)
-    rows = [*_rows(folders, names), *_evaluation_rows(folders, names)]
-    running = any(row.status.running for row in rows)
+    running = any(row.status.running for row in run_rows(folders, names))
     # The fragment reads the files again while a process runs; the page stays usable.
-    st.fragment(_show_rows, run_every=POLL_SECONDS if running else None)(folders, frozen)
+    st.fragment(_show_rows, run_every=POLL_SECONDS if running else None)(folders)
 
 
-def _frozen(folders: StudyFolders) -> FrozenA3 | None:
+def select_frozen(folders: StudyFolders) -> FrozenA3 | None:
     manifests = frozen_manifests(folders.frozen_root)
     if not manifests:
         st.warning(
             "Não há A3 congelado. A Etapa 4 roda só sobre um A3 congelado. Congele o A3 na "
-            f"tela {freeze_screen.TITLE}."
+            f"tela {navigation.title(freeze_screen.KEY)}."
         )
         return None
     folder = freeze_screen.select_version("A3 congelado em uso", manifests)
@@ -116,7 +114,8 @@ def _pilot(
         "Antes de rodar: a rodada piloto grava o propósito de semente novo no U08 "
         "(used_seed_purposes). Isso muda o A3, e a aprovação do Gate 3 perde a validade. "
         "Depois do piloto, a campanha principal fica bloqueada até você registrar a mudança "
-        f"no U27 e congelar uma versão nova na tela {freeze_screen.TITLE} (v1.0, Etapa 4, "
+        "no U27 e congelar uma versão nova na tela "
+        f"{navigation.title(freeze_screen.KEY)} (v1.0, Etapa 4, "
         "piloto)."
     )
     name = st.text_input(f"Nome da rodada piloto (a pasta começa com {PILOT_PREFIX})", str(number))
@@ -135,7 +134,9 @@ def _pilot(
         return
     # The seed purpose is recorded as used (U08) before the run starts.
     if study_session.save_section(study, SECTION, registry[SECTION]):
-        _start(args, folders, RUN_JOB + output.name, f"Rodada piloto {output.name} iniciada.")
+        start_process(
+            args, folders, RUN_JOB + output.name, f"Rodada piloto {output.name} iniciada."
+        )
 
 
 def _main_campaign(
@@ -160,23 +161,22 @@ def _main_campaign(
     except ValueError as error:
         st.error(f"A campanha principal não foi iniciada. {error}")
         return
-    _start(args, folders, RUN_JOB + name, f"Campanha principal {name} iniciada.")
+    start_process(args, folders, RUN_JOB + name, f"Campanha principal {name} iniciada.")
 
 
-def _show_rows(folders: StudyFolders, frozen: FrozenA3) -> None:
+def _show_rows(folders: StudyFolders) -> None:
     names = jobs.job_names(folders.logs)
-    rows = _rows(folders, names)
+    rows = run_rows(folders, names)
     _resume(folders, names, rows)
-    _evaluate(folders, frozen, rows, number=_count(names, EVALUATION_JOB) + 1)
-    st.header("Rodadas e avaliações")
+    st.header("Rodadas")
     if not rows:
         st.info("Nenhuma rodada iniciada neste estudo.")
-    for row in [*reversed(rows), *reversed(_evaluation_rows(folders, names))]:
-        _show_row(row)
+    for row in reversed(rows):
+        show_row(row)
 
 
-def _resume(folders: StudyFolders, names: Sequence[str], rows: Sequence[_Row]) -> None:
-    st.header("3. Retomar")
+def _resume(folders: StudyFolders, names: Sequence[str], rows: Sequence[JobRow]) -> None:
+    st.header("3. Retomar uma rodada")
     stopped = [
         row for row in rows if row.state != RUNNING and row.run is not None and row.run.resumable
     ]
@@ -188,38 +188,10 @@ def _resume(folders: StudyFolders, names: Sequence[str], rows: Sequence[_Row]) -
         run = row.folder.name
         if st.button(f"Retomar {run}", key=f"resume.{run}"):
             job = f"{RESUME_JOB}{run}-{len(_resumes(names, run)) + 1}"
-            _start(resume_command(row.folder), folders, job, f"Retomada de {run} iniciada.")
+            start_process(resume_command(row.folder), folders, job, f"Retomada de {run} iniciada.")
 
 
-def _evaluate(
-    folders: StudyFolders, frozen: FrozenA3, rows: Sequence[_Row], *, number: int
-) -> None:
-    st.header("4. Avaliar")
-    done = [row.folder.name for row in rows if row.state == DONE and row.run and row.run.evaluable]
-    if not done:
-        st.caption(
-            "Nenhuma campanha principal concluída. A avaliação usa só a campanha principal, "
-            "porque os dados do piloto não entram na avaliação final."
-        )
-        return
-    run = st.selectbox("Campanha principal a avaliar", done)
-    name = st.text_input("Nome da avaliação", f"avaliacao-{number}")
-    st.write(
-        f"Número de campanhas: {frozen.campaign_count}, igual ao do A3 congelado "
-        f"{frozen.version} (U14)."
-    )
-    if not st.button("Rodar avaliação"):
-        return
-    try:
-        output = folders.evaluation(name)
-        args = evaluate_command(folders.run(run), output, campaigns=frozen.campaign_count)
-    except ValueError as error:
-        st.error(f"A avaliação não foi iniciada. {error}")
-        return
-    _start(args, folders, EVALUATION_JOB + name, f"Avaliação {name} iniciada.")
-
-
-def _show_row(row: _Row) -> None:
+def show_row(row: JobRow) -> None:
     with st.container(border=True):
         st.subheader(f"{row.kind}: {row.folder.name}")
         code = row.status.exit_code
@@ -242,7 +214,7 @@ def _show_row(row: _Row) -> None:
         st.code("\n".join(row.status.log_tail) or "(log vazio)", language=None)
 
 
-def _rows(folders: StudyFolders, names: Sequence[str]) -> list[_Row]:
+def run_rows(folders: StudyFolders, names: Sequence[str]) -> list[JobRow]:
     """Pilot and main campaign runs, each with its last process (start or resume)."""
     rows = []
     for name in names:
@@ -256,13 +228,13 @@ def _rows(folders: StudyFolders, names: Sequence[str]) -> list[_Row]:
                 else "Campanha principal"
             )
             status = jobs.job_status(folders.logs, last)
-            rows.append(_Row(kind, folder, status, run_state(folder)))
+            rows.append(JobRow(kind, folder, status, run_state(folder)))
     return rows
 
 
-def _evaluation_rows(folders: StudyFolders, names: Sequence[str]) -> list[_Row]:
+def evaluation_rows(folders: StudyFolders, names: Sequence[str]) -> list[JobRow]:
     return [
-        _Row(
+        JobRow(
             "Avaliação",
             folders.evaluation(name.removeprefix(EVALUATION_JOB)),
             jobs.job_status(folders.logs, name),
@@ -282,11 +254,11 @@ def _resume_number(name: str) -> int:
     return int(name.rpartition("-")[2])
 
 
-def _count(names: Sequence[str], prefix: str) -> int:
+def count_jobs(names: Sequence[str], prefix: str) -> int:
     return sum(name.startswith(prefix) for name in names)
 
 
-def _start(args: list[str], folders: StudyFolders, job: str, message: str) -> None:
+def start_process(args: list[str], folders: StudyFolders, job: str, message: str) -> None:
     try:
         log = jobs.start_job(args, jobs_dir=folders.logs, name=job)
     except FileExistsError:

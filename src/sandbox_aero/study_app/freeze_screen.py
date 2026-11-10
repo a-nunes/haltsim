@@ -12,14 +12,14 @@ import streamlit as st
 
 from sandbox_aero.study.protocol_freeze import freeze, frozen_manifests, frozen_version
 from sandbox_aero.study.protocol_runs import StudyFolders
-from sandbox_aero.study_app import contract_screen, gate_panel, study_session
+from sandbox_aero.study_app import contract_screen, gate_panel, navigation, study_session
 
-TITLE = "T5 Congelamento"
+KEY = "freeze"
 MARKDOWN_SUFFIX = ".md"
 
 
 def render() -> None:
-    st.title(TITLE)
+    st.title(navigation.title(KEY))
     study_session.show_flash()
     study = study_session.open_study()
     if study is None:
@@ -36,7 +36,7 @@ def render() -> None:
     if version is None:
         st.error(
             "Falta a versão do protocolo (protocol_version, U25). Preencha a versão na tela "
-            f"{contract_screen.TITLE}."
+            f"{navigation.title(contract_screen.KEY)}."
         )
     else:
         _freeze_form(study, folders, version, frozen)
@@ -64,7 +64,7 @@ def _freeze_form(
     if version in {manifest["version"] for manifest in frozen.values()}:
         st.info(
             f"A versão {version} já está congelada. Uma versão nova muda o U25 na tela "
-            f"{contract_screen.TITLE}."
+            f"{navigation.title(contract_screen.KEY)}."
         )
     elif frozen:
         st.warning(

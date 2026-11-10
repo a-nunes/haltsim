@@ -5,37 +5,23 @@ from typing import Any
 
 import streamlit as st
 
-from sandbox_aero.study.protocol_freeze import VALID
 from sandbox_aero.study.protocol_registry import create_study, load_registry, new_registry
-from sandbox_aero.study_app import (
-    cards_screen,
-    contract_screen,
-    freeze_screen,
-    gate_panel,
-    profile_screen,
-    reference_screen,
-    study_session,
-)
+from sandbox_aero.study.protocol_runs import StudyFolders
+from sandbox_aero.study.study_progress import RESULTS, next_step, study_progress
+from sandbox_aero.study_app import navigation, study_session
+from sandbox_aero.study_app.i18n import t
 
-TITLE = "T0 Estudo"
+KEY = "study"
 REPOSITORY = Path(__file__).parents[3]
 EXAMPLES = {
     "Estudo de demonstração": REPOSITORY / "examples" / "estudo-demonstracao.json",
     "Cenário 01": REPOSITORY / "examples" / "estudo-cenario-01.json",
 }
 WORK_FOLDER = REPOSITORY / "outputs" / "estudos"  # outside Git, so the freeze sees a clean tree
-# Next step by the first Gate without a valid approval; None means Gates 1–3 are valid.
-NEXT_STEPS = {
-    1: f"na Etapa 1: preencha o perfil (A1) e aprove o Gate 1 na tela {profile_screen.TITLE}.",
-    2: f"na Etapa 2: preencha as fichas (A2) e aprove o Gate 2 na tela {cards_screen.TITLE}.",
-    3: f"na Etapa 3: preencha o contrato (A3) na tela {contract_screen.TITLE} e aprove o "
-    f"Gate 3 na tela {reference_screen.TITLE}.",
-    None: f"na Etapa 3: congele o A3 na tela {freeze_screen.TITLE}.",
-}
 
 
 def render() -> None:
-    st.title(TITLE)
+    st.title(navigation.title(KEY))
     study_session.show_flash()
     if study_session.open_folder() is not None:
         _show_state()
@@ -59,10 +45,28 @@ def _show_state() -> None:
     study = study_session.open_study()
     if study is None:
         return
-    st.subheader(f"Estudo aberto: {study.folder}")
-    status = gate_panel.show_gate_states(study)
-    next_gate = next((gate for gate, state in status.items() if state != VALID), None)
-    st.info(f"Próximo passo, {NEXT_STEPS[next_gate]}")
+    st.subheader(t("nav.open_study", name=study.folder.name))
+    st.caption(str(study.folder))
+    progress = study_progress(
+        study.registry, study.approvals, StudyFolders(study.folder.absolute())
+    )
+    st.table(
+        [
+            {
+                t("progress.step"): navigation.title(step.step),
+                t("progress.stage"): navigation.stage_label(step.step),
+                t("progress.state"): t(f"state.{step.state}"),
+            }
+            for step in progress
+        ]
+    )
+    following = next_step(progress)
+    if following is None:
+        st.success(t("progress.complete", title=navigation.title(RESULTS)))
+        return
+    title = navigation.title(following.step)
+    st.info(t("progress.next", title=title, stage=navigation.stage_label(following.step)))
+    navigation.go_button(following.step, t("progress.go", title=title), type="primary")
 
 
 def _open(text: str) -> None:

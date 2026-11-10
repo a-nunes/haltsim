@@ -3,15 +3,15 @@
 import streamlit as st
 
 from sandbox_aero.study.protocol_schema import A1_FIELDS
-from sandbox_aero.study_app import forms, gate_panel, study_session
+from sandbox_aero.study_app import forms, gate_panel, navigation, study_session
 
-TITLE = "T1 Perfil"
+KEY = "profile"
 SECTION = "a1"
 GATE = 1
 
 
 def render() -> None:
-    st.title(TITLE)
+    st.title(navigation.title(KEY))
     study_session.show_flash()
     study = study_session.open_study()
     if study is None:

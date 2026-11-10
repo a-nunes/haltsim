@@ -24,7 +24,7 @@ def demo(tmp_path):
 
 def t3(folder):
     app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["screen"] = "T3 Contrato"
+    app.session_state["screen"] = "contract"
     app.session_state["study_dir"] = str(folder)
     return app.run()
 

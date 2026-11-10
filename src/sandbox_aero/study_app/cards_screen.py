@@ -14,9 +14,9 @@ from sandbox_aero.study.config import PROCEDURES
 from sandbox_aero.study.protocol_gates import card_pendings
 from sandbox_aero.study.protocol_registry import card_label, export_a3_config, new_card
 from sandbox_aero.study.protocol_schema import CARD_FIELDS, parameter_parts
-from sandbox_aero.study_app import forms, gate_panel, study_session
+from sandbox_aero.study_app import forms, gate_panel, navigation, study_session
 
-TITLE = "T2 Fichas"
+KEY = "cards"
 SECTION = "a2"
 GATE = 2
 CARDS = "metodos"
@@ -30,7 +30,7 @@ NO_ANSWER = "sem resposta"
 
 
 def render() -> None:
-    st.title(TITLE)
+    st.title(navigation.title(KEY))
     study_session.show_flash()
     study = study_session.open_study()
     if study is None:
