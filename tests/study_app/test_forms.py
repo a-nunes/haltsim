@@ -74,7 +74,7 @@ def test_a_list_of_integers_is_one_text_and_an_item_that_is_not_a_number_stays_f
     app = AppTest.from_function(draw_protocol_field, args=("used_seed_purposes", [0, 1, 4])).run()
     assert not app.exception
     (text,) = app.text_input
-    assert (text.label, text.value) == ("U08 Propósitos de semente já usados", "0; 1; 4")
+    assert (text.label, text.value) == ("U08 Sementes: propósitos de semente já usados", "0; 1; 4")
     assert app.markdown[-1].value == "[0, 1, 4]"
     text.set_value("0; 3; x").run()
     assert app.markdown[-1].value == "[0, 3, 'x']"

@@ -41,6 +41,12 @@ REMOVED_TERMS = (
     "bancada",
     "asapy-inspired",
     "três resultados",
+    "baseline",
+    "papel experimental",
+    "protocolo do a3",
+    "ficha do a2",
+    "a3 congelado",
+    "investigação t",
 )
 
 
@@ -139,8 +145,15 @@ def test_labels_and_help_use_glossary_terms():
     texts += [part.label for spec in ALL_FIELDS for part in spec.parts]
     texts += [json.dumps(spec.example, ensure_ascii=False) for spec in ALL_FIELDS]
     texts += [item.label for item in U_ITEMS]
+    texts += [source.value for source in Source]
     for text in texts:
         assert not [term for term in REMOVED_TERMS if term in text.lower()], text
+
+
+def test_form_labels_of_shared_items_start_with_the_name_of_their_contract_item():
+    names = {item.id: item.label for item in U_ITEMS}
+    for spec in PROTOCOL_FIELDS:
+        assert spec.label.startswith(names[spec.id]), spec.id
 
 
 def test_every_fuel_scenario_example_passes_its_own_validation():

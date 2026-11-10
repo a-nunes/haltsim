@@ -64,9 +64,7 @@ def test_t2_new_eligible_naive_fwci_card_without_justification_gives_pending_a2_
         "relative_epsilon",
         "confidence_level",
     ]
-    by_label(app.selectbox, "A2.06 Elegível à declaração de adequação (eligible_for_a5)").set_value(
-        True
-    )
+    by_label(app.selectbox, "A2.06 Elegibilidade para a declaração de adequação").set_value(True)
     by_label(app.selectbox, COMPATIBILITY).set_value("compativel")
     by_label(app.button, "Salvar").click().run()
     card = load_registry(demo / REGISTRY_FILE)["a2"]["metodos"][-1]

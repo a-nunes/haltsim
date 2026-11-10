@@ -159,10 +159,12 @@ def test_scenario_01_freeze_writes_the_frozen_config_markdown_and_manifest(
 def test_the_freeze_version_is_the_protocol_version_of_the_registry(tmp_path, registry, clean_tree):
     approvals = approve_all(registry)
 
-    with pytest.raises(ValueError, match=f"difere da versão do protocolo \\(U25\\): {VERSION}"):
+    with pytest.raises(
+        ValueError, match=f"difere da versão congelada do contrato \\(U25\\): {VERSION}"
+    ):
         freeze(registry, approvals, out_dir=tmp_path / "v1", version="v1")
     registry["a3"]["execucao"]["protocol_version"] = " "
-    with pytest.raises(ValueError, match="Preencha a versão do protocolo"):
+    with pytest.raises(ValueError, match="Preencha a versão congelada do contrato"):
         freeze(registry, approvals, out_dir=tmp_path / "v1", version=" ")
     assert not (tmp_path / "v1").exists()
 

@@ -80,7 +80,7 @@ def _condition_values(config: StudyConfig) -> Iterator[DerivedValue]:
         )
         yield DerivedValue(
             "U10",
-            f"Régua do S2, condição {condition.name}",
+            f"Limite de aceitação da incerteza declarada, condição {condition.name}",
             "h ≤ d·(1+ε)",
             {"d": d, EPSILON: epsilon},
             bound,

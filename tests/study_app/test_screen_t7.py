@@ -133,7 +133,7 @@ def test_t7_a_run_config_other_than_the_frozen_a3_blocks_the_a5_with_the_core_me
     freeze_folder(study / "congelado" / "v2", registry, config)  # the newest is the default
     app = generated(study)
     (refusal,) = [text for text in texts(app.error) if "não foram gerados" in text]
-    assert "difere do A3 congelado" in refusal and "campaigns.count" in refusal
+    assert "difere do contrato congelado" in refusal and "campaigns.count" in refusal
     assert "bloqueia o A5" in refusal
     assert not (study / "relatorios").exists()
 

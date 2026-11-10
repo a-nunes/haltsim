@@ -239,7 +239,7 @@ def card_label(card: Mapping[str, Any], number: int) -> str:
     identifier = card.get("identifier")
     if isinstance(identifier, dict) and (identifier.get("label") or identifier.get("name")):
         return identifier.get("label") or identifier["name"]
-    return f"Cartão {number}"
+    return f"Ficha {number}"
 
 
 def _is_excluded(card: Mapping[str, Any]) -> bool:

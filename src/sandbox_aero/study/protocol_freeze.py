@@ -176,10 +176,12 @@ def freeze(
     """
     expected = frozen_version(registry)
     if expected is None:
-        raise ValueError("Preencha a versão do protocolo (a3.execucao.protocol_version, U25).")
+        raise ValueError(
+            "Preencha a versão congelada do contrato (a3.execucao.protocol_version, U25)."
+        )
     if version != expected:
         raise ValueError(
-            f"A versão {version} difere da versão do protocolo (U25): {expected}. "
+            f"A versão {version} difere da versão congelada do contrato (U25): {expected}. "
             "O congelamento usa a versão do registro."
         )
     status = approval_status(registry, approvals)

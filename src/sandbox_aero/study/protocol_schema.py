@@ -424,10 +424,10 @@ CARD_FIELDS: tuple[FieldSpec, ...] = (
     _a2(
         id="A2.02",
         key="role",
-        label="Papel experimental (method_role)",
-        help="Escolha o papel: candidato (candidate), referência de orçamento fixo "
-        "(fixed_budget_baseline) ou comparador de diagnóstico (diagnostic_baseline). O papel "
-        "não recomenda o método: a recomendação fica na declaração de adequação.",
+        label="Papel do método",
+        help="Escolha o papel: candidato, referência de orçamento fixo ou comparador de "
+        "diagnóstico. O papel não recomenda o método: a recomendação fica na declaração de "
+        "adequação.",
         item_class=ItemClass.DECISION,
         field_type=FieldType.ENUM,
         choices=tuple(sorted(METHOD_ROLES)),
@@ -459,7 +459,7 @@ CARD_FIELDS: tuple[FieldSpec, ...] = (
         label="Compatibilidade preliminar",
         help="Escolha compatível, incerta ou incompatível com o perfil, e justifique. Se for "
         "incerta, registre na justificativa a hipótese que o contrato avalia. Um método "
-        "incompativel_com_perfil não roda e fica entre os métodos excluídos.",
+        "incompatível com o perfil não roda e fica entre os métodos excluídos.",
         item_class=ItemClass.DECISION,
         field_type=FieldType.ENUM,
         section="§7.2, §8",
@@ -469,7 +469,7 @@ CARD_FIELDS: tuple[FieldSpec, ...] = (
     _a2(
         id="A2.06",
         key="eligible_for_a5",
-        label="Elegível à declaração de adequação (eligible_for_a5)",
+        label="Elegibilidade para a declaração de adequação",
         help="Diga se o método recebe declaração de adequação. Na justificativa, diga o "
         "objetivo avaliado.",
         item_class=ItemClass.DECISION,
@@ -523,7 +523,7 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
     _a3(
         id="U01",
         key="reference_sufficiency",
-        label="Suficiência e limites da referência",
+        label="Referência e suficiência: critério de suficiência e limites",
         help="Diga o critério de suficiência da referência r e os limites dela. O valor de r "
         "e o plano da referência ficam na configuração de execução.",
         item_class=ItemClass.DECISION,
@@ -535,7 +535,7 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
     _a3(
         id="U03",
         key="adverse_assumptions",
-        label="Pressuposto testado por condição adversa",
+        label="Condições adversas: pressuposto testado por condição",
         help="Para cada condição adversa, diga o pressuposto que ela testa. Defina antes da "
         "rodada. O modelo e a intensidade ficam na configuração de execução.",
         item_class=ItemClass.DECISION,
@@ -546,7 +546,7 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
     _a3(
         id="U08",
         key="used_seed_purposes",
-        label="Propósitos de semente já usados",
+        label="Sementes: propósitos de semente já usados",
         help="Liste os propósitos de semente das rodadas anteriores. A campanha principal usa "
         "um ramo novo e não reutiliza os planos dos pilotos.",
         item_class=ItemClass.DECISION,
@@ -557,7 +557,7 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
     _a3(
         id="U09",
         key="numeric_tolerances",
-        label="Tolerâncias numéricas",
+        label="Verificações técnicas: tolerâncias numéricas",
         help="Dê rtol e atol da comparação de repetição. Entradas, ids, chaves de fluxo, "
         "contagens e estados têm comparação exata.",
         item_class=ItemClass.DECISION,
@@ -569,7 +569,7 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
     _a3(
         id="U11",
         key="selection",
-        label="Seleção condicional e δ",
+        label="Preferências: seleção condicional e δ",
         help="Diga a regra de seleção entre os adequados e a diferença material δ. Fixe os "
         "dois antes da rodada.",
         item_class=ItemClass.DECISION,
@@ -676,10 +676,10 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
 
 
 class Source(StrEnum):
-    CARD = "ficha do A2"
+    CARD = "ficha do método (A2)"
     EXECUTION = "configuração de execução"
     CODE_RULE = "regra determinística no código"
-    PROTOCOL = "protocolo do A3"
+    PROTOCOL = "contrato (A3)"
     FREEZE = "automático no congelamento"
 
 
