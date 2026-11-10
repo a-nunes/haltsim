@@ -40,4 +40,36 @@ MESSAGES = {
     "progress.next": "Next step: {title} ({stage}).",
     "progress.go": "Go to {title}",
     "progress.complete": "Every stage is done. The adequacy declaration is on the {title} screen.",
+    "session.no_study": "No study is open. Open or copy a study on the {title} screen.",
+    "study.intro": (
+        "HaltSim is a synthetic evaluation environment. It applies the methodology to "
+        "choose stopping criteria for Monte Carlo campaigns."
+    ),
+    "study.stages": "A study goes through five stages:",
+    "study.copy_demo": "Copy the demonstration study",
+    "study.copy_demo_help": (
+        "The copy goes into a new folder inside {folder}. No study is overwritten."
+    ),
+    "study.list": "Studies in the work folder",
+    "study.list_empty": "The work folder has no studies yet.",
+    "study.other_options": "Other options",
+    "study.switch": "Open, create or copy another study",
+    "study.close": "Close study",
+    "study.closed": "Study closed: {name}.",
+    "study.opened": "Study opened: {name}.",
+    "study.created": "Study created: {name}.",
+    "study.open_path": "Open by folder",
+    "study.folder": "Study folder",
+    "study.folder_missing": "Enter the study folder.",
+    "study.open": "Open",
+    "study.new": "Create an empty study",
+    "study.new_folder": "New folder",
+    "study.new_folder_missing": "Enter the new folder.",
+    "study.create_empty": "Create empty study",
+    "study.copy_example": "Copy an example",
+    "study.example": "Example",
+    "study.example.demo": "Demonstration study",
+    "study.example.fuel": "Fuel consumption",
+    "study.copy_folder": "New work folder",
+    "study.copy": "Copy example",
 }

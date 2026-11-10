@@ -1,7 +1,8 @@
 """The open study of the session: its folder in ``st.session_state``, its files on disk.
 
-The session keeps only the folder path and screen messages. Every read goes to the
-files, which are the source of truth; a screen reads them again after it writes.
+The session keeps only the folder path and screen messages. The folder path is also in
+the page address (``?estudo=``), so a page reload keeps the study open. Every read goes to
+the files, which are the source of truth; a screen reads them again after it writes.
 """
 
 from dataclasses import dataclass
@@ -12,8 +13,11 @@ import streamlit as st
 
 from sandbox_aero.study.protocol_freeze import APPROVALS_FILE, load_approvals
 from sandbox_aero.study.protocol_registry import REGISTRY_FILE, load_registry, save_registry
+from sandbox_aero.study_app import navigation
+from sandbox_aero.study_app.i18n import t
 
 STUDY_DIR = "study_dir"
+STUDY_QUERY = "estudo"  # page address parameter with the open study folder
 FLASH = "flash"
 # Errors of an unreadable study: missing file, invalid JSON, unknown key.
 READ_ERRORS = (OSError, ValueError)
@@ -47,15 +51,35 @@ def read_error(folder: Path, error: Exception) -> str:
 
 
 def open_folder() -> Path | None:
+    """Folder of the open study; after a page reload it comes back from the page address."""
     folder = st.session_state.get(STUDY_DIR)
-    return Path(folder) if folder else None
+    if not folder:
+        folder = st.query_params.get(STUDY_QUERY)
+        if not folder:
+            return None
+        st.session_state[STUDY_DIR] = folder
+    if st.query_params.get(STUDY_QUERY) != folder:
+        st.query_params[STUDY_QUERY] = folder
+    return Path(folder)
+
+
+def set_open_folder(folder: Path) -> None:
+    """Make ``folder`` the open study of the session and of the page address."""
+    path = str(folder.expanduser().absolute())
+    st.session_state[STUDY_DIR] = path
+    st.query_params[STUDY_QUERY] = path
+
+
+def close_study() -> None:
+    st.session_state.pop(STUDY_DIR, None)
+    st.query_params.pop(STUDY_QUERY, None)
 
 
 def open_study() -> Study | None:
     """The open study, read from disk; None, with a visible message, if there is none."""
     folder = open_folder()
     if folder is None:
-        st.info("Nenhum estudo aberto. Abra, crie ou copie um estudo na tela T0 Estudo.")
+        st.info(t("session.no_study", title=navigation.title(navigation.STUDY)))
         return None
     try:
         return read_study(folder)

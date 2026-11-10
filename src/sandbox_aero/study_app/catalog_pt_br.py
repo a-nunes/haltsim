@@ -38,4 +38,36 @@ MESSAGES = {
     "progress.complete": (
         "Todas as etapas estão concluídas. A declaração de adequação está na tela {title}."
     ),
+    "session.no_study": "Nenhum estudo aberto. Abra ou copie um estudo na tela {title}.",
+    "study.intro": (
+        "O HaltSim é um ambiente sintético de avaliação. Ele aplica a metodologia para "
+        "escolher critérios de parada de campanhas Monte Carlo."
+    ),
+    "study.stages": "Um estudo passa por cinco etapas:",
+    "study.copy_demo": "Copiar o estudo de demonstração",
+    "study.copy_demo_help": (
+        "A cópia fica numa pasta nova, dentro de {folder}. Nenhum estudo é sobrescrito."
+    ),
+    "study.list": "Estudos na pasta de trabalho",
+    "study.list_empty": "A pasta de trabalho ainda não tem estudos.",
+    "study.other_options": "Outras opções",
+    "study.switch": "Abrir, criar ou copiar outro estudo",
+    "study.close": "Fechar estudo",
+    "study.closed": "Estudo fechado: {name}.",
+    "study.opened": "Estudo aberto: {name}.",
+    "study.created": "Estudo criado: {name}.",
+    "study.open_path": "Abrir pela pasta",
+    "study.folder": "Pasta do estudo",
+    "study.folder_missing": "Informe a pasta do estudo.",
+    "study.open": "Abrir",
+    "study.new": "Criar estudo vazio",
+    "study.new_folder": "Pasta nova",
+    "study.new_folder_missing": "Informe a pasta nova.",
+    "study.create_empty": "Criar estudo vazio",
+    "study.copy_example": "Copiar um exemplo",
+    "study.example": "Exemplo",
+    "study.example.demo": "Estudo de demonstração",
+    "study.example.fuel": "Consumo de combustível",
+    "study.copy_folder": "Pasta de trabalho nova",
+    "study.copy": "Copiar exemplo",
 }

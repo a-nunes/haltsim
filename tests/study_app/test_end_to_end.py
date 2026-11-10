@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from sandbox_aero.study import protocol_freeze
 from sandbox_aero.study.adequacy import RECOMMENDED_ACTION
+from sandbox_aero.study_app import study_screen
 from sandbox_aero.study_app.jobs import job_status
 
 ROOT = Path(__file__).parents[2]
@@ -68,13 +69,13 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
         return {"revision": "0123abc", "status_porcelain": "", "source_sha256": {}}
 
     monkeypatch.setattr(protocol_freeze, "code_provenance", clean_tree)
-    folder = tmp_path / "estudos" / "demonstracao"
+    monkeypatch.setattr(study_screen, "WORK_FOLDER", tmp_path / "estudos")
+    folder = tmp_path / "estudos" / "estudo-demonstracao"
     logs = folder / "logs"
     app = AppTest.from_file(str(MAIN), default_timeout=60).run()
 
-    # 1. T0: copy the example into a new work folder.
-    by_label(app.text_input, "Pasta de trabalho nova").set_value(str(folder))
-    by_label(app.button, "Copiar exemplo").click().run()
+    # 1. Study screen: copy the demonstration study into a new work folder.
+    by_label(app.button, "Copiar o estudo de demonstração").click().run()
     assert app.session_state["study_dir"] == str(folder)
 
     # 2. Gates 1 and 2: check and approve.

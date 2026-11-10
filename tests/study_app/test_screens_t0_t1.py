@@ -16,6 +16,7 @@ from sandbox_aero.study.protocol_registry import (
     load_registry,
     new_registry,
 )
+from sandbox_aero.study_app import study_screen
 
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
@@ -45,21 +46,51 @@ def texts(elements):
     return [element.value for element in elements]
 
 
-def test_study_screen_copies_the_demo_example_and_points_to_the_campaign_profile(tmp_path):
-    folder = tmp_path / "estudos" / "demo"
+@pytest.fixture
+def work(tmp_path, monkeypatch):
+    """Work folder of the study screen inside ``tmp_path``, never in ``outputs/``."""
+    folder = tmp_path / "estudos"
+    monkeypatch.setattr(study_screen, "WORK_FOLDER", folder)
+    return folder
+
+
+def test_demo_copy_takes_a_free_folder_and_points_to_the_campaign_profile(work):
+    taken = work / "estudo-demonstracao"
+    create_study(new_registry(), taken)
     app = app_at("study")
-    by_label(app.text_input, "Pasta de trabalho nova").set_value(str(folder))
-    by_label(app.button, "Copiar exemplo").click().run()
+    by_label(app.button, "Copiar o estudo de demonstração").click().run()
     assert not app.exception
+    folder = work / "estudo-demonstracao-2"
+    assert load_registry(taken / REGISTRY_FILE) == new_registry()  # nothing overwritten
     assert load_registry(folder / REGISTRY_FILE) == load_registry(DEMO)
     assert app.session_state["study_dir"] == str(folder)
+    assert any("Estudo criado: estudo-demonstracao-2." in text for text in texts(app.success))
     state = app.table[0].value.set_index("Tela")
     assert state.loc["Perfil da campanha", "Situação"] == "pendente"
     assert state.loc["Contrato de evidência", "Situação"] == "concluída"
     assert any("Próximo passo: Perfil da campanha (Etapa 1" in text for text in texts(app.info))
 
 
-def test_t0_creates_an_empty_study_and_refuses_an_existing_folder(tmp_path):
+def test_the_study_list_opens_a_study_that_a_reload_keeps_and_close_clears(work):
+    for name in ("alfa", "beta"):
+        create_study(new_registry(), work / name)
+    app = app_at("study")
+    by_label(app.button, "beta").click().run()
+    assert app.session_state["study_dir"] == str(work / "beta")
+    reloaded = AppTest.from_file(str(MAIN), default_timeout=30)
+    reloaded.query_params.update(app.query_params)  # a page reload keeps only the address
+    reloaded.session_state["screen"] = "study"
+    reloaded.run()
+    assert reloaded.session_state["study_dir"] == str(work / "beta")
+    assert "Estudo aberto: beta" in texts(reloaded.subheader)
+    by_label(reloaded.button, "Fechar estudo").click().run()
+    assert not reloaded.exception
+    assert "study_dir" not in reloaded.session_state
+    assert "estudo" not in reloaded.query_params
+    assert any("Estudo fechado: beta." in text for text in texts(reloaded.success))
+
+
+def test_t0_creates_an_empty_study_and_refuses_an_existing_folder(tmp_path, work):
     folder = tmp_path / "novo"
     app = app_at("study")
     by_label(app.text_input, "Pasta nova").set_value(str(folder))
@@ -71,7 +102,7 @@ def test_t0_creates_an_empty_study_and_refuses_an_existing_folder(tmp_path):
     assert any("já existe" in text for text in texts(app.error))
 
 
-def test_t0_open_of_a_registry_with_an_unknown_key_shows_the_key(tmp_path):
+def test_t0_open_of_a_registry_with_an_unknown_key_shows_the_key(tmp_path, work):
     registry = new_registry()
     registry["a1"]["chave_extra"] = 1
     (tmp_path / REGISTRY_FILE).write_text(json.dumps(registry), encoding="utf-8")
