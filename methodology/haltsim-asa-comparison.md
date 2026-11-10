@@ -107,7 +107,7 @@ Cada batch rende cerca de 4,5 execuções/s no radar, com qualquer chunk. O teto
 
 ### Valores medidos nas rodadas finais
 
-Cada valor vem de medição direta. O que não foi coletado aparece como lacuna ([rodadas finais](../docs/decisions/2026-10-30-rodadas-finais.md), item 7).
+Cada valor vem de medição direta, exceto os marcados como estimados (separação do consumo por condição, abaixo). O que não foi coletado aparece como lacuna ([rodadas finais](../docs/decisions/2026-10-30-rodadas-finais.md), item 7).
 
 Fontes: `time-*.txt`, `campaign.log` e `disk.txt` do HaltSim; `*-events.jsonl`, `*-summary.json` e `*-costs.json` do ASA; `manifest-asa.md` de cada cenário; `rodada-final-20261030-haltsim-recursos.md`.
 
@@ -116,7 +116,7 @@ Fontes: `time-*.txt`, `campaign.log` e `disk.txt` do HaltSim; `*-events.jsonl`, 
 | Saída | Etapa | Chamadas do modelo | Tempo de relógio | CPU (s) | Pico de RSS | Disco | Vazão |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Consumo | Referência, 3 condições | 838.057 | 3 min 19 s | 190,7 | 862 MiB | 160 MB | 4.217/s |
-| Consumo | Campanhas, nominal | 6.297.489 | 46 min 14 s | lacuna | lacuna | 4,2 GB | 2.270/s |
+| Consumo | Campanhas, nominal | 6.297.489 | 46 min 14 s | 2.747,0 (estimada) | lacuna | 4,2 GB | 2.270/s |
 | Consumo | Campanhas, 3 condições | 28.233.295 | 2 h 51 min 12 s | 10.160,6 | 180 MiB | 20 GB | 2.749/s |
 | Consumo | Avaliação, 3 condições | — | 4 s | 5,2 | 198 MiB | — | — |
 | Erro do 1º míssil | Referência | 56.472 | 11 s | 9,9 | 202 MiB | 4,9 MB | 5.020/s |
@@ -130,6 +130,21 @@ Fontes: `time-*.txt`, `campaign.log` e `disk.txt` do HaltSim; `*-events.jsonl`, 
 | Distância da detecção | Avaliação | — | 5 s | 5,9 | 173 MiB | — | — |
 
 Cada critério roda o modelo nas próprias amostras. Por isso, as chamadas somam os 11 critérios. As amostras distintas por condição são 2.540 × `n_max`.
+
+**Separação do consumo por condição (estimativas registradas em 09/11/2026):**
+
+No consumo, a referência, as campanhas e a avaliação rodaram as 3 condições em sequência, cada etapa num só processo. Só os totais das etapas foram medidos. A separação abaixo é estimada:
+
+- **Referência:** o tempo de cada condição é a diferença entre os `completed_at` das suas etapas em `reference/<condição>/<etapa>/manifest.json`. O início é o fim do processo (`time-reference.txt`) menos o tempo de relógio. Sobram 0,7 s de encerramento.
+- **Campanhas, relógio:** medido por condição no `campaign.log`.
+- **Campanhas, CPU:** medida só para as 3 condições juntas (10.160,6 s). O processo usou CPU em 98,9% do relógio. A CPU de cada condição é estimada pela fração do relógio das campanhas que ela ocupou.
+- **Avaliação (4 s):** cobre as 3 condições e não é separada.
+
+| Condição | Referência | Campanhas | Referência + campanhas | Fração do relógio das campanhas | CPU das campanhas (s), estimada |
+|---|---:|---:|---:|---:|---:|
+| Nominal | 40 s | 46 min 14 s | 46 min 53 s | 27,0% | 2.747,0 |
+| Cauda pesada | 1 min 54 s | 1 h 43 min 31 s | 1 h 45 min 25 s | 60,5% | 6.151,2 |
+| Dependência | 44 s | 21 min 15 s | 21 min 59 s | 12,4% | 1.262,4 |
 
 **ASA:**
 
@@ -163,13 +178,13 @@ O replay do consumo rodou sozinho. Os outros 3 rodaram juntos, em 3 processos.
 
 | Cenário | HaltSim: tempo | HaltSim: AsaCoins | ASA: tempo | ASA: AsaCoins | Razão de tempo ASA/HaltSim |
 |---|---:|---:|---:|---:|---:|
-| Consumo, nominal | 49 min 36 s | 0 | 23,88 h | [reservado: ASA] | 29 |
+| Consumo, nominal | 46 min 57 s | 0 | 23,88 h | [reservado: ASA] | 31 |
 | Engajamento, 2 saídas | 17 min 15 s | 0 | 7,04 h | [reservado: ASA] | 24 |
 | Radar | 14 min 23 s | 0 | 9,78 h | [reservado: ASA] | 41 |
-| **Total** | **1 h 21 min 14 s** | **0** | **40,70 h** | **[reservado: ASA]** | **30** |
+| **Total** | **1 h 18 min 35 s** | **0** | **40,70 h** | **[reservado: ASA]** | **31** |
 
 - O tempo soma referência, campanhas e avaliação. No ASA, ele exclui as pausas entre etapas.
-- No consumo, o HaltSim usa só a campanha nominal. A referência dele cobre as 3 condições, então o tempo fica superestimado.
+- No consumo, o HaltSim conta só a condição nominal: a referência e as campanhas dessa condição, pela separação acima, mais a avaliação, de 4 s, que cobre as 3 condições.
 - O ASA executa `n_max` inteiro em cada campanha. O HaltSim para cada critério no próprio `n`.
 - **Conferência do custo:** a soma das etapas até o fim das campanhas do radar dá [reservado: ASA] AsaCoins. O saldo caiu [reservado: ASA] AsaCoins, de [reservado: ASA] para [reservado: ASA]. A diferença de [reservado: ASA] AsaCoins não tem etapa atribuída. Os 200 controles da reexecução são candidatos. A reexecução dos 12 `timeout` do radar veio depois e custou [reservado: ASA] AsaCoin.
 
@@ -187,7 +202,7 @@ O replay do consumo rodou sozinho. Os outros 3 rodaram juntos, em 3 processos.
 
 1. As horas de preparação não foram medidas, nas 2 plataformas.
 2. A memória no ASA não entra na tabela: o serviço não expõe esse dado ao usuário (avaliação do autor, 03/11/2026).
-3. No consumo, CPU e RSS do HaltSim cobrem as 3 condições. O relógio da nominal vem do `campaign.log`.
+3. No consumo, CPU e RSS do HaltSim foram medidos só para as 3 condições juntas. A CPU por condição é estimada (separação acima); o RSS por condição não tem estimativa.
 
 ## 6. Resultado da comparação
 
