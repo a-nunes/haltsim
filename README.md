@@ -130,7 +130,7 @@ A condição sem referência `r` não roda: rode `study-reference` e depois `stu
 
 ## Assistente da metodologia (protótipo)
 
-O assistente é um app Streamlit local. Ele leva uma pessoa por um plano completo da metodologia, da tela T0 Estudo à tela T7 Resultados, sem terminal. Ele é um adaptador de entrada, como a CLI: só chama o módulo `study/`. A decisão está em [`docs/decisions/2026-10-25-prototipo-streamlit.md`](docs/decisions/2026-10-25-prototipo-streamlit.md).
+O assistente é um app Streamlit local. Ele leva uma pessoa por um plano completo da metodologia, da tela Estudo à tela Resultados e declaração de adequação, sem terminal. Ele é um adaptador de entrada, como a CLI: só chama o módulo `study/`. A decisão está em [`docs/decisions/2026-10-25-prototipo-streamlit.md`](docs/decisions/2026-10-25-prototipo-streamlit.md).
 
 ### Abrir e fechar o app
 
@@ -139,9 +139,8 @@ uv sync --all-groups
 uv run streamlit run src/sandbox_aero/study_app/main.py
 ```
 
-- Rode o comando na raiz do repositório. Só assim o Streamlit lê o `.streamlit/config.toml`. Esse arquivo limita o app a esta máquina (`localhost`) e desliga a telemetria do Streamlit.
-- O app abre em `http://localhost:8501`. Use a barra lateral para trocar de tela. A barra mostra o estado de aprovação de cada Gate.
-- Para fechar o app, pressione `Ctrl+C` no terminal.
+- Rode o comando na raiz do repositório. Só assim o Streamlit lê o `.streamlit/config.toml`. Esse arquivo limita o app a esta máquina (`localhost`), desliga a telemetria do Streamlit e define as cores do app.
+- O app abre em `http://localhost:8501`. Para fechar o app, pressione `Ctrl+C` no terminal.
 - O Streamlit fica no grupo de dependências `ui`. O `uv` instala os grupos `dev` e `ui` por padrão.
 
 Sem navegador (por exemplo, numa sessão remota) ou noutra porta:
@@ -151,42 +150,76 @@ uv run streamlit run src/sandbox_aero/study_app/main.py --server.headless true -
 curl -s localhost:8502/_stcore/health   # responde "ok" quando o app está no ar
 ```
 
+### Telas, etapas e idioma
+
+O app tem 8 telas. Cada tela pertence a uma etapa da metodologia:
+
+| Tela | Etapa |
+|---|---|
+| Estudo | antes das etapas |
+| Perfil da campanha | Etapa 1 · Caracterizar a campanha |
+| Fichas dos métodos | Etapa 2 · Classificar os métodos |
+| Contrato de evidência | Etapa 3 · Preparar o contrato |
+| Referência | Etapa 4 · Executar a avaliação |
+| Congelamento do contrato | Etapa 4 · Executar a avaliação |
+| Piloto e campanha principal | Etapa 4 · Executar a avaliação |
+| Resultados e declaração de adequação | Etapa 5 · Registrar os resultados e declarar a adequação |
+
+- A barra lateral lista as telas. Cada tela mostra a etapa e o estado: concluída, pendente ou precisa de revisão.
+- No topo de cada tela, uma linha mostra as 5 etapas. A etapa da tela aberta fica em negrito. Cada etapa diz o estado em palavras.
+- Os botões "Voltar" e "Seguir", no fim da tela, seguem a ordem da metodologia.
+- O seletor "Idioma", na barra lateral, troca a interface entre português e inglês. Os arquivos gerados (A1–A5) ficam em português.
+- Uma troca de tela descarta as mudanças não salvas. Enquanto a tela tem mudança não salva, a barra lateral e o fim da tela mostram um aviso. Clique em "Salvar" antes de trocar de tela.
+- Uma ação irreversível fica num bloco âmbar: aprovar um Gate, congelar o contrato, rodar a rodada piloto e rodar a campanha principal. O bloco diz o que a ação grava. O botão da ação fica dentro do bloco.
+
 <a id="plano-de-demonstracao"></a>
 
 ### Plano de demonstração, passo a passo
 
 Este roteiro usa o estudo de demonstração (`examples/estudo-demonstracao.json`). Ele percorre a metodologia inteira, e a execução leva menos de 1 minuto.
 
-1. **T0 Estudo:** abra a aba "Copiar exemplo" e escolha "Estudo de demonstração". Mantenha a pasta sugerida (`outputs/estudos/estudo-demonstracao`) ou digite outra. Clique em "Copiar exemplo".
-2. **T1 Perfil:** clique em "Conferir Gate 1". Digite o seu nome em "Nome de quem aprova" e clique em "Aprovar Gate 1".
-3. **T2 Fichas:** faça o mesmo com o Gate 2.
-4. **T3 Contrato:** leia os valores derivados e a visão U01–U28. A demonstração não pede edição.
-5. **T4 Referência e Gate 3:** clique em "Rodar referência" e espere cerca de 5 s. Clique em "Usar este r". Depois, confira e aprove o Gate 3.
-6. **T5 Congelamento:** clique em "Congelar".
-7. **T6 Execução:** clique em "Rodar campanha principal" e espere cerca de 15 s. Depois, clique em "Rodar avaliação".
-8. **T7 Resultados:** clique em "Gerar A4 e A5". Leia o resumo e as abas, ou baixe cada arquivo.
+1. **Estudo:** clique em "Copiar o estudo de demonstração". O app copia o estudo para uma pasta nova em `outputs/estudos/` e abre a cópia.
+2. **Estudo:** leia o progresso. Clique em "Ir para Perfil da campanha".
+3. **Perfil da campanha:** no bloco âmbar do Gate 1, digite o seu nome em "Nome de quem aprova". Clique em "Aprovar Gate 1".
+4. **Fichas dos métodos:** aprove o Gate 2 da mesma forma.
+5. **Contrato de evidência:** leia os valores derivados e os itens do contrato (U01–U28). A demonstração não pede edição.
+6. **Referência:** clique em "Rodar referência" e espere cerca de 5 s. Clique em "Usar este r".
+7. **Referência:** aprove o Gate 3 no bloco âmbar.
+8. **Congelamento do contrato:** marque a confirmação no bloco âmbar. Clique em "Congelar".
+9. **Piloto e campanha principal:** clique em "Rodar campanha principal" e espere cerca de 15 s.
+10. **Resultados e declaração de adequação:** clique em "Rodar avaliação" e espere cerca de 2 s.
+11. **Resultados e declaração de adequação:** clique em "Gerar registro (A4) e declaração (A5)".
+12. **Resultados e declaração de adequação:** leia a declaração de adequação no topo da tela. Abra "Arquivos do registro" para ler ou baixar os 4 arquivos.
 
-A T0 recusa uma pasta que já existe. Para repetir o roteiro, digite outra pasta.
+Cada cópia do estudo de demonstração recebe uma pasta nova. Para repetir o roteiro, clique de novo em "Copiar o estudo de demonstração".
 
 ### Fluxo geral do plano completo
 
 Use este fluxo para um estudo próprio:
 
-1. **T0 Estudo:** abra um estudo, crie um estudo vazio ou copie um exemplo para uma pasta de trabalho nova. A tela mostra os Gates e o próximo passo.
-2. **T1 Perfil:** preencha o A1, salve, confira o Gate 1 e aprove com o seu nome.
-3. **T2 Fichas:** edite as fichas dos métodos (A2), confira o Gate 2 e aprove.
-4. **T3 Contrato:** preencha a configuração de execução e os itens U do A3. A tela mostra os valores derivados e a visão U01–U28.
-5. **T4 Referência e Gate 3:** rode a referência das condições sem `r`, clique em "Usar este r", confira o Gate 3 e aprove.
-6. **T5 Congelamento:** congele o A3 numa pasta nova. A versão é a do protocolo (U25). O congelamento exige os Gates 1–3 válidos e a árvore Git limpa (U22).
-7. **T6 Execução:** rode a rodada piloto (opcional) e a campanha principal sobre o A3 congelado. Retome uma rodada interrompida ou com falha. Depois, avalie a campanha principal.
-8. **T7 Resultados:** escolha a avaliação concluída e clique em "Gerar A4 e A5". A tela mostra o resumo do A5 e as abas do A4, do A5, das expectativas × resultado (U26) e da avaliação da metodologia, com download.
+1. **Estudo:** copie o estudo de demonstração, ou abra "Outras opções". Lá, abra um estudo pela pasta, crie um estudo vazio ou copie um exemplo. Com um estudo aberto, a tela mostra o progresso e o próximo passo.
+2. **Perfil da campanha:** preencha o perfil da campanha (A1), salve, confira o Gate 1 e aprove com o seu nome.
+3. **Fichas dos métodos:** edite as fichas dos métodos (A2), confira o Gate 2 e aprove.
+4. **Contrato de evidência:** preencha a configuração de execução e os itens do contrato de evidência (A3). A tela mostra os valores derivados e os itens U01–U28.
+5. **Referência:** rode a referência das condições sem `r` e clique em "Usar este r". Depois, confira o Gate 3 e aprove.
+6. **Congelamento do contrato:** congele o contrato de evidência numa pasta nova. A versão é a versão congelada do contrato (U25). O congelamento exige os Gates 1–3 válidos e a árvore Git limpa (U22).
+7. **Piloto e campanha principal:** rode a rodada piloto (opcional) e a campanha principal sobre o contrato congelado. Retome uma rodada interrompida ou com falha.
+8. **Resultados e declaração de adequação:** avalie a campanha principal. Depois, gere o registro de resultados (A4) e a declaração de adequação (A5).
+
+A tela de resultados mostra primeiro a declaração de adequação de cada condição:
+
+- A seleção condicional e os candidatos adequados.
+- Uma tabela com cada candidato. Cada requisito (taxa de conclusão S1, incerteza declarada S2 e exatidão) mostra o resultado em palavras: atende, atende com tolerância, falha ou inconclusivo. A última coluna mostra o estado da declaração de adequação.
+- As ressalvas de cada candidato.
+
+Os 4 arquivos ficam em "Arquivos do registro": registro de resultados (A4), declaração de adequação (A5), expectativas × resultado (U26) e avaliação da metodologia. Cada aba tem um botão de download com o nome do documento.
 
 ### Regras que a interface aplica pelo núcleo
 
 - Uma aprovação perde a validade quando a seção aprovada muda.
 - Uma rodada piloto grava o propósito de semente novo no U08. Depois dela, a campanha principal fica bloqueada até uma entrada nova no U27 e um congelamento novo (v1.0, Etapa 4, piloto).
 - Os dados da rodada piloto não entram na avaliação final.
-- Uma divergência entre a rodada, a avaliação e o A3 congelado bloqueia o A5 (v1.0, §7.4). A T7 mostra a mensagem do núcleo e não grava nada.
+- Uma divergência entre a rodada, a avaliação e o A3 congelado bloqueia o A5 (v1.0, §7.4). A tela Resultados e declaração de adequação mostra a mensagem do núcleo e não grava nada.
 
 ### Pasta do estudo
 
@@ -210,7 +243,7 @@ Use uma pasta de trabalho fora do Git, por exemplo `outputs/estudos/<nome>/`. As
 Dois registros de estudo prontos ficam em `examples/`:
 
 - `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `methodology/fuel-route/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
-- `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela T4 calcular.
+- `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para a tela Referência calcular.
 - Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
 
 ### Testes lentos
@@ -218,7 +251,7 @@ Dois registros de estudo prontos ficam em `examples/`:
 Dois testes lentos rodam a execução de verdade e ficam fora da suíte padrão (marca `slow`):
 
 - `tests/study/test_protocol_runs.py`: referência, campanha, rodada piloto e avaliação do estudo de demonstração, pelo adaptador de processos (cerca de 30 s).
-- `tests/study_app/test_end_to_end.py`: o plano completo do estudo de demonstração, só pela interface, da T0 à T7 (cerca de 30 s). Ele termina com o A5 gerado.
+- `tests/study_app/test_end_to_end.py`: o plano completo do estudo de demonstração, só pela interface, da tela Estudo à tela Resultados e declaração de adequação (cerca de 30 s). Ele termina com o A5 gerado.
 
 Para rodar os testes lentos:
 
@@ -231,11 +264,12 @@ uv run pytest -m slow -q tests/study_app/test_end_to_end.py
 
 | Sintoma | Causa | O que fazer |
 |---|---|---|
-| A T5 recusa o congelamento por causa do U22 | O repositório tem mudança não commitada | Faça o commit da mudança ou guarde-a com nome (`git stash push -m <nome> <arquivo>`). Depois, congele de novo |
-| A T5 recusa a pasta nova | A pasta já existe dentro de `congelado/` | Digite outro nome em "Pasta nova, dentro de congelado/" |
+| O congelamento é recusado por causa do U22 | O repositório tem mudança não commitada | Faça o commit da mudança ou guarde-a com nome (`git stash push -m <nome> <arquivo>`). Depois, congele de novo |
+| O congelamento recusa a pasta nova | A pasta já existe dentro de `congelado/` | Digite outro nome em "Pasta nova, dentro de congelado/" |
 | O botão "Aprovar Gate" está desativado | A tela tem mudança não salva | Clique em "Salvar" e confira o Gate de novo |
+| Uma edição sumiu depois de trocar de tela | A troca de tela descarta as mudanças não salvas | Refaça a edição e clique em "Salvar" antes de trocar de tela |
 | Uma aprovação aparece como inválida | A seção aprovada mudou depois da aprovação | Confira e aprove o Gate de novo |
-| A campanha principal está bloqueada | O registro mudou depois do congelamento, por exemplo depois de uma rodada piloto | Registre a mudança no U27, aprove o Gate 3 de novo e congele numa pasta nova na T5 |
+| A campanha principal está bloqueada | O registro mudou depois do congelamento, por exemplo depois de uma rodada piloto | Registre a mudança no U27, aprove o Gate 3 de novo e congele numa pasta nova na tela Congelamento do contrato |
 | O estado de uma rodada não muda | A tela só se atualiza sozinha enquanto a rodada roda | Recarregue a página |
 | O app não abre em `localhost:8501` | Outro processo usa a porta 8501 | Use o endereço "Local URL" que o terminal mostra, feche o outro app ou rode com `--server.port 8502` |
 | Na primeira execução, o terminal pede um e-mail | É uma pergunta do próprio Streamlit | Pressione Enter, ou rode com `--server.headless true` |
