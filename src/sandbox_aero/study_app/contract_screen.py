@@ -64,6 +64,7 @@ def render() -> None:
     saved = study.registry[SECTION]
     key = f"{SECTION}.{st.session_state.get(REVISION, 0)}"
     execution = saved[EXECUTION] or {}
+    st.header(t("contract.content_header"))
     shown_execution, protocol = _execution_input(execution, saved[PROTOCOL] or {}, key=key)
     protocol = _protocol_input(study.registry, protocol, key=key)
     shown = {**saved, EXECUTION: shown_execution, PROTOCOL: protocol}
@@ -198,7 +199,7 @@ def _with_parts(spec: FieldSpec, conditions: list[Any]) -> FieldSpec:
 def _condition_actions(
     study: study_session.Study, conditions: list[Any], *, disabled: bool
 ) -> None:
-    st.subheader(t("contract.conditions_header"))
+    st.header(t("contract.conditions_header"))
     if st.button(t("contract.add_condition"), disabled=disabled):
         position = len(conditions) + 1
         _write_conditions(

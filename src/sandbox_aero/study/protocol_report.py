@@ -690,6 +690,59 @@ def a5_overview(summary: Mapping[str, Any]) -> str:
     return "\n".join([*_a5_table(summary), "", "Ressalvas:", "", *(caveats or ["- nenhuma."])])
 
 
+@dataclass(frozen=True)
+class CandidateVerdict:
+    """A5 declaration of one candidate in one condition, as a screen shows it.
+
+    ``state`` is the A5 state, or the reason when no A5 is emitted (for example,
+    ``technically_invalid``). ``requirements`` maps S1, S2 and accuracy to their outcome
+    (``meets``, ``meets_with_tolerance``, ``fails``, ``inconclusive``); an excluded method
+    has none.
+    """
+
+    label: str
+    state: str
+    selected: bool
+    tolerance_caveat: bool
+    limitations: tuple[str, ...]
+    requirements: dict[str, str]
+
+
+@dataclass(frozen=True)
+class ConditionVerdict:
+    """Conditional selection and candidate declarations of one condition."""
+
+    condition: str
+    winners: tuple[str, ...]  # labels of the selected candidates
+    adequate: tuple[str, ...]  # labels of the adequate candidates
+    candidates: tuple[CandidateVerdict, ...]
+
+
+def a5_verdict(summary: Mapping[str, Any]) -> tuple[ConditionVerdict, ...]:
+    """The A5 declarations of an evaluation in structured form: the same states, winners
+    and caveats as the A5 table, for a screen that shows them in its own language."""
+    labels = _labels(summary)
+    verdicts = []
+    for c in summary["conditions"]:
+        winners = tuple(labels[name] for name in c["selection"]["winners"])
+        candidates = tuple(
+            CandidateVerdict(
+                label=m["label"],
+                state=m["a5"]["state"] or m["a5"]["reason"],
+                selected=m["label"] in winners,
+                tolerance_caveat=TOLERANCE_CAVEAT in m["a5"]["limitations"],
+                limitations=tuple(m["a5"]["limitations"]),
+                requirements={
+                    name: entry["outcome"] for name, entry in m.get("requirements", {}).items()
+                },
+            )
+            for m in _a5_candidates(c)
+        )
+        adequate = tuple(v.label for v in candidates if v.state == ADEQUATE)
+        verdicts.append(ConditionVerdict(c["condition"], winners, adequate, candidates))
+    return tuple(verdicts)
+
+
 def _a5_table(summary: Mapping[str, Any]) -> list[str]:
     """A5 state per candidate and condition, and the selection winners (U11)."""
     conditions, labels = summary["conditions"], _labels(summary)

@@ -15,10 +15,12 @@ from sandbox_aero.study.protocol_report import (
     A5_FILE,
     EXPECTATIONS_FILE,
     METHODOLOGY_FILE,
+    a5_verdict,
     load_report_inputs,
     report_files,
     write_report,
 )
+from sandbox_aero.study.protocol_runs import evaluation_summary
 from sandbox_aero.study.run_outputs import artifact_hashes, write_new_json
 
 ROOT = Path(__file__).parents[2]
@@ -126,6 +128,18 @@ def test_demo_study_yields_the_four_files_with_one_a5_state_per_eligible_candida
     for label, by_condition in registry["a3"]["protocolo"]["prior_expectations"].items():
         assert f"| {label} | {by_condition['nominal']} |" in files[EXPECTATIONS_FILE]
     assert "## nominal" in files[METHODOLOGY_FILE]
+
+
+def test_the_structured_verdict_has_the_states_and_winners_of_the_a5_file(demo):
+    _, folders, inputs = demo
+    (nominal,) = a5_states(report_files(inputs, generated_on=TODAY)[A5_FILE])
+    (verdict,) = a5_verdict(evaluation_summary(folders["evaluation_dir"]))
+
+    assert verdict.condition == "nominal"
+    assert {c.label: c.state for c in verdict.candidates} == nominal
+    assert set(verdict.winners) <= set(verdict.adequate)
+    assert all(c.selected == (c.label in verdict.winners) for c in verdict.candidates)
+    assert {name for c in verdict.candidates for name in c.requirements} <= {"S1", "S2", "accuracy"}
 
 
 def test_u24_in_the_a5_is_the_text_of_the_frozen_registry(demo):

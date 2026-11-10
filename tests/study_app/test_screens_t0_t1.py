@@ -83,7 +83,7 @@ def test_the_study_list_opens_a_study_that_a_reload_keeps_and_close_clears(work)
     reloaded.session_state["screen"] = "study"
     reloaded.run()
     assert reloaded.session_state["study_dir"] == str(work / "beta")
-    assert "Estudo aberto: beta" in texts(reloaded.subheader)
+    assert "Estudo aberto: beta" in texts(reloaded.header)
     by_label(reloaded.button, "Fechar estudo").click().run()
     assert not reloaded.exception
     assert "study_dir" not in reloaded.session_state

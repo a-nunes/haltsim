@@ -29,6 +29,7 @@ from sandbox_aero.study_app import freeze_screen, jobs, navigation, study_sessio
 from sandbox_aero.study_app.formatting import number as number_text
 from sandbox_aero.study_app.formatting import study_path
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.page_style import irreversible_block
 
 KEY = "campaign"
 SECTION = "a3"
@@ -108,11 +109,13 @@ def _pilot(
 ) -> None:
     st.header(t("pilot.header"))
     st.write(t("pilot.intro"))
-    st.warning(t("pilot.warning", title=navigation.title(freeze_screen.KEY)))
     name = st.text_input(t("pilot.name", prefix=PILOT_PREFIX), str(number))
     count = st.number_input(t("pilot.count"), min_value=1, value=PILOT_CAMPAIGNS)
-    agreed = st.checkbox(t("pilot.agree"))
-    if not st.button(t("pilot.button"), disabled=not agreed):
+    with irreversible_block("pilot"):
+        st.markdown(t("pilot.warning", title=navigation.title(freeze_screen.KEY)))
+        agreed = st.checkbox(t("pilot.agree"))
+        clicked = st.button(t("pilot.button"), type="primary", disabled=not agreed)
+    if not clicked:
         return
     try:
         output = folders.pilot(name)
@@ -139,22 +142,24 @@ def _main_campaign(
         return
     st.write(t("campaign.intro"))
     name = st.text_input(t("campaign.name"), f"campanha-{number}")
-    st.markdown(
-        t(
-            "campaign.summary",
-            campaigns=number_text(frozen.campaign_count),
-            methods=frozen.method_count,
-            conditions=frozen.condition_count,
-            version=frozen.version,
-            folder=name,
+    with irreversible_block("campaign"):
+        st.markdown(
+            t(
+                "campaign.summary",
+                campaigns=number_text(frozen.campaign_count),
+                methods=frozen.method_count,
+                conditions=frozen.condition_count,
+                version=frozen.version,
+                folder=name,
+            )
         )
-    )
-    allowed = True
-    if completed := completed_main_runs(folders):
-        names = ", ".join(path.name for path in completed)
-        st.info(t("campaign.completed", runs=names))
-        allowed = st.checkbox(t("campaign.another"), key="campaign.another")
-    if not st.button(t("campaign.button"), type="primary", disabled=not allowed):
+        allowed = True
+        if completed := completed_main_runs(folders):
+            names = ", ".join(path.name for path in completed)
+            st.markdown(t("campaign.completed", runs=names))
+            allowed = st.checkbox(t("campaign.another"), key="campaign.another")
+        clicked = st.button(t("campaign.button"), type="primary", disabled=not allowed)
+    if not clicked:
         return
     try:
         args = campaign_command(frozen.config, folders.run(name))

@@ -9,6 +9,7 @@ from streamlit.testing.v1 import AppTest
 from sandbox_aero.study import protocol_freeze
 from sandbox_aero.study.adequacy import RECOMMENDED_ACTION
 from sandbox_aero.study_app import study_screen
+from sandbox_aero.study_app.formatting import demoted_headings
 from sandbox_aero.study_app.jobs import job_status
 
 ROOT = Path(__file__).parents[2]
@@ -114,4 +115,6 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
     states = a5_states(a5)
     assert set(states) == {"C03", "Naive", "AsaPy-inspired"}  # Fixed stays in the A4 only
     assert set(states.values()) <= set(RECOMMENDED_ACTION)
-    assert a5.strip() in texts(app.markdown)  # the A5 tab shows the file
+    # The A5 tab shows the file, its headings one level under the declaration (h2).
+    assert demoted_headings(a5, 2).strip() in texts(app.markdown)
+    assert any(text.startswith("Seleção condicional:") for text in texts(app.success))

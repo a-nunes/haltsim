@@ -20,6 +20,7 @@ from sandbox_aero.study.protocol_runs import StudyFolders
 from sandbox_aero.study_app import contract_screen, gate_panel, navigation, study_session
 from sandbox_aero.study_app.formatting import date_time, study_path
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.page_style import irreversible_block
 
 KEY = "freeze"
 MARKDOWN_SUFFIX = ".md"
@@ -81,11 +82,15 @@ def _freeze_form(
         )
         for gate, state in status.items()
     )
-    st.markdown(t("freeze.summary", version=version, gates=gates, folder=name))
-    confirmed = st.checkbox(t("freeze.confirm", version=version), key=f"freeze.confirm.{version}")
-    if not st.button(
-        t("freeze.button"), type="primary", disabled=not confirmed, key="freeze.button"
-    ):
+    with irreversible_block("freeze"):
+        st.markdown(t("freeze.summary", version=version, gates=gates, folder=name))
+        confirmed = st.checkbox(
+            t("freeze.confirm", version=version), key=f"freeze.confirm.{version}"
+        )
+        clicked = st.button(
+            t("freeze.button"), type="primary", disabled=not confirmed, key="freeze.button"
+        )
+    if not clicked:
         return
     try:
         out_dir = folders.frozen(name)

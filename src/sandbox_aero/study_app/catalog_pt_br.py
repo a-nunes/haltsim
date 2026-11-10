@@ -148,6 +148,8 @@ MESSAGES = {
     "campaign.button": "Rodar campanha principal",
     "reference.use": "Usar este r",
     "reference.in_use": "O contrato já usa este r na condição {condition}.",
+    "format.joined": "{first} e {last}",
+    "download.label": "{document} — {file}",
     "common.save": "Salvar",
     "common.yes": "Sim",
     "common.no": "Não",
@@ -273,11 +275,33 @@ MESSAGES = {
         "5 e §3). Antes de gerar, o HaltSim confere a avaliação contra o contrato congelado. "
         "Uma divergência bloqueia a declaração de adequação (metodologia v1.0, §7.4)."
     ),
+    "results.files": "Arquivos do registro: A4, A5, expectativas × resultado e metodologia",
+    "results.verdict.condition": "Condição: {condition}",
+    "results.verdict.selected": (
+        "Seleção condicional: {winners}. Candidatos adequados nesta condição: {adequate}."
+    ),
+    "results.verdict.no_winner": (
+        "Seleção condicional: nenhum vencedor. Nenhum candidato é adequado nesta condição."
+    ),
+    "results.verdict.candidate": "Candidato",
+    "results.verdict.state": "Declaração de adequação (A5)",
+    "results.verdict.selected_mark": "selecionado",
+    "results.verdict.caveats": "Ressalvas:",
+    "results.verdict.no_caveats": "nenhuma.",
+    "outcome.meets": "atende",
+    "outcome.meets_with_tolerance": "atende com tolerância",
+    "outcome.fails": "falha",
+    "outcome.inconclusive": "inconclusivo",
+    "a5.state.adequado_sob_condicoes_avaliadas": "adequado",
+    "a5.state.inadequado_sob_condicoes_avaliadas": "inadequado",
+    "a5.state.evidencia_insuficiente": "evidência insuficiente",
+    "a5.state.incompativel_com_perfil": "incompatível",
+    "a5.state.technically_invalid": "sem declaração (falha técnica)",
     "results.tab.a4": "Registro de resultados (A4)",
     "results.tab.a5": "Declaração de adequação (A5)",
     "results.tab.expectations": "Expectativas × resultado (U26)",
     "results.tab.methodology": "Avaliação da metodologia",
-    "results.evaluate.header": "1. Avaliar a campanha principal (início da Etapa 5)",
+    "results.evaluate.header": "Avaliar a campanha principal (início da Etapa 5)",
     "results.evaluate.none": (
         "Nenhuma campanha principal concluída. A avaliação usa só a campanha principal, "
         "porque os dados do piloto não entram na avaliação final. Rode a campanha na tela "
@@ -292,7 +316,7 @@ MESSAGES = {
     "results.evaluate.refused": "A avaliação não foi iniciada. {error}",
     "results.evaluate.started": "Avaliação {name} iniciada.",
     "results.evaluations": "Avaliações",
-    "results.record.header": "2. Registrar os resultados e declarar a adequação",
+    "results.record.header": "Declaração de adequação (A5)",
     "results.record.none": "Não há avaliação concluída. Avalie a campanha principal acima.",
     "results.record.evaluation": "Avaliação concluída",
     "results.record.frozen": "Contrato congelado da rodada",
@@ -306,8 +330,6 @@ MESSAGES = {
     ),
     "results.record.files": "Arquivos gerados em {folder}.",
     "results.record.language": "Os arquivos ficam em português.",
-    "results.record.overview": "Resumo da declaração de adequação (A5)",
-    "results.download": "Baixar {file}",
     "reference.intro": (
         "Rode a referência r das condições sem r (referência e suficiência, U01; metodologia "
         "v1.0, §10). Use o r do último estágio que atingiu a meta de precisão. Depois, "
@@ -385,6 +407,7 @@ MESSAGES = {
     "contract.section.conditions": "Condições",
     "contract.section.requirements": "Requisitos de adequação",
     "contract.section.campaigns": "Campanhas e sementes",
+    "contract.content_header": "Conteúdo do contrato",
     "contract.conditions_header": "Incluir ou remover condição",
     "contract.add_condition": "Incluir condição",
     "contract.condition_added": "Condição {number} incluída.",

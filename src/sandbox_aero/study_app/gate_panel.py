@@ -22,6 +22,7 @@ from sandbox_aero.study.protocol_freeze import (
 from sandbox_aero.study.protocol_schema import Pending
 from sandbox_aero.study_app.formatting import date_time
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.page_style import irreversible_block
 from sandbox_aero.study_app.study_session import Study, flash
 
 SHORT_HASH = 12  # hex digits of the section SHA-256 shown before an approval
@@ -58,7 +59,8 @@ def _approve_form(study: Study, gate: int, *, unsaved: bool) -> None:
     Name and button form one ``st.form``, so a single click sends the typed name.
     """
     digest = gate_section_hash(study.registry, gate)[:SHORT_HASH]
-    st.markdown(
+    block = irreversible_block(f"gate{gate}")
+    block.markdown(
         t(
             "gate.summary",
             gate=gate,
@@ -68,11 +70,11 @@ def _approve_form(study: Study, gate: int, *, unsaved: bool) -> None:
             hash=digest,
         )
     )
-    with st.form(f"gate{gate}.approval", border=False):
+    with block, st.form(f"gate{gate}.approval", border=False):
         approver = st.text_input(
             t("gate.approver"), key=f"gate{gate}.approver", help=t("gate.approver_help")
         )
-        sent = st.form_submit_button(t("gate.approve", gate=gate), disabled=unsaved)
+        sent = st.form_submit_button(t("gate.approve", gate=gate), type="primary", disabled=unsaved)
     if not sent:
         return
     if not approver.strip():

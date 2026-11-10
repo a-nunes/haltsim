@@ -152,6 +152,8 @@ MESSAGES = {
     "campaign.button": "Run main campaign",
     "reference.use": "Use this r",
     "reference.in_use": "The contract already uses this r for the {condition} condition.",
+    "format.joined": "{first} and {last}",
+    "download.label": "{document} — {file}",
     "common.save": "Save",
     "common.yes": "Yes",
     "common.no": "No",
@@ -279,11 +281,33 @@ MESSAGES = {
         "§3). Before it generates them, HaltSim checks the evaluation against the frozen "
         "contract. A divergence blocks the adequacy declaration (methodology v1.0, §7.4)."
     ),
+    "results.files": "Record files: A4, A5, expectations × result and methodology",
+    "results.verdict.condition": "Condition: {condition}",
+    "results.verdict.selected": (
+        "Conditional selection: {winners}. Adequate candidates in this condition: {adequate}."
+    ),
+    "results.verdict.no_winner": (
+        "Conditional selection: no winner. No candidate is adequate in this condition."
+    ),
+    "results.verdict.candidate": "Candidate",
+    "results.verdict.state": "Adequacy declaration (A5)",
+    "results.verdict.selected_mark": "selected",
+    "results.verdict.caveats": "Caveats:",
+    "results.verdict.no_caveats": "none.",
+    "outcome.meets": "meets",
+    "outcome.meets_with_tolerance": "meets with tolerance",
+    "outcome.fails": "fails",
+    "outcome.inconclusive": "inconclusive",
+    "a5.state.adequado_sob_condicoes_avaliadas": "adequate",
+    "a5.state.inadequado_sob_condicoes_avaliadas": "inadequate",
+    "a5.state.evidencia_insuficiente": "insufficient evidence",
+    "a5.state.incompativel_com_perfil": "incompatible",
+    "a5.state.technically_invalid": "no declaration (technical failure)",
     "results.tab.a4": "Results record (A4)",
     "results.tab.a5": "Adequacy declaration (A5)",
     "results.tab.expectations": "Expectations × result (U26)",
     "results.tab.methodology": "Methodology assessment",
-    "results.evaluate.header": "1. Evaluate the main campaign (start of Stage 5)",
+    "results.evaluate.header": "Evaluate the main campaign (start of Stage 5)",
     "results.evaluate.none": (
         "No main campaign is complete. The evaluation uses only the main campaign, because "
         "the pilot data do not enter the final evaluation. Run the campaign on the {title} "
@@ -298,7 +322,7 @@ MESSAGES = {
     "results.evaluate.refused": "The evaluation did not start. {error}",
     "results.evaluate.started": "Evaluation {name} started.",
     "results.evaluations": "Evaluations",
-    "results.record.header": "2. Record the results and declare adequacy",
+    "results.record.header": "Adequacy declaration (A5)",
     "results.record.none": "There is no completed evaluation. Evaluate the main campaign above.",
     "results.record.evaluation": "Completed evaluation",
     "results.record.frozen": "Frozen contract of the run",
@@ -314,8 +338,6 @@ MESSAGES = {
     "results.record.language": (
         "HaltSim writes these files in Portuguese, the language of the methodology."
     ),
-    "results.record.overview": "Adequacy declaration (A5) summary",
-    "results.download": "Download {file}",
     "reference.intro": (
         "Run the reference r of the conditions without r (reference and sufficiency, U01; "
         "methodology v1.0, §10). Use the r of the last stage that met the precision target. "
@@ -393,6 +415,7 @@ MESSAGES = {
     "contract.section.conditions": "Conditions",
     "contract.section.requirements": "Adequacy requirements",
     "contract.section.campaigns": "Campaigns and seeds",
+    "contract.content_header": "Contract content",
     "contract.conditions_header": "Add or remove a condition",
     "contract.add_condition": "Add condition",
     "contract.condition_added": "Condition {number} added.",

@@ -1,3 +1,5 @@
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -5,6 +7,7 @@ from streamlit.runtime.memory_media_file_storage import MemoryMediaFileStorage
 from streamlit.testing.v1 import AppTest
 
 from sandbox_aero.cli import main
+from sandbox_aero.study.adequacy import ADEQUATE
 from sandbox_aero.study.protocol_freeze import FROZEN_CONFIG, freeze_manifest
 from sandbox_aero.study.protocol_registry import (
     REGISTRY_FILE,
@@ -117,10 +120,11 @@ def test_t7_generates_the_four_files_in_a_new_folder_and_shows_the_a5_summary(st
         "declaração de adequação (A5) gerados em relatorios/avaliacao-1" in text
         for text in texts(app.success)
     )
-    summary = next(text for text in texts(app.markdown) if "| **Seleção condicional** |" in text)
+    assert any("Seleção condicional:" in text for text in texts(app.success) + texts(app.warning))
+    table = next(text for text in texts(app.markdown) if text.startswith("| Candidato |"))
     for label in CANDIDATES:
-        assert f"| {label} | " in summary
-    assert "Ressalvas:" in summary
+        assert f"| {label} | " in table or f"| **{label}** | " in table
+    assert any(text.startswith("**Ressalvas:**") for text in texts(app.markdown))
     assert [tab.label for tab in app.tabs] == [
         "Registro de resultados (A4)",
         "Declaração de adequação (A5)",
@@ -153,8 +157,59 @@ def test_t7_the_a5_download_holds_the_content_of_the_generated_file(study, monke
 
     monkeypatch.setattr(MemoryMediaFileStorage, "load_and_get_id", keep)
     app = generated(study)
-    url = by_label(app.download_button, f"Baixar {A5_FILE}").proto.url
+    url = by_label(app.download_button, f"Declaração de adequação (A5) — {A5_FILE}").proto.url
     content = stored[Path(url).stem]
     assert content.decode("utf-8") == (study / "relatorios" / "avaliacao-1" / A5_FILE).read_text(
         encoding="utf-8"
     )
+
+
+def with_demo_verdict(evaluation):
+    """The verdict of the full demonstration study (200 campaigns): C03 and Naive adequate,
+    C03 selected. The 4 test campaigns are too few for it, so the test writes it."""
+    path = evaluation / "summary.json"
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    (condition,) = summary["conditions"]
+    for method in condition["methods"]:
+        if method["label"] in ("C03", "Naive"):
+            method["a5"] = {**method["a5"], "state": ADEQUATE, "limitations": []}
+            method["requirements"] = {
+                name: {**entry, "outcome": "meets"}
+                for name, entry in method["requirements"].items()
+            }
+    winner = next(m["name"] for m in condition["methods"] if m["label"] == "C03")
+    condition["selection"]["winners"] = [winner]
+    path.write_text(json.dumps(summary), encoding="utf-8")
+
+
+def test_t7_the_verdict_comes_first_with_the_adequate_candidates_and_word_chips(study):
+    """The A5 verdict opens the screen: the selection and the adequate candidates, then one
+    chip per requirement and A5 state, each with its word, and the files by name."""
+    generated(study)
+    with_demo_verdict(study / "avaliacoes" / "avaliacao-1")
+    app = app_at(study)
+    assert not app.exception
+    headers = texts(app.header)
+    assert headers.index("Declaração de adequação (A5)") < headers.index(
+        "Avaliar a campanha principal (início da Etapa 5)"
+    )
+    assert texts(app.success)[0] == (
+        "Seleção condicional: C03. Candidatos adequados nesta condição: C03 e Naive."
+    )
+    table = next(text for text in texts(app.markdown) if text.startswith("| Candidato |"))
+    assert "| **C03** | :green-badge[:material/check: atende] |" in table
+    assert table.count(":green-badge[:material/check_circle: adequado]") == 2
+    assert "adequado] · **selecionado** |" in table
+    words = {word for word in re.findall(r"-badge\[:material/\w+: ([^\]]+)\]", table)}
+    assert words <= {"atende", "atende com tolerância", "falha", "inconclusivo"} | {
+        "adequado",
+        "inadequado",
+        "evidência insuficiente",
+        "incompatível",
+    }
+    assert [b.label for b in app.download_button] == [
+        f"Registro de resultados (A4) — {A4_FILE}",
+        f"Declaração de adequação (A5) — {A5_FILE}",
+        f"Expectativas × resultado (U26) — {EXPECTATIONS_FILE}",
+        f"Avaliação da metodologia — {METHODOLOGY_FILE}",
+    ]

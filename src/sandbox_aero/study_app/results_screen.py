@@ -1,10 +1,12 @@
-"""Results screen (v1.0, Etapa 5): evaluate the main campaign, then record the results.
+"""Results screen (v1.0, Etapa 5): the adequacy declaration first, then the evaluation.
 
 The evaluation runs ``study-evaluate`` on a completed main campaign, in its own process.
 The core checks a completed evaluation against the frozen contract and writes four
 Markdown files into a new folder, ``relatorios/<avaliacao>/``: the results record (A4), the
 adequacy declaration (A5), expectations × result (U26) and the methodology assessment. A
-divergence blocks the A5 (v1.0, §7.4).
+divergence blocks the A5 (v1.0, §7.4). Once the files exist, the screen opens with the
+verdict of the A5: the conditional selection, then each candidate with its requirement
+outcomes and its A5 state as chips (word, icon and color).
 """
 
 from collections.abc import Sequence
@@ -13,13 +15,21 @@ from pathlib import Path
 
 import streamlit as st
 
+from sandbox_aero.study.adequacy import (
+    ADEQUATE,
+    INADEQUATE,
+    INCOMPATIBLE,
+    INSUFFICIENT_EVIDENCE,
+    NO_A5_TECHNICALLY_INVALID,
+)
 from sandbox_aero.study.protocol_freeze import frozen_manifests
 from sandbox_aero.study.protocol_report import (
     A4_FILE,
     A5_FILE,
     EXPECTATIONS_FILE,
     METHODOLOGY_FILE,
-    a5_overview,
+    ConditionVerdict,
+    a5_verdict,
     generate_report,
 )
 from sandbox_aero.study.protocol_runs import (
@@ -29,6 +39,7 @@ from sandbox_aero.study.protocol_runs import (
     evaluate_command,
     evaluation_summary,
 )
+from sandbox_aero.study.requirement_rules import FAILS, INCONCLUSIVE, MEETS, MEETS_WITH_TOLERANCE
 from sandbox_aero.study_app import (
     execution_screen,
     freeze_screen,
@@ -36,7 +47,7 @@ from sandbox_aero.study_app import (
     navigation,
     study_session,
 )
-from sandbox_aero.study_app.formatting import number, study_path
+from sandbox_aero.study_app.formatting import demoted_headings, joined, number, study_path
 from sandbox_aero.study_app.i18n import PT_BR, language, t
 
 KEY = "results"
@@ -46,6 +57,23 @@ TABS = {
     EXPECTATIONS_FILE: "results.tab.expectations",
     METHODOLOGY_FILE: "results.tab.methodology",
 }
+REQUIREMENTS = ("S1", "S2", "accuracy")
+# Chip of a requirement outcome and of an A5 state: badge color and Material icon.
+OUTCOME_CHIPS = {
+    MEETS: ("green", "check"),
+    MEETS_WITH_TOLERANCE: ("orange", "check"),
+    FAILS: ("red", "close"),
+    INCONCLUSIVE: ("gray", "remove"),
+}
+STATE_CHIPS = {
+    ADEQUATE: ("green", "check_circle"),
+    INADEQUATE: ("red", "cancel"),
+    INSUFFICIENT_EVIDENCE: ("gray", "help"),
+    INCOMPATIBLE: ("gray", "block"),
+    NO_A5_TECHNICALLY_INVALID: ("red", "error"),
+}
+OTHER_CHIP = ("gray", "remove")
+REPORT_HEADING_SHIFT = 2  # the report h1 sits under the h2 of the declaration: it becomes h3
 
 
 def render() -> None:
@@ -56,6 +84,10 @@ def render() -> None:
         return
     st.write(t("results.intro"))
     folders = StudyFolders(study.folder.absolute())
+    declared = bool(completed_evaluations(folders))
+    if declared:
+        _record(study, folders)  # the verdict comes first once an evaluation exists
+    st.header(t("results.evaluate.header"))
     frozen = execution_screen.select_frozen(folders)
     if frozen is None:
         return
@@ -69,7 +101,8 @@ def render() -> None:
         st.fragment(
             _show_evaluations, run_every=execution_screen.POLL_SECONDS if running else None
         )(folders, was_running=running)
-    _record(study, folders)
+    if not declared:
+        _record(study, folders)
 
 
 def _evaluate(
@@ -79,7 +112,6 @@ def _evaluate(
     *,
     position: int,
 ) -> None:
-    st.header(t("results.evaluate.header"))
     done = [
         row.folder.name
         for row in runs
@@ -168,20 +200,84 @@ def _generate(
 
 
 def _show_report(report: Path, evaluation: Path, *, study: Path) -> None:
-    st.caption(t("results.record.files", folder=study_path(report, study)))
-    if language() != PT_BR:
-        st.caption(t("results.record.language"))  # the core writes the files in Portuguese
-    st.subheader(t("results.record.overview"))
-    st.markdown(a5_overview(evaluation_summary(evaluation)))
-    labels = [t(key) for key in TABS.values()]
-    for tab, name in zip(st.tabs(labels), TABS, strict=True):
-        with tab:
-            text = (report / name).read_text(encoding="utf-8")
-            st.download_button(
-                t("results.download", file=name),
-                text,
-                file_name=name,
-                mime="text/markdown",
-                key=f"download.{name}",
-            )
-            st.markdown(text)
+    summary = evaluation_summary(evaluation)
+    if summary is not None:
+        for verdict in a5_verdict(summary):
+            _show_verdict(verdict)
+    with st.expander(t("results.files"), icon=":material/description:"):
+        st.caption(t("results.record.files", folder=study_path(report, study)))
+        if language() != PT_BR:
+            st.caption(t("results.record.language"))  # the core writes the files in Portuguese
+        labels = [t(key) for key in TABS.values()]
+        for tab, (name, key) in zip(st.tabs(labels), TABS.items(), strict=True):
+            with tab:
+                text = (report / name).read_text(encoding="utf-8")
+                st.download_button(
+                    t("download.label", document=t(key), file=name),
+                    text,
+                    file_name=name,
+                    mime="text/markdown",
+                    icon=":material/download:",
+                    key=f"download.{name}",
+                )
+                st.markdown(demoted_headings(text, REPORT_HEADING_SHIFT))
+
+
+def _show_verdict(verdict: ConditionVerdict) -> None:
+    """Conditional selection of one condition, then each candidate with its chips."""
+    st.subheader(t("results.verdict.condition", condition=verdict.condition))
+    adequate = joined(verdict.adequate) or t("common.none")
+    if verdict.winners:
+        st.success(
+            t("results.verdict.selected", winners=joined(verdict.winners), adequate=adequate),
+            icon=":material/verified:",
+        )
+    else:
+        st.warning(t("results.verdict.no_winner"), icon=":material/report:")
+    header = [
+        t("results.verdict.candidate"),
+        *(t(f"requirement.{name}") for name in REQUIREMENTS),
+        t("results.verdict.state"),
+    ]
+    rows = [
+        [
+            f"**{candidate.label}**" if candidate.selected else candidate.label,
+            *(_outcome_chip(candidate.requirements.get(name)) for name in REQUIREMENTS),
+            _state_chip(candidate.state)
+            + (f" · **{t('results.verdict.selected_mark')}**" if candidate.selected else ""),
+        ]
+        for candidate in verdict.candidates
+    ]
+    st.markdown(_markdown_table(header, rows))
+    caveats = [
+        f"- {candidate.label}: {'; '.join(candidate.limitations)}."
+        for candidate in verdict.candidates
+        if candidate.limitations
+    ]
+    st.markdown(
+        "\n".join([f"**{t('results.verdict.caveats')}**", "", *caveats])
+        if caveats
+        else f"**{t('results.verdict.caveats')}** {t('results.verdict.no_caveats')}"
+    )
+
+
+def _outcome_chip(outcome: str | None) -> str:
+    if outcome is None:
+        return "—"  # an excluded method has no requirement outcome
+    color, icon = OUTCOME_CHIPS.get(outcome, OTHER_CHIP)
+    return _chip(color, icon, t(f"outcome.{outcome}") if outcome in OUTCOME_CHIPS else outcome)
+
+
+def _state_chip(state: str) -> str:
+    color, icon = STATE_CHIPS.get(state, OTHER_CHIP)
+    return _chip(color, icon, t(f"a5.state.{state}") if state in STATE_CHIPS else state)
+
+
+def _chip(color: str, icon: str, text: str) -> str:
+    """A Markdown badge: the word carries the meaning; icon and color repeat it."""
+    return f":{color}-badge[:material/{icon}: {text}]"
+
+
+def _markdown_table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
+    lines = [header, ["---"] * len(header), *rows]
+    return "\n".join("| " + " | ".join(cells) + " |" for cells in lines)

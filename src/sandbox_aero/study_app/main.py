@@ -1,6 +1,7 @@
 """Composition root, stage stepper and navigation of the methodology assistant."""
 
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 
@@ -12,13 +13,14 @@ from sandbox_aero.study_app import (
     execution_screen,
     freeze_screen,
     navigation,
+    page_style,
     profile_screen,
     reference_screen,
     results_screen,
     study_screen,
     study_session,
 )
-from sandbox_aero.study_app.i18n import LANGUAGE_KEY, LANGUAGES, PT_BR, t
+from sandbox_aero.study_app.i18n import LANGUAGE_KEY, LANGUAGES, PT_BR, language, t
 
 PROTOTYPE_VERSION = "0.2.0"
 SCREENS = {
@@ -37,11 +39,18 @@ SCREENS = {
 STATE_ICONS = {DONE: ":material/check_circle:", ATTENTION: ":material/error:"}
 PENDING_ICON = ":material/radio_button_unchecked:"
 STAGES = (1, 2, 3, 4, 5)
+ASSETS = Path(__file__).parent / "assets"
+LOGO, ICON = ASSETS / "haltsim-logo.svg", ASSETS / "haltsim-icon.svg"
 
 
 def main() -> None:
-    st.set_page_config(page_title=f"{t('app.name')} · {t('app.subtitle')}", layout="wide")
-    st.sidebar.title(t("app.name"))
+    st.set_page_config(
+        page_title=f"{t('app.name')} · {t('app.subtitle')}", page_icon=str(ICON), layout="wide"
+    )
+    page_style.apply_style()
+    st.logo(str(LOGO), icon_image=str(ICON), size="large")
+    # The logo image carries the name; this text gives it to a screen reader.
+    st.sidebar.html(f'<p class="hs-sr-only">{escape(t("app.name"))}</p>')
     st.sidebar.caption(t("app.subtitle"))
     st.sidebar.segmented_control(
         t("nav.language"),
@@ -50,6 +59,7 @@ def main() -> None:
         key=LANGUAGE_KEY,
         default=PT_BR,
     )
+    page_style.set_document_language(language())
     progress = _progress()
     states = {step.step: step.state for step in progress}
     choice = st.sidebar.radio(
@@ -89,21 +99,26 @@ def _with_icon(screen: str, states: dict[str, str]) -> str:
 
 
 def _stepper(choice: str, progress: tuple[StepState, ...]) -> None:
-    """Row of the five stages with their state; the stage of the open screen is current."""
+    """Connected circles of the five stages; the stage of the open screen is current.
+
+    Each stage states its name and its state in words, so color is never the only cue.
+    """
     items = []
     for number in STAGES:
         steps = [step for step in progress if step.stage == number]
         state = _stage_state(steps)
-        current = " current" if navigation.stage(choice) == number else ""
+        current = navigation.stage(choice) == number
+        marker = ' aria-current="step"' if current else ""
         label = escape(t(f"stage.{number}"))
         status = escape(t(f"state.{state}"))
         items.append(
-            f'<li class="stage {state}{current}"><span class="number">{number}</span>'
-            f'<span class="name">{label}</span><span class="status">{status}</span></li>'
+            f'<li class="stage {state}{" current" if current else ""}"{marker}>'
+            f'<span class="number">{number}</span><span class="name">{label}</span>'
+            f'<span class="status">{status}</span></li>'
         )
     st.html(
         f'<nav aria-label="{escape(t("nav.progress"))}"><ol class="stepper">{"".join(items)}'
-        f"</ol></nav>{STEPPER_STYLE}"
+        "</ol></nav>"
     )
 
 
@@ -128,21 +143,6 @@ def _footer(choice: str) -> None:
         if index < len(order) - 1:
             following = order[index + 1]
             navigation.go_button(following, t("nav.forward", title=navigation.title(following)))
-
-
-STEPPER_STYLE = """<style>
-.stepper{display:flex;gap:.5rem;list-style:none;margin:0 0 1rem;padding:0}
-.stepper .stage{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:.5rem;
-  padding:.5rem .75rem;border-radius:.5rem;border:1px solid rgba(49,51,63,.15)}
-.stepper .number{grid-row:span 2;align-self:center;font-weight:600;width:1.75rem;
-  height:1.75rem;border-radius:50%;display:grid;place-items:center;
-  border:1px solid rgba(49,51,63,.4)}
-.stepper .name{font-size:.875rem;font-weight:600;line-height:1.3}
-.stepper .status{font-size:.8125rem;color:rgb(49,51,63)}
-.stepper .done .number{background:rgb(49,51,63);color:#fff;border-color:transparent}
-.stepper .attention .number{border:2px solid #9a5b00}
-.stepper .current{border:2px solid rgb(49,51,63)}
-</style>"""
 
 
 if __name__ == "__main__":

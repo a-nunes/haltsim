@@ -55,7 +55,7 @@ def _start() -> None:
 
 
 def _show_open(folder: Path) -> None:
-    st.subheader(t("nav.open_study", name=folder.name))
+    st.header(t("nav.open_study", name=folder.name))
     st.caption(str(folder))
     study = study_session.open_study()
     if study is not None:

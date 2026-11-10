@@ -127,7 +127,7 @@ def test_t6_a_second_main_campaign_needs_the_confirmation(demo, started):
     app = app_at(demo)
     summary = "200 campanhas por condição × 4 método(s) × 1 condição(ões)"
     assert any(summary in text and "demonstracao-v1" in text for text in texts(app.markdown))
-    assert any("campanha principal concluída: campanha-1" in text for text in texts(app.info))
+    assert any("campanha principal concluída: campanha-1" in text for text in texts(app.markdown))
     assert by_label(app.button, "Rodar campanha principal").disabled
     by_label(app.text_input, "Nome da rodada da campanha principal").set_value("campanha-2")
     by_label(app.checkbox, "Rodar outra campanha principal").check().run()
@@ -140,7 +140,7 @@ def test_t6_pilot_records_its_seed_purpose_and_then_blocks_the_main_campaign(dem
     freeze_demo(demo)
     used = load_registry(demo / REGISTRY_FILE)["a3"]["protocolo"]["used_seed_purposes"]
     app = app_at(demo)
-    assert any("U08" in text and "U27" in text for text in texts(app.warning))
+    assert any("U08" in text and "U27" in text for text in texts(app.markdown))
     assert by_label(app.button, "Rodar rodada piloto").disabled
     app.checkbox[0].check().run()
     by_label(app.button, "Rodar rodada piloto").click().run()
