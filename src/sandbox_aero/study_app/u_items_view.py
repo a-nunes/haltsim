@@ -1,4 +1,4 @@
-"""Views of the evidence contract (A3) on T3: derived values and the items U01–U28.
+"""Views of the evidence contract (A3): derived values and the contract items U01–U28.
 
 Both views read the saved registry. The values, the sources and the pendings come from
 the core; this module only formats them.
@@ -14,10 +14,10 @@ from sandbox_aero.study.protocol_derived import derived_values
 from sandbox_aero.study.protocol_gates import CONFIG_ERRORS, check_gate3
 from sandbox_aero.study.protocol_registry import item_values
 from sandbox_aero.study.protocol_schema import U_ITEMS, Source, UItem
-from sandbox_aero.study_app.forms import BOOLEAN_LABELS
+from sandbox_aero.study_app.formatting import number
+from sandbox_aero.study_app.forms import yes_no
+from sandbox_aero.study_app.i18n import t
 
-TO_FILL = "a preencher"
-NO_PENDING = "nenhuma"
 VALUE_WIDTH = 120  # characters of a value in the U01–U28 table
 # Sources without a value in the registry: the table shows the kind of source instead.
 FIXED_SOURCES = (Source.CODE_RULE, Source.FREEZE)
@@ -26,27 +26,23 @@ _derived_values = st.cache_data(show_spinner=False)(derived_values)
 
 
 def show_derived_values(registry: Mapping[str, Any]) -> None:
-    st.header("Valores derivados")
-    st.caption(
-        "A ferramenta calcula cada valor pela regra, a partir do registro salvo. A pessoa "
-        "confere a regra e as entradas."
-    )
+    st.header(t("derived.header"))
+    st.caption(t("derived.help"))
     try:
         values = _derived_values(registry)
     except CONFIG_ERRORS as error:
-        st.error(
-            "Os valores derivados precisam de uma configuração de execução válida. "
-            f"{type(error).__name__}: {error}"
-        )
+        st.error(t("derived.invalid", error=f"{type(error).__name__}: {error}"))
         return
     st.table(
         [
             {
-                "Item": value.item,
-                "Valor": _text(value.value),
-                "Nome": value.name,
-                "Regra": value.rule,
-                "Entradas": "; ".join(f"{k} = {_text(v)}" for k, v in value.inputs.items()),
+                t("column.item"): value.item,
+                t("column.value"): _text(value.value),
+                t("column.name"): value.name,
+                t("derived.rule"): value.rule,
+                t("derived.inputs"): "; ".join(
+                    f"{k} = {_text(v)}" for k, v in value.inputs.items()
+                ),
             }
             for value in values
         ]
@@ -54,11 +50,8 @@ def show_derived_values(registry: Mapping[str, Any]) -> None:
 
 
 def show_u_items(registry: Mapping[str, Any]) -> None:
-    st.header("Visão U01–U28")
-    st.caption(
-        "Para cada item do A3: a fonte, o valor atual no registro salvo e as pendências do "
-        "Gate 3, inclusive as da referência r."
-    )
+    st.header(t("items.header"))
+    st.caption(t("items.help"))
     pendings: dict[str, list[str]] = {}
     for pending in check_gate3(registry):
         pendings.setdefault(pending.item, []).append(pending.message)
@@ -67,13 +60,14 @@ def show_u_items(registry: Mapping[str, Any]) -> None:
     st.table(
         [
             {
-                "Item": item.id,
-                "Nome": item.label,
-                "Fonte": " | ".join(
-                    f"{source.kind.value}: {', '.join(source.where)}" for source in item.sources
+                t("column.item"): item.id,
+                t("column.name"): item.label,
+                t("items.source"): " | ".join(
+                    f"{_source(source.kind)}: {', '.join(source.where)}" for source in item.sources
                 ),
-                "Valor atual": _current(item, item_values(registry, item)),
-                "Pendências": " ".join(pendings.get(item.id, ())) or NO_PENDING,
+                t("items.current"): _current(item, item_values(registry, item)),
+                t("gate.column.pendings"): " ".join(pendings.get(item.id, ()))
+                or t("items.no_pending"),
             }
             for item in U_ITEMS
         ]
@@ -87,15 +81,20 @@ def _current(item: UItem, values: dict[str, Any]) -> str:
         )
         return text if len(text) <= VALUE_WIDTH else f"{text[: VALUE_WIDTH - 1]}…"
     if all(source.kind in FIXED_SOURCES for source in item.sources):
-        return " | ".join(source.kind.value for source in item.sources)
-    return TO_FILL
+        return " | ".join(_source(source.kind) for source in item.sources)
+    return t("items.to_fill")
+
+
+def _source(kind: Source) -> str:
+    """Kind of source of a contract item, in the session language."""
+    return t(f"source.{kind.name}")
 
 
 def _text(value: Any) -> str:
     if isinstance(value, bool):
-        return BOOLEAN_LABELS[value]
-    if isinstance(value, float):
-        return f"{value:.6g}"
+        return yes_no(value)
+    if isinstance(value, int | float):
+        return number(value)
     if isinstance(value, tuple | list):
-        return ", ".join(map(_text, value)) or "nenhum"
+        return ", ".join(map(_text, value)) or t("common.none")
     return str(value)

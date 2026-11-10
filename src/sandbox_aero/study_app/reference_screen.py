@@ -18,7 +18,15 @@ from sandbox_aero.study.protocol_runs import (
     reference_in_use,
     reference_stages,
 )
-from sandbox_aero.study_app import contract_screen, gate_panel, jobs, navigation, study_session
+from sandbox_aero.study_app import (
+    contract_screen,
+    execution_screen,
+    gate_panel,
+    jobs,
+    navigation,
+    study_session,
+)
+from sandbox_aero.study_app.formatting import number, study_path
 from sandbox_aero.study_app.i18n import t
 
 KEY = "reference"
@@ -26,8 +34,8 @@ GATE = 3
 SECTION = "a3"
 JOB_PREFIX = "referencia-"  # job name of a reference run in the study logs
 POLL_SECONDS = 2.0
-NO_R = "sem r"
-STAGE_LABELS = {"preliminary": "preliminar", "final": "final"}
+EXTENSION = "extension-"  # prefix of an extension stage of the reference
+STAGES = ("preliminary", "final")
 
 
 def render() -> None:
@@ -36,20 +44,16 @@ def render() -> None:
     study = study_session.open_study()
     if study is None:
         return
-    st.write(
-        "Rode a referência r das condições sem r (U01, v1.0 §10). Use o r do último estágio "
-        "que atingiu a meta de precisão. Depois, confira o Gate 3 e peça a aprovação de uma "
-        "pessoa."
-    )
+    st.write(t("reference.intro"))
     folders = StudyFolders(study.folder.absolute())
     conditions = _conditions(study.registry)
     _show_conditions(conditions)
     runs = _runs(folders)
     missing = [str(c.get("name")) for c in conditions if c.get("reference") is None]
     if missing:
-        _start_run(study, folders, missing, number=len(runs) + 1)
+        _start_run(study, folders, missing, position=len(runs) + 1)
     elif conditions:
-        st.success("Todas as condições têm r.")
+        st.success(t("reference.all"))
     if runs:
         running = any(jobs.job_status(folders.logs, JOB_PREFIX + name).running for name in runs)
         # The fragment reads the files again while a run is going; the page stays usable.
@@ -63,42 +67,46 @@ def _conditions(registry: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _show_conditions(conditions: list[dict[str, Any]]) -> None:
-    st.header("Condições")
+    st.header(t("reference.conditions"))
     if not conditions:
-        screen = navigation.title(contract_screen.KEY)
-        st.info(f"O estudo não tem condições. Inclua as condições na tela {screen}.")
+        st.info(t("reference.no_conditions", title=navigation.title(contract_screen.KEY)))
         return
     rows = []
     for condition in conditions:
         reference = condition.get("reference") or {}
+        value = reference.get("value")
         rows.append(
             {
-                "Condição": str(condition.get("name")),
-                "r": str(reference.get("value", NO_R)),
-                "Fonte de r": str(reference.get("source", "—")),
+                t("reference.condition"): str(condition.get("name")),
+                "r": t("reference.no_r") if value is None else number(value),
+                t("reference.source"): str(reference.get("source", "—")),
             }
         )
     st.table(rows)
 
 
 def _start_run(
-    study: study_session.Study, folders: StudyFolders, missing: list[str], *, number: int
+    study: study_session.Study, folders: StudyFolders, missing: list[str], *, position: int
 ) -> None:
-    st.header("Rodar referência")
-    st.write(f"Condições sem r: {', '.join(missing)}.")
-    name = st.text_input("Nome da rodada de referência", f"ref-{number}")
-    if not st.button("Rodar referência", type="primary"):
+    st.header(t("reference.run.header"))
+    st.write(t("reference.missing", conditions=", ".join(missing)))
+    name = st.text_input(t("reference.run.name"), f"ref-{position}")
+    if not st.button(t("reference.run.button"), type="primary"):
         return
     try:
         args = reference_command(study.registry, folders.reference(name))
         log = jobs.start_job(args, jobs_dir=folders.logs, name=JOB_PREFIX + name)
     except FileExistsError:
-        st.error(f"A rodada de referência {name} já existe. Escolha outro nome.")
+        st.error(t("reference.run.exists", name=name))
+        return
+    except jobs.InvalidJobName:
+        st.error(t("process.invalid_name", job=JOB_PREFIX + name))
         return
     except ValueError as error:
-        st.error(f"A referência não foi iniciada. {error}")
+        st.error(t("reference.run.refused", error=error))
         return
-    study_session.flash(f"Referência {name} iniciada. O log fica em {log}.")
+    message = t("reference.run.started", name=name)
+    study_session.flash(t("process.log", message=message, log=study_path(log, folders.root)))
 
 
 def _runs(folders: StudyFolders) -> tuple[str, ...]:
@@ -110,10 +118,10 @@ def _show_runs(folders: StudyFolders, runs: tuple[str, ...]) -> None:
     study = study_session.open_study()  # a fragment rerun reads the registry again
     if study is None:
         return
-    st.header("Rodadas de referência")
+    st.header(t("reference.runs"))
     for name in reversed(runs):
         with st.container(border=True):
-            st.subheader(f"Rodada {name}")
+            st.subheader(t("reference.run.title", name=name))
             _show_job(jobs.job_status(folders.logs, JOB_PREFIX + name))
             for condition in _conditions(study.registry):
                 _show_stages(study, folders.reference(name), str(condition.get("name")), name)
@@ -121,30 +129,30 @@ def _show_runs(folders: StudyFolders, runs: tuple[str, ...]) -> None:
 
 def _show_job(status: jobs.JobStatus) -> None:
     if status.running:
-        st.info(f"O processo está rodando. A tela confere o estado a cada {POLL_SECONDS:g} s.")
+        st.info(t("process.running", seconds=number(POLL_SECONDS)))
     elif status.exit_code == 0:
-        st.success("O processo terminou sem erro.")
+        st.success(t("process.ok"))
     elif status.exit_code is None:
-        st.error("O processo parou sem código de saída. Veja o log.")
+        st.error(t("process.no_exit"))
     else:
-        st.error(f"O processo falhou com o código {status.exit_code}. Veja o log.")
-    st.caption("Últimas linhas do log")
-    st.code("\n".join(status.log_tail) or "(log vazio)", language=None)
+        st.error(t("process.failed", code=status.exit_code))
+    execution_screen.show_log(status)
 
 
 def _show_stages(study: study_session.Study, reference_dir: Path, condition: str, run: str) -> None:
     stages = reference_stages(reference_dir, condition)
     if not stages:
         return
-    st.markdown(f"**Condição {condition}:** último estágio concluído: {_label(stages[-1].name)}.")
+    st.markdown(t("reference.last_stage", condition=condition, stage=_label(stages[-1].name)))
+    met = {True: t("reference.target_met"), False: t("reference.target_missed")}
     st.table(
         [
             {
-                "Estágio": _label(stage.name),
-                "Execuções": stage.sample_count,
-                "Média": stage.mean,
-                "Semi-largura relativa": stage.relative_half_width,
-                "Meta de precisão": "atingida" if stage.precision_target_met else "não atingida",
+                t("reference.stage"): _label(stage.name),
+                t("reference.executions"): number(stage.sample_count),
+                t("reference.mean"): number(stage.mean),
+                t("reference.half_width"): number(stage.relative_half_width),
+                t("reference.target"): met[bool(stage.precision_target_met)],
             }
             for stage in stages
         ]
@@ -154,7 +162,7 @@ def _show_stages(study: study_session.Study, reference_dir: Path, condition: str
     except ValueError as error:
         st.caption(str(error))
         return
-    st.write(f"r = {stage.mean!r}, do estágio {_label(stage.name)}.")
+    st.write(t("reference.r", value=number(stage.mean), stage=_label(stage.name)))
     if reference_in_use(study.registry, condition, stage.summary_path):
         st.caption(t("reference.in_use", condition=condition))
     elif st.button(t("reference.use"), key=f"use-r.{run}.{condition}"):
@@ -165,11 +173,16 @@ def _use_r(study: study_session.Study, condition: str, summary_path: Path) -> No
     try:
         registry = fill_reference_from_summary(study.registry, condition, summary_path)
     except ValueError as error:
-        st.error(f"O r não foi preenchido. {error}")
+        st.error(t("reference.fill_refused", error=error))
         return
     if study_session.save_section(study, SECTION, registry[SECTION]):
-        study_session.flash(f"r da condição {condition} preenchido em {study.registry_path}.")
+        study_session.flash(
+            t("reference.filled", condition=condition, file=study.registry_path.name)
+        )
 
 
 def _label(stage: str) -> str:
-    return STAGE_LABELS.get(stage, stage.replace("extension-", "extensão "))
+    """Name of a reference stage: preliminar, final or extensão <k>."""
+    if stage.startswith(EXTENSION):
+        return t("reference.stage.extension", number=stage.removeprefix(EXTENSION))
+    return t(f"reference.stage.{stage}") if stage in STAGES else stage

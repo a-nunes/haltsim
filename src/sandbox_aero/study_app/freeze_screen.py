@@ -1,4 +1,4 @@
-"""T5 freeze screen: freeze the A3 in a new folder and show the manifests.
+"""Freeze screen: freeze the evidence contract (A3) in a new folder and show the manifests.
 
 The version is the protocol version of the registry (U25), so the screen does not ask
 for it. The freeze rules, the refusals and the manifest come from the core. The screen
@@ -18,6 +18,7 @@ from sandbox_aero.study.protocol_freeze import (
 )
 from sandbox_aero.study.protocol_runs import StudyFolders
 from sandbox_aero.study_app import contract_screen, gate_panel, navigation, study_session
+from sandbox_aero.study_app.formatting import date_time, study_path
 from sandbox_aero.study_app.i18n import t
 
 KEY = "freeze"
@@ -30,32 +31,27 @@ def render() -> None:
     study = study_session.open_study()
     if study is None:
         return
-    st.write(
-        "Congele o A3 numa pasta nova (v1.0 §11). O congelamento exige os Gates 1–3 "
-        "aprovados e válidos e a árvore Git limpa (U22). A versão é a versão do protocolo "
-        "(U25), da configuração de execução."
-    )
+    st.write(t("freeze.intro"))
     gate_panel.show_gate_states(study)
     folders = StudyFolders(study.folder.absolute())
     frozen = frozen_manifests(folders.frozen_root)
     version = frozen_version(study.registry)
     if version is None:
-        st.error(
-            "Falta a versão do protocolo (protocol_version, U25). Preencha a versão na tela "
-            f"{navigation.title(contract_screen.KEY)}."
-        )
+        st.error(t("freeze.no_version", title=navigation.title(contract_screen.KEY)))
     else:
         _freeze_form(study, folders, version, frozen)
     for number, (folder, manifest) in enumerate(reversed(frozen.items())):
-        _show_manifest(folder, manifest, expanded=number == 0)
+        _show_manifest(folder, manifest, study=study.folder, expanded=number == 0)
 
 
 def select_version(label: str, manifests: dict[Path, dict[str, Any]]) -> Path:
-    """Selector of a frozen A3 version, the newest first."""
+    """Selector of a frozen contract version, the newest first."""
     return st.selectbox(
         label,
         tuple(reversed(manifests)),
-        format_func=lambda path: f"Versão {manifests[path]['version']} ({path.name})",
+        format_func=lambda path: t(
+            "freeze.version_option", version=manifests[path]["version"], folder=path.name
+        ),
     )
 
 
@@ -74,10 +70,15 @@ def _freeze_form(
     if frozen:
         st.warning(t("freeze.new_version"))
     name = st.text_input(t("freeze.folder"), version)
-    st.caption(t("freeze.folder_help", folder=folders.frozen_root))
+    st.caption(t("freeze.folder_help"))
     status = approval_status(study.registry, study.approvals)
     gates = "\n".join(
-        t("freeze.gate", gate=gate, name=t(f"gate.{gate}.name"), state=state)
+        t(
+            "freeze.gate",
+            gate=gate,
+            name=t(f"gate.{gate}.name"),
+            state=gate_panel.approval_label(state),
+        )
         for gate, state in status.items()
     )
     st.markdown(t("freeze.summary", version=version, gates=gates, folder=name))
@@ -95,21 +96,24 @@ def _freeze_form(
     study_session.flash(t("freeze.done", version=version, folder=out_dir.name))
 
 
-def _show_manifest(folder: Path, manifest: dict[str, Any], *, expanded: bool) -> None:
-    with st.expander(f"Versão {manifest['version']}: {folder}", expanded=expanded):
-        st.markdown(f"Hash do A3 (SHA-256): `{manifest['a3_sha256']}`")
+def _show_manifest(folder: Path, manifest: dict[str, Any], *, study: Path, expanded: bool) -> None:
+    shown = study_path(folder, study)
+    with st.expander(
+        t("freeze.manifest", version=manifest["version"], folder=shown), expanded=expanded
+    ):
+        st.markdown(t("freeze.a3_hash", hash=manifest["a3_sha256"]))
         st.markdown(
-            f"Revisão do código: `{manifest['code']['revision']}`. "
-            f"Congelado em {manifest['created_at']}."
+            t(
+                "freeze.revision",
+                revision=manifest["code"]["revision"],
+                when=date_time(manifest["created_at"]),
+            )
         )
         hashes = {**manifest["files"], **manifest.get("repository_files", {})}
-        st.table([{"Arquivo": name, "SHA-256": digest} for name, digest in hashes.items()])
-        st.caption(
-            "Comando de tag sugerido. O HaltSim não roda comandos Git. Rode o comando no "
-            "terminal, se quiser a tag."
-        )
+        st.table([{t("freeze.file"): name, "SHA-256": digest} for name, digest in hashes.items()])
+        st.caption(t("freeze.tag_help"))
         st.code(manifest["suggested_tag_command"], language="bash")
-        st.caption(f"A1, A2 e A3 em Markdown, na pasta {folder}:")
+        st.caption(t("freeze.markdown", folder=shown))
         for name in (name for name in manifest["files"] if name.endswith(MARKDOWN_SUFFIX)):
             st.download_button(
                 name,

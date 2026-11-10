@@ -20,6 +20,7 @@ MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
 T7 = "results"
 CANDIDATES = ("C03", "Naive", "AsaPy-inspired")  # the eligible cards of the demonstration
+GENERATE = "Gerar registro (A4) e declaração (A5)"
 
 
 def demo_registry():
@@ -92,7 +93,7 @@ def texts(elements):
 
 def generated(folder):
     app = app_at(folder)
-    by_label(app.button, "Gerar A4 e A5").click().run()
+    by_label(app.button, GENERATE).click().run()
     assert not app.exception
     return app
 
@@ -102,7 +103,7 @@ def test_results_without_a_frozen_contract_shows_the_notice_and_no_action_button
     create_study(load_registry(DEMO), folder)
     app = app_at(folder)
     assert not app.exception
-    assert any("Não há A3 congelado" in text for text in texts(app.warning))
+    assert any("Não há contrato congelado" in text for text in texts(app.warning))
     assert not [button for button in app.button if not button.key.startswith("go.")]
 
 
@@ -112,7 +113,10 @@ def test_t7_generates_the_four_files_in_a_new_folder_and_shows_the_a5_summary(st
     assert sorted(p.name for p in report.iterdir()) == sorted(
         [A4_FILE, A5_FILE, EXPECTATIONS_FILE, METHODOLOGY_FILE]
     )
-    assert any("A4 e A5 gerados" in text for text in texts(app.success))
+    assert any(
+        "declaração de adequação (A5) gerados em relatorios/avaliacao-1" in text
+        for text in texts(app.success)
+    )
     summary = next(text for text in texts(app.markdown) if "| **Seleção condicional** |" in text)
     for label in CANDIDATES:
         assert f"| {label} | " in summary
@@ -123,7 +127,7 @@ def test_t7_generates_the_four_files_in_a_new_folder_and_shows_the_a5_summary(st
         "Expectativas × resultado (U26)",
         "Avaliação da metodologia",
     ]
-    assert not any(button.label == "Gerar A4 e A5" for button in app.button)
+    assert not any(button.label == GENERATE for button in app.button)
 
 
 def test_t7_a_run_config_other_than_the_frozen_a3_blocks_the_a5_with_the_core_message(study):

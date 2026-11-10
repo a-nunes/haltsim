@@ -25,7 +25,7 @@ MESSAGES = {
     "stage.5": "Record the results and declare adequacy",
     "screen.study": "Study",
     "screen.profile": "Campaign profile",
-    "screen.cards": "Method cards",
+    "screen.cards": "Method sheets",
     "screen.contract": "Evidence contract",
     "screen.reference": "Reference",
     "screen.freeze": "Contract freeze",
@@ -73,16 +73,16 @@ MESSAGES = {
     "study.copy_folder": "New work folder",
     "study.copy": "Copy example",
     "section.a1": "campaign profile (A1)",
-    "section.a2": "method cards (A2)",
+    "section.a2": "method sheets (A2)",
     "section.a3": "evidence contract (A3)",
-    "gate.title": "Gate {gate}: {name}",
+    "gate.title": "Gate {gate} · {name}",
     "gate.1.name": "sufficient profile",
     "gate.1.question": "is the profile enough to choose the methods?",
     "gate.2.name": "comparability and eligibility",
     "gate.2.question": (
         "do the candidates have a defined role and eligibility, and are they comparable?"
     ),
-    "gate.3.name": "freezable contract",
+    "gate.3.name": "contract ready to freeze",
     "gate.3.question": "is the contract complete, without depending on results?",
     "gate.question": "Question: {question}",
     "gate.unsaved": (
@@ -99,7 +99,7 @@ MESSAGES = {
         "A change in the section invalidates the approval."
     ),
     "gate.approver": "Approver name",
-    "gate.approver_help": "Type the name and press Enter. Then the approve button turns on.",
+    "gate.approver_help": "Type the name and click the approve button. One click is enough.",
     "gate.approve": "Approve Gate {gate}",
     "gate.approved": "Gate {gate} approved by {approver}. Section SHA-256: {hash}.",
     "gate.absent": "Gate {gate} approval: {state}. No person approved Gate {gate}.",
@@ -113,24 +113,24 @@ MESSAGES = {
     ),
     "freeze.header": "Freeze",
     "freeze.already": (
-        "Version {version} is already frozen. To freeze a new version, change the protocol "
-        "version (U25) on the {title} screen."
+        "Version {version} is already frozen. To freeze a new version, change the frozen "
+        "contract version (U25) on the {title} screen."
     ),
     "freeze.new_version": (
-        "This study already has a frozen version. A new version needs a new U27 entry (date, "
-        "change, reason and decision) and a new Gate 3 approval."
+        "This study already has a frozen version. A new version needs a new entry in the "
+        "amendments (U27), with date, change, reason and decision. It also needs a new Gate "
+        "3 approval."
     ),
     "freeze.folder": "New folder, inside congelado/",
-    "freeze.folder_help": "The congelado/ folder is in {folder}.",
+    "freeze.folder_help": "The congelado/ folder is inside the study folder.",
     "freeze.gate": "  - Gate {gate} ({name}): {state}",
     "freeze.summary": (
-        "**Check what you freeze.**\n\n"
-        "- Evidence contract (A3), protocol version (U25): **{version}**.\n"
-        "- Gate approvals:\n{gates}\n"
-        "- The freeze writes the new folder congelado/{folder}/ with the frozen configuration "
-        "(a3-config.json), A1, A2 and A3 in Markdown and the manifest with the SHA-256 "
-        "hashes.\n\n"
-        "Nothing is overwritten. After the freeze, the main campaign uses only this version."
+        "**Check what you freeze.**\n\n- Evidence contract (A3), frozen contract version "
+        "(U25): **{version}**.\n- Gate approvals:\n{gates}\n- The freeze writes the new "
+        "folder congelado/{folder}/. It receives the frozen configuration (a3-config.json), "
+        "the profile (A1), the method sheets (A2) and the contract (A3) in Markdown, and the "
+        "manifest with the SHA-256 hashes.\n\nNothing is overwritten. After the freeze, the "
+        "main campaign uses only this version."
     ),
     "freeze.confirm": "I confirm the freeze of the evidence contract at version {version}.",
     "freeze.button": "Freeze",
@@ -152,4 +152,326 @@ MESSAGES = {
     "campaign.button": "Run main campaign",
     "reference.use": "Use this r",
     "reference.in_use": "The contract already uses this r for the {condition} condition.",
+    "common.save": "Save",
+    "common.yes": "Yes",
+    "common.no": "No",
+    "common.none": "none",
+    "unnamed": "unnamed",
+    "column.item": "Item",
+    "column.value": "Value",
+    "column.name": "Name",
+    "approval.valid": "valid",
+    "approval.invalid": "invalid",
+    "approval.absent": "absent",
+    "gate.check": "Check Gate {gate}",
+    "gate.approver_missing": "Type the approver name. Then click Approve Gate {gate}.",
+    "gate.column": "Gate",
+    "gate.column.approval": "Approval",
+    "gate.column.pendings": "Pending items",
+    "gate.subject": "Gate {gate}",
+    "pendings.none": (
+        "{subject} has 0 pending items. The check covers presence, domain and consistency. A "
+        "person still gives the approval."
+    ),
+    "pendings.some": "{subject} has {count} pending item(s).",
+    "freeze.intro": (
+        "Freeze the evidence contract (A3) in a new folder (methodology v1.0, §11). The "
+        "freeze needs Gates 1–3 approved and valid. It also needs a clean Git tree (clean "
+        "commit, U22). The version comes from the frozen contract version (U25) in the "
+        "execution configuration."
+    ),
+    "freeze.no_version": (
+        "The frozen contract version (protocol_version, U25) is missing. Fill in the version "
+        "on the {title} screen."
+    ),
+    "freeze.version_option": "Version {version} ({folder})",
+    "freeze.manifest": "Version {version}: {folder}",
+    "freeze.a3_hash": "Contract (A3) SHA-256: `{hash}`",
+    "freeze.revision": "Code revision: `{revision}`. Frozen on {when}.",
+    "freeze.file": "File",
+    "freeze.tag_help": (
+        "Suggested tag command. HaltSim runs no Git command. If you want the tag, run the "
+        "command in a terminal."
+    ),
+    "freeze.markdown": (
+        "Profile (A1), method sheets (A2) and contract (A3) in Markdown, in the {folder} folder:"
+    ),
+    "frozen.none": (
+        "There is no frozen contract. Stage 4 runs only on a frozen contract. Freeze the "
+        "contract on the {title} screen."
+    ),
+    "frozen.in_use": "Frozen contract in use",
+    "frozen.blocked": "Stage 4 is blocked. {error}",
+    "frozen.summary": (
+        "Frozen contract version: **{version}**  \nContract (A3) SHA-256: `{hash}`  \nFrozen "
+        "configuration: `{config}`"
+    ),
+    "campaign.screen_intro": (
+        "Run Stage 4 on the frozen contract. The pilot run is optional. Then run the main "
+        "campaign. You can resume a run that stopped or failed. Each run goes in a separate "
+        "process, and the screen stays free."
+    ),
+    "pilot.header": "1. Pilot run (optional)",
+    "pilot.intro": (
+        "The pilot run is exploratory (methodology v1.0, Stage 4, pilot). It runs a few "
+        "campaigns, with its own seed purpose. The pilot data do not enter the final "
+        "evaluation."
+    ),
+    "pilot.warning": (
+        "Before you run it: the pilot run records its new seed purpose in the seeds (U08, "
+        "used_seed_purposes). This changes the contract, and the Gate 3 approval becomes "
+        "invalid. After the pilot, the main campaign is blocked. To unblock it, record the "
+        "change in the amendments (U27) and freeze a new version on the {title} screen."
+    ),
+    "pilot.name": "Pilot run name (the folder starts with {prefix})",
+    "pilot.count": "Campaigns of the pilot run",
+    "pilot.agree": (
+        "I understand that, after the pilot, the main campaign needs a new frozen contract."
+    ),
+    "pilot.button": "Run pilot",
+    "pilot.exists": "The pilot run {name} already exists. Choose another name.",
+    "pilot.refused": "The pilot run did not start. {error}",
+    "pilot.started": "Pilot run {name} started.",
+    "campaign.header": "2. Main campaign",
+    "campaign.blocked": "The main campaign is blocked. {error}",
+    "campaign.name": "Main campaign run name",
+    "campaign.refused": "The main campaign did not start. {error}",
+    "campaign.started": "Main campaign {name} started.",
+    "runs.header": "Runs",
+    "runs.none": "No run started in this study.",
+    "runs.title": "{kind}: {name}",
+    "run.kind.pilot": "Pilot run (exploratory)",
+    "run.kind.main": "Main campaign",
+    "run.kind.evaluation": "Evaluation",
+    "run.exit_code": " Exit code: {code}.",
+    "run.state": "State: {state}.{exit}",
+    "run.state.running": "running",
+    "run.state.done": "done",
+    "run.state.failed": "failed",
+    "run.state.interrupted": "interrupted",
+    "run.progress": (
+        "Completed campaign–method pairs: {pairs} (campaigns per condition: {campaigns}).  "
+        "\nElapsed time: {seconds} s."
+    ),
+    "run.manifest_error": "Error in the run manifest: {error}",
+    "run.folder": "Folder: {folder}",
+    "log.tail": "Last lines of the log",
+    "log.empty": "(empty log)",
+    "resume.header": "3. Resume a run",
+    "resume.none": "No stopped or failed run to resume.",
+    "resume.intro": (
+        "study-resume continues the campaign run from the point where it stopped or failed."
+    ),
+    "resume.button": "Resume {run}",
+    "resume.started": "Resume of {run} started.",
+    "process.exists": "The process {job} already exists. Choose another name.",
+    "process.invalid_name": "Invalid process name: {job}. Use a plain name, without a slash.",
+    "process.refused": "The process did not start. {error}",
+    "process.log": "{message} The log is in {log}.",
+    "process.running": "The process is running. The screen checks the state every {seconds} s.",
+    "process.ok": "The process ended without error.",
+    "process.no_exit": "The process stopped without an exit code. See the log.",
+    "process.failed": "The process failed with code {code}. See the log.",
+    "results.intro": (
+        "Evaluate the main campaign. Then generate the results record (A4) and the adequacy "
+        "declaration (A5). HaltSim also generates the expectations × result (U26) and the "
+        "methodology assessment, which assesses the research (methodology v1.0, Stage 5 and "
+        "§3). Before it generates them, HaltSim checks the evaluation against the frozen "
+        "contract. A divergence blocks the adequacy declaration (methodology v1.0, §7.4)."
+    ),
+    "results.tab.a4": "Results record (A4)",
+    "results.tab.a5": "Adequacy declaration (A5)",
+    "results.tab.expectations": "Expectations × result (U26)",
+    "results.tab.methodology": "Methodology assessment",
+    "results.evaluate.header": "1. Evaluate the main campaign (start of Stage 5)",
+    "results.evaluate.none": (
+        "No main campaign is complete. The evaluation uses only the main campaign, because "
+        "the pilot data do not enter the final evaluation. Run the campaign on the {title} "
+        "screen."
+    ),
+    "results.evaluate.run": "Main campaign to evaluate",
+    "results.evaluate.name": "Evaluation name",
+    "results.evaluate.count": (
+        "Number of campaigns: {count}, equal to that of the frozen contract {version} (U14)."
+    ),
+    "results.evaluate.button": "Run evaluation",
+    "results.evaluate.refused": "The evaluation did not start. {error}",
+    "results.evaluate.started": "Evaluation {name} started.",
+    "results.evaluations": "Evaluations",
+    "results.record.header": "2. Record the results and declare adequacy",
+    "results.record.none": "There is no completed evaluation. Evaluate the main campaign above.",
+    "results.record.evaluation": "Completed evaluation",
+    "results.record.frozen": "Frozen contract of the run",
+    "results.record.folder": "The four files go into the new folder {folder}.",
+    "results.record.button": "Generate record (A4) and declaration (A5)",
+    "results.record.refused": (
+        "The results record (A4) and the adequacy declaration (A5) were not generated. {error}"
+    ),
+    "results.record.done": (
+        "Results record (A4) and adequacy declaration (A5) generated in {folder}."
+    ),
+    "results.record.files": "Files generated in {folder}.",
+    "results.record.language": (
+        "HaltSim writes these files in Portuguese, the language of the methodology."
+    ),
+    "results.record.overview": "Adequacy declaration (A5) summary",
+    "results.download": "Download {file}",
+    "reference.intro": (
+        "Run the reference r of the conditions without r (reference and sufficiency, U01; "
+        "methodology v1.0, §10). Use the r of the last stage that met the precision target. "
+        "Then check Gate 3 and ask a person for the approval."
+    ),
+    "reference.all": "Every condition has r.",
+    "reference.conditions": "Conditions",
+    "reference.no_conditions": "The study has no conditions. Add them on the {title} screen.",
+    "reference.condition": "Condition",
+    "reference.no_r": "no r",
+    "reference.source": "Source of r",
+    "reference.run.header": "Run the reference",
+    "reference.missing": "Conditions without r: {conditions}.",
+    "reference.run.name": "Reference run name",
+    "reference.run.button": "Run reference",
+    "reference.run.exists": "The reference run {name} already exists. Choose another name.",
+    "reference.run.refused": "The reference did not start. {error}",
+    "reference.run.started": "Reference {name} started.",
+    "reference.runs": "Reference runs",
+    "reference.run.title": "Run {name}",
+    "reference.last_stage": "**Condition {condition}:** last completed stage: {stage}.",
+    "reference.target_met": "met",
+    "reference.target_missed": "not met",
+    "reference.stage": "Stage",
+    "reference.executions": "Executions",
+    "reference.mean": "Mean",
+    "reference.half_width": "Relative half-width",
+    "reference.target": "Precision target",
+    "reference.r": "r = {value}, from the {stage} stage.",
+    "reference.fill_refused": "r was not filled in. {error}",
+    "reference.filled": "r of the {condition} condition filled in {file}.",
+    "reference.stage.preliminary": "preliminary",
+    "reference.stage.final": "final",
+    "reference.stage.extension": "extension {number}",
+    "contract.intro": (
+        "Fill in the evidence contract (A3; methodology v1.0, §7.3): the execution "
+        "configuration and the contract items. Save and run the pre-check. The reference r "
+        "and Gate 3 are on the {title} screen."
+    ),
+    "contract.unsaved": (
+        "There are unsaved changes. The derived values, the contract items and the pre-check "
+        "use the saved contract."
+    ),
+    "contract.saved": "Evidence contract (A3) saved in {file}.",
+    "precheck.header": "Pre-check",
+    "precheck.help": (
+        "The pre-check shows the Gate 3 pending items without those of the reference r. It "
+        "guides the filling. The check and the approval of Gate 3 are on the {title} screen."
+    ),
+    "precheck.button": "Check before the reference",
+    "precheck.subject": "The pre-check",
+    "contract.no_conditions": (
+        "The study has no conditions. Add the first one below the Save button."
+    ),
+    "contract.references": (
+        "The r of each condition comes from the reference, on the {title} screen. It only "
+        "shows here."
+    ),
+    "contract.r_missing": "missing: run it on the {title} screen",
+    "contract.condition_invalid": (
+        "Condition {number} is not an object: {value}. Remove the condition."
+    ),
+    "contract.condition": "Condition {number}: {name}",
+    "contract.requirements_help": (
+        "In each requirement, target is the target m and tolerance is the tolerance t. With "
+        "t = m, the requirement has a single threshold."
+    ),
+    "requirement.S1": "Completion rate (S1)",
+    "requirement.S2": "Declared uncertainty (S2)",
+    "requirement.accuracy": "Accuracy",
+    "contract.items": "Contract items outside the execution configuration",
+    "contract.items_help": "The seeds (U08) are in the {section} section.",
+    "contract.section.scenario": "Scenario and sampling",
+    "contract.section.reference_plan": "Reference plan",
+    "contract.section.conditions": "Conditions",
+    "contract.section.requirements": "Adequacy requirements",
+    "contract.section.campaigns": "Campaigns and seeds",
+    "contract.conditions_header": "Add or remove a condition",
+    "contract.add_condition": "Add condition",
+    "contract.condition_added": "Condition {number} added.",
+    "contract.condition_to_remove": "Condition to remove",
+    "contract.confirm_remove": "I confirm the removal of the condition, with its reference r",
+    "contract.remove_condition": "Remove condition",
+    "contract.condition_removed": "Condition {number} removed: {name}.",
+    "cards.intro": (
+        "Add one sheet per method (method sheets, A2; methodology v1.0, §7.2). Save, check "
+        "Gate 2 and ask a person for the approval."
+    ),
+    "cards.markdown_help": (
+        "A descriptive field takes the text or a reference to a Markdown file. Example: "
+        "methodology/fuel-route/a2-candidatos.md, §4 (decision D4)."
+    ),
+    "cards.list": "Sheets",
+    "cards.none": "The study has no sheets. Add the first sheet below.",
+    "cards.number": "No.",
+    "cards.state": "Status",
+    "cards.pendings": "{count} pending item(s)",
+    "cards.ok": "ok",
+    "cards.editing": "Sheet being edited",
+    "cards.card": "Sheet",
+    "cards.saved": "Sheet {name} saved in {file}.",
+    "cards.up": "Move up",
+    "cards.down": "Move down",
+    "cards.moved": "Sheet {name} moved to position {position}.",
+    "cards.confirm_remove": "I confirm the removal of the sheet {name}",
+    "cards.remove": "Remove sheet",
+    "cards.removed": "Sheet {name} removed.",
+    "cards.extra_parameters": (
+        "{keys}: not editable parameters of {method}. They leave the sheet when you save."
+    ),
+    "cards.add_header": "Add a sheet",
+    "cards.new_method": "Method of the new sheet",
+    "cards.add": "Add sheet",
+    "cards.added": "Sheet {number} added: {method}.",
+    "cards.comparison": "Comparison set",
+    "cards.comparison_help": (
+        "These methods run in the campaign (methods), in the order of the sheets. The "
+        "eligible ones receive the adequacy declaration. The comparators and the methods "
+        "that are not eligible stay only in the results record (A4)."
+    ),
+    "cards.excluded_help": (
+        "Excluded methods (excluded_methods): they do not run. The reason is the "
+        "justification of the preliminary compatibility (A2.05)."
+    ),
+    "cards.reason": "Reason",
+    "cards.no_methods": "No method runs.",
+    "cards.no_excluded": "No method is excluded.",
+    "cards.no_answer": "no answer",
+    "profile.intro": (
+        "Fill in the campaign profile (A1; methodology v1.0, §7.1). Save, check Gate 1 and "
+        "ask a person for the approval."
+    ),
+    "profile.saved": "Campaign profile (A1) saved in {file}.",
+    "derived.header": "Derived values",
+    "derived.help": (
+        "HaltSim computes each value by its rule, from the saved registry. A person checks "
+        "the rule and the inputs."
+    ),
+    "derived.invalid": "The derived values need a valid execution configuration. {error}",
+    "derived.rule": "Rule",
+    "derived.inputs": "Inputs",
+    "items.header": "Contract items (U01–U28)",
+    "items.help": (
+        "For each contract item: the source, the current value in the saved registry and the "
+        "Gate 3 pending items, including those of the reference r."
+    ),
+    "items.source": "Source",
+    "items.current": "Current value",
+    "items.no_pending": "none",
+    "items.to_fill": "to fill in",
+    "source.CARD": "method sheet (A2)",
+    "source.EXECUTION": "execution configuration",
+    "source.CODE_RULE": "deterministic rule in the code",
+    "source.PROTOCOL": "contract (A3)",
+    "source.FREEZE": "automatic at the freeze",
+    "session.no_registry": "The folder {folder} has no {file} file.",
+    "session.unreadable": "The study in {folder} cannot be read: {error}",
+    "session.not_saved": "The registry was not saved: {error}",
 }

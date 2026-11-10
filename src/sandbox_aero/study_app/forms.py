@@ -13,8 +13,9 @@ import streamlit as st
 
 from sandbox_aero.study.protocol_registry import JUSTIFICATIONS
 from sandbox_aero.study.protocol_schema import FieldSpec, FieldType, Part
+from sandbox_aero.study_app.i18n import t
 
-BOOLEAN_LABELS = {True: "Sim", False: "Não"}
+BOOLEANS = (True, False)
 LIST_SEPARATOR = ";"
 
 
@@ -150,7 +151,7 @@ def _control(
             return st.number_input(label, value=value, step=1, **common)
         case FieldType.BOOLEAN:
             # Three states: an absent answer stays None, so the Gate check reports it.
-            return _select(label, tuple(BOOLEAN_LABELS), value, format_func=_yes_no, **common)
+            return _select(label, BOOLEANS, value, format_func=yes_no, **common)
         case FieldType.ENUM:
             return _select(label, choices, value, **common)
         case FieldType.LIST if item_type is FieldType.ENUM:
@@ -228,8 +229,11 @@ def _select(label: str, options: tuple[Any, ...], value: Any, **kwargs: Any) -> 
     return st.selectbox(label, options, index=index, placeholder="Escolha", **kwargs)
 
 
-def _yes_no(option: Any) -> str:
-    return BOOLEAN_LABELS.get(option, str(option))
+def yes_no(option: Any) -> str:
+    """Sim or Não (Yes or No); a value that is not a boolean shows as it is."""
+    if isinstance(option, bool):
+        return t("common.yes") if option else t("common.no")
+    return str(option)
 
 
 def _example_text(spec: FieldSpec) -> str:

@@ -109,7 +109,7 @@ def test_t2_moves_and_removes_a_card_in_the_registry(demo):
 
 def test_t2_approval_without_gate_1_shows_the_refusal_of_the_core(demo):
     app = t2(demo)
-    by_label(app.text_input, "Nome de quem aprova").set_value("Teste").run()
+    by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
     by_label(app.button, "Aprovar Gate 2").click().run()
     assert not app.exception
     assert any("Aprove antes o Gate 1" in text for text in texts(app.error))

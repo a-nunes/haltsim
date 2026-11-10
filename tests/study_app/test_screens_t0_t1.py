@@ -145,9 +145,11 @@ def test_t1_approval_states_the_signed_section_and_needs_a_name(demo):
     app = app_at("profile", demo)
     digest = gate_section_hash(load_registry(demo / REGISTRY_FILE), 1)[:12]
     assert any("perfil suficiente" in text and digest in text for text in texts(app.markdown))
-    assert by_label(app.button, "Aprovar Gate 1").disabled
-    by_label(app.text_input, "Nome de quem aprova").set_value("Teste").run()
-    by_label(app.button, "Aprovar Gate 1").click().run()
+    by_label(app.button, "Aprovar Gate 1").click().run()  # one click, without a name
+    assert any("Digite o nome de quem aprova" in text for text in texts(app.error))
+    assert not (demo / APPROVALS_FILE).exists()
+    by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
+    by_label(app.button, "Aprovar Gate 1").click().run()  # one click sends the typed name
     assert not app.exception
     assert load_approvals(demo / APPROVALS_FILE)["1"]["approver"] == "Teste"
     assert any("Gate 1: válida" in text for text in texts(app.success))
@@ -167,4 +169,6 @@ def test_t1_unchanged_save_keeps_the_approval_and_a_change_invalidates_it(demo):
     assert not app.exception
     assert any("Gate 1: inválida" in text for text in texts(app.warning))
     assert "Perfil da campanha :material/error:" in app.sidebar.radio[0].options
-    assert by_label(app.button, "Aprovar Gate 1").disabled  # the approval form is back
+    assert not by_label(app.button, "Aprovar Gate 1").disabled  # the approval form is back
+    app.text_area(key="a1.quality_target").set_value("Mais uma meta.").run()
+    assert by_label(app.button, "Aprovar Gate 1").disabled  # unsaved changes: save first

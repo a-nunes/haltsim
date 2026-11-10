@@ -98,7 +98,7 @@ def test_t4_use_r_fills_the_registry_and_gate_3_has_no_pending(demo):
     assert reference["value"] == pytest.approx(1114.0)
     assert not Path(reference["source"]).is_absolute()
     assert (ROOT / reference["source"]).resolve() == summary.resolve()
-    assert app.table[0].value.set_index("Condição").loc["nominal", "r"] == str(reference["value"])
+    assert app.table[0].value.set_index("Condição").loc["nominal", "r"] == "1.114"  # pt-BR
     assert all(button.label != "Usar este r" for button in app.button)  # r is in use
     assert all(button.label != "Rodar referência" for button in app.button)
     by_label(app.button, "Conferir Gate 3").click().run()
@@ -109,7 +109,7 @@ def test_t4_approval_of_gate_3_without_gate_2_shows_the_core_refusal(demo):
     registry = load_registry(demo / REGISTRY_FILE)
     save_approvals(approve(registry, {}, 1, approver="Teste"), demo / APPROVALS_FILE)
     app = app_at(T4, demo)
-    by_label(app.text_input, "Nome de quem aprova").set_value("Teste").run()
+    by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
     by_label(app.button, "Aprovar Gate 3").click().run()
     assert not app.exception
     assert any("Aprove antes o Gate 2" in text for text in texts(app.error))

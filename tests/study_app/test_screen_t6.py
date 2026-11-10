@@ -104,7 +104,7 @@ def wait(jobs_dir, name, timeout=30.0):
 def test_t6_without_a_frozen_a3_shows_the_notice_and_no_run_button(demo):
     app = app_at(demo)
     assert not app.exception
-    assert any("Não há A3 congelado" in text for text in texts(app.warning))
+    assert any("Não há contrato congelado" in text for text in texts(app.warning))
     assert not [button for button in app.button if not button.key.startswith("go.")]
 
 
@@ -170,7 +170,7 @@ def test_t6_a_failed_process_shows_failed_with_the_exit_code_and_the_log(demo):
     assert not app.exception
     assert "Estado: falhou. Código de saída: 1." in texts(app.error)
     assert app.code[0].value == "linha 1\nerro técnico"
-    assert f"Pasta: {demo / 'rodadas' / 'campanha-1'}" in texts(app.caption)
+    assert "Pasta: rodadas/campanha-1" in texts(app.caption)  # relative to the study
     assert by_label(app.text_input, "Nome da rodada da campanha principal").value == "campanha-2"
 
 

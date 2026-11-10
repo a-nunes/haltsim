@@ -46,8 +46,8 @@ def read_study(folder: Path) -> Study:
 
 def read_error(folder: Path, error: Exception) -> str:
     if isinstance(error, FileNotFoundError):
-        return f"A pasta {folder} não tem o arquivo {REGISTRY_FILE}."
-    return f"Não foi possível ler o estudo em {folder}: {error}"
+        return t("session.no_registry", folder=folder, file=REGISTRY_FILE)
+    return t("session.unreadable", folder=folder, error=error)
 
 
 def open_folder() -> Path | None:
@@ -93,7 +93,7 @@ def save_section(study: Study, section: str, values: dict[str, Any]) -> bool:
     try:
         save_registry({**study.registry, section: values}, study.registry_path)
     except ValueError as error:
-        st.error(f"O registro não foi salvo: {error}")
+        st.error(t("session.not_saved", error=error))
         return False
     return True
 

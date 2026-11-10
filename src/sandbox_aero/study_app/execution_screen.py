@@ -26,6 +26,8 @@ from sandbox_aero.study.protocol_runs import (
     run_state,
 )
 from sandbox_aero.study_app import freeze_screen, jobs, navigation, study_session
+from sandbox_aero.study_app.formatting import number as number_text
+from sandbox_aero.study_app.formatting import study_path
 from sandbox_aero.study_app.i18n import t
 
 KEY = "campaign"
@@ -34,15 +36,17 @@ SECTION = "a3"
 RUN_JOB, RESUME_JOB, EVALUATION_JOB = "rodada-", "retomada-", "avaliacao-"
 POLL_SECONDS = 2.0
 PILOT_CAMPAIGNS = 3
-RUNNING, DONE, FAILED, INTERRUPTED = "rodando", "concluída", "falhou", "interrompida"
+RUNNING, DONE, FAILED, INTERRUPTED = "running", "done", "failed", "interrupted"
 STATE_STYLE = {RUNNING: st.info, DONE: st.success, FAILED: st.error, INTERRUPTED: st.warning}
+# Kinds of a row; the screen shows the name of each kind in the session language.
+PILOT, MAIN, EVALUATION = "pilot", "main", "evaluation"
 
 
 @dataclass(frozen=True)
 class JobRow:
     """One run or evaluation of the study, with the last process that worked on it."""
 
-    kind: str
+    kind: str  # PILOT, MAIN or EVALUATION
     folder: Path
     status: jobs.JobStatus
     run: RunState | None
@@ -63,11 +67,7 @@ def render() -> None:
     study = study_session.open_study()
     if study is None:
         return
-    st.write(
-        "Rode a Etapa 4 sobre o contrato congelado: a fase piloto, se quiser, e a fase "
-        "campanha principal. Retome uma rodada interrompida ou com falha. Cada rodada roda "
-        "num processo separado. A tela continua livre."
-    )
+    st.write(t("campaign.screen_intro"))
     folders = StudyFolders(study.folder.absolute())
     frozen = select_frozen(folders)
     if frozen is None:
@@ -84,21 +84,21 @@ def render() -> None:
 def select_frozen(folders: StudyFolders) -> FrozenA3 | None:
     manifests = frozen_manifests(folders.frozen_root)
     if not manifests:
-        st.warning(
-            "Não há A3 congelado. A Etapa 4 roda só sobre um A3 congelado. Congele o A3 na "
-            f"tela {navigation.title(freeze_screen.KEY)}."
-        )
+        st.warning(t("frozen.none", title=navigation.title(freeze_screen.KEY)))
         return None
-    folder = freeze_screen.select_version("A3 congelado em uso", manifests)
+    folder = freeze_screen.select_version(t("frozen.in_use"), manifests)
     try:
         frozen = frozen_a3(folder, manifests[folder])
     except ValueError as error:
-        st.error(f"A execução está bloqueada. {error}")
+        st.error(t("frozen.blocked", error=error))
         return None
     st.markdown(
-        f"Versão do A3 congelado: **{frozen.version}**  \n"
-        f"Hash do A3 (SHA-256): `{frozen.a3_sha256}`  \n"
-        f"Configuração congelada: `{frozen.config}`"
+        t(
+            "frozen.summary",
+            version=frozen.version,
+            hash=frozen.a3_sha256,
+            config=study_path(frozen.config, folders.root),
+        )
     )
     return frozen
 
@@ -106,56 +106,43 @@ def select_frozen(folders: StudyFolders) -> FrozenA3 | None:
 def _pilot(
     study: study_session.Study, folders: StudyFolders, frozen: FrozenA3, *, number: int
 ) -> None:
-    st.header("1. Rodada piloto (opcional)")
-    st.write(
-        "A rodada piloto é exploratória (v1.0, Etapa 4, piloto). Ela roda poucas "
-        "campanhas, com um propósito de semente próprio. Os dados do piloto não entram na "
-        "avaliação final (v1.0, Etapa 4)."
-    )
-    st.warning(
-        "Antes de rodar: a rodada piloto grava o propósito de semente novo no U08 "
-        "(used_seed_purposes). Isso muda o A3, e a aprovação do Gate 3 perde a validade. "
-        "Depois do piloto, a campanha principal fica bloqueada até você registrar a mudança "
-        "no U27 e congelar uma versão nova na tela "
-        f"{navigation.title(freeze_screen.KEY)} (v1.0, Etapa 4, "
-        "piloto)."
-    )
-    name = st.text_input(f"Nome da rodada piloto (a pasta começa com {PILOT_PREFIX})", str(number))
-    count = st.number_input("Campanhas da rodada piloto", min_value=1, value=PILOT_CAMPAIGNS)
-    agreed = st.checkbox("Entendo que, depois do piloto, a campanha principal exige um A3 novo.")
-    if not st.button("Rodar rodada piloto", disabled=not agreed):
+    st.header(t("pilot.header"))
+    st.write(t("pilot.intro"))
+    st.warning(t("pilot.warning", title=navigation.title(freeze_screen.KEY)))
+    name = st.text_input(t("pilot.name", prefix=PILOT_PREFIX), str(number))
+    count = st.number_input(t("pilot.count"), min_value=1, value=PILOT_CAMPAIGNS)
+    agreed = st.checkbox(t("pilot.agree"))
+    if not st.button(t("pilot.button"), disabled=not agreed):
         return
     try:
         output = folders.pilot(name)
         args, registry = pilot_command(study.registry, frozen.config, output, campaign_count=count)
     except FileExistsError:
-        st.error(f"A rodada piloto {name} já existe. Escolha outro nome.")
+        st.error(t("pilot.exists", name=name))
         return
     except ValueError as error:
-        st.error(f"A rodada piloto não foi iniciada. {error}")
+        st.error(t("pilot.refused", error=error))
         return
     # The seed purpose is recorded as used (U08) before the run starts.
     if study_session.save_section(study, SECTION, registry[SECTION]):
-        start_process(
-            args, folders, RUN_JOB + output.name, f"Rodada piloto {output.name} iniciada."
-        )
+        start_process(args, folders, RUN_JOB + output.name, t("pilot.started", name=output.name))
 
 
 def _main_campaign(
     study: study_session.Study, folders: StudyFolders, frozen: FrozenA3, *, number: int
 ) -> None:
-    st.header("2. Campanha principal")
+    st.header(t("campaign.header"))
     try:
         refuse_changed_registry(study.registry, frozen)
     except ValueError as error:
-        st.error(f"A campanha principal está bloqueada. {error}")
+        st.error(t("campaign.blocked", error=error))
         return
     st.write(t("campaign.intro"))
-    name = st.text_input("Nome da rodada da campanha principal", f"campanha-{number}")
+    name = st.text_input(t("campaign.name"), f"campanha-{number}")
     st.markdown(
         t(
             "campaign.summary",
-            campaigns=frozen.campaign_count,
+            campaigns=number_text(frozen.campaign_count),
             methods=frozen.method_count,
             conditions=frozen.condition_count,
             version=frozen.version,
@@ -172,59 +159,67 @@ def _main_campaign(
     try:
         args = campaign_command(frozen.config, folders.run(name))
     except ValueError as error:
-        st.error(f"A campanha principal não foi iniciada. {error}")
+        st.error(t("campaign.refused", error=error))
         return
-    start_process(args, folders, RUN_JOB + name, f"Campanha principal {name} iniciada.")
+    start_process(args, folders, RUN_JOB + name, t("campaign.started", name=name))
 
 
 def _show_rows(folders: StudyFolders) -> None:
     names = jobs.job_names(folders.logs)
     rows = run_rows(folders, names)
     _resume(folders, names, rows)
-    st.header("Rodadas")
+    st.header(t("runs.header"))
     if not rows:
-        st.info("Nenhuma rodada iniciada neste estudo.")
+        st.info(t("runs.none"))
     for row in reversed(rows):
-        show_row(row)
+        show_row(row, study=folders.root)
 
 
 def _resume(folders: StudyFolders, names: Sequence[str], rows: Sequence[JobRow]) -> None:
-    st.header("3. Retomar uma rodada")
+    st.header(t("resume.header"))
     stopped = [
         row for row in rows if row.state != RUNNING and row.run is not None and row.run.resumable
     ]
     if not stopped:
-        st.caption("Nenhuma rodada interrompida ou com falha para retomar.")
+        st.caption(t("resume.none"))
         return
-    st.write("O study-resume continua a rodada da campanha em que ela parou ou falhou.")
+    st.write(t("resume.intro"))
     for row in stopped:
         run = row.folder.name
-        if st.button(f"Retomar {run}", key=f"resume.{run}"):
+        if st.button(t("resume.button", run=run), key=f"resume.{run}"):
             job = f"{RESUME_JOB}{run}-{len(_resumes(names, run)) + 1}"
-            start_process(resume_command(row.folder), folders, job, f"Retomada de {run} iniciada.")
+            start_process(resume_command(row.folder), folders, job, t("resume.started", run=run))
 
 
-def show_row(row: JobRow) -> None:
+def show_row(row: JobRow, *, study: Path) -> None:
     with st.container(border=True):
-        st.subheader(f"{row.kind}: {row.folder.name}")
+        st.subheader(t("runs.title", kind=t(f"run.kind.{row.kind}"), name=row.folder.name))
         code = row.status.exit_code
-        exit_text = "" if code is None else f" Código de saída: {code}."
-        STATE_STYLE[row.state](f"Estado: {row.state}.{exit_text}")
+        exit_text = "" if code is None else t("run.exit_code", code=code)
+        STATE_STYLE[row.state](t("run.state", state=t(f"run.state.{row.state}"), exit=exit_text))
         if row.run is not None:
+            total = number_text(row.run.campaign_count)
             campaigns = ", ".join(
-                f"{condition} {done}/{row.run.campaign_count}"
+                f"{condition} {number_text(done)}/{total}"
                 for condition, done in row.run.completed_campaigns.items()
             )
             st.markdown(
-                f"Pares campanha–método concluídos: {row.run.completed_pairs} "
-                f"(campanhas por condição: {campaigns}).  \n"
-                f"Tempo decorrido: {row.run.elapsed_seconds:.1f} s."
+                t(
+                    "run.progress",
+                    pairs=number_text(row.run.completed_pairs),
+                    campaigns=campaigns,
+                    seconds=number_text(row.run.elapsed_seconds, decimals=1),
+                )
             )
             if row.run.error:
-                st.error(f"Erro no manifesto da rodada: {row.run.error}")
-        st.caption(f"Pasta: {row.folder}")
-        st.caption("Últimas linhas do log")
-        st.code("\n".join(row.status.log_tail) or "(log vazio)", language=None)
+                st.error(t("run.manifest_error", error=row.run.error))
+        st.caption(t("run.folder", folder=study_path(row.folder, study)))
+        show_log(row.status)
+
+
+def show_log(status: jobs.JobStatus) -> None:
+    st.caption(t("log.tail"))
+    st.code("\n".join(status.log_tail) or t("log.empty"), language=None)
 
 
 def run_rows(folders: StudyFolders, names: Sequence[str]) -> list[JobRow]:
@@ -235,11 +230,7 @@ def run_rows(folders: StudyFolders, names: Sequence[str]) -> list[JobRow]:
             run = name.removeprefix(RUN_JOB)
             last = max(_resumes(names, run), key=_resume_number, default=name)
             folder = folders.run(run)
-            kind = (
-                "Rodada piloto (exploratória)"
-                if run.startswith(PILOT_PREFIX)
-                else "Campanha principal"
-            )
+            kind = PILOT if run.startswith(PILOT_PREFIX) else MAIN
             status = jobs.job_status(folders.logs, last)
             rows.append(JobRow(kind, folder, status, run_state(folder)))
     return rows
@@ -248,7 +239,7 @@ def run_rows(folders: StudyFolders, names: Sequence[str]) -> list[JobRow]:
 def evaluation_rows(folders: StudyFolders, names: Sequence[str]) -> list[JobRow]:
     return [
         JobRow(
-            "Avaliação",
+            EVALUATION,
             folders.evaluation(name.removeprefix(EVALUATION_JOB)),
             jobs.job_status(folders.logs, name),
             None,
@@ -275,9 +266,12 @@ def start_process(args: list[str], folders: StudyFolders, job: str, message: str
     try:
         log = jobs.start_job(args, jobs_dir=folders.logs, name=job)
     except FileExistsError:
-        st.error(f"O processo {job} já existe. Escolha outro nome.")
+        st.error(t("process.exists", job=job))
+        return
+    except jobs.InvalidJobName:
+        st.error(t("process.invalid_name", job=job))
         return
     except ValueError as error:
-        st.error(f"O processo não foi iniciado. {error}")
+        st.error(t("process.refused", error=error))
         return
-    study_session.flash(f"{message} O log fica em {log}.")
+    study_session.flash(t("process.log", message=message, log=study_path(log, folders.root)))

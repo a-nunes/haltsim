@@ -12,6 +12,7 @@ from sandbox_aero.study.protocol_freeze import (
     ABSENT,
     GATE_CHECKS,
     GATE_SECTIONS,
+    INVALID,
     VALID,
     approval_status,
     approve,
@@ -19,18 +20,21 @@ from sandbox_aero.study.protocol_freeze import (
     save_approvals,
 )
 from sandbox_aero.study.protocol_schema import Pending
+from sandbox_aero.study_app.formatting import date_time
 from sandbox_aero.study_app.i18n import t
 from sandbox_aero.study_app.study_session import Study, flash
 
 SHORT_HASH = 12  # hex digits of the section SHA-256 shown before an approval
+# The core states an approval in Portuguese words; the screen shows them in the language.
+APPROVAL_LABELS = {VALID: "approval.valid", INVALID: "approval.invalid", ABSENT: "approval.absent"}
 
 
 def render_gate(study: Study, gate: int, *, unsaved: bool) -> None:
-    st.header(t("gate.title", gate=gate, name=t(f"gate.{gate}.name")))
+    st.header(gate_title(gate))
     st.caption(t("gate.question", question=t(f"gate.{gate}.question")))
     state = approval_status(study.registry, study.approvals)[gate]
     _show_approval(study, gate, state)
-    if st.button(f"Conferir Gate {gate}"):
+    if st.button(t("gate.check", gate=gate)):
         _show_pendings(study, gate)
     if unsaved:
         st.warning(t("gate.unsaved", section=_section(gate)))
@@ -39,8 +43,20 @@ def render_gate(study: Study, gate: int, *, unsaved: bool) -> None:
     _approve_form(study, gate, unsaved=unsaved)
 
 
+def gate_title(gate: int) -> str:
+    return t("gate.title", gate=gate, name=t(f"gate.{gate}.name"))
+
+
+def approval_label(state: str) -> str:
+    """The approval state of the core, in the session language."""
+    return t(APPROVAL_LABELS[state]) if state in APPROVAL_LABELS else state
+
+
 def _approve_form(study: Study, gate: int, *, unsaved: bool) -> None:
-    """What the approval signs, the approver's name and the approve button."""
+    """What the approval signs, then the approver's name and the approve button.
+
+    Name and button form one ``st.form``, so a single click sends the typed name.
+    """
     digest = gate_section_hash(study.registry, gate)[:SHORT_HASH]
     st.markdown(
         t(
@@ -52,10 +68,15 @@ def _approve_form(study: Study, gate: int, *, unsaved: bool) -> None:
             hash=digest,
         )
     )
-    approver = st.text_input(t("gate.approver"), key=f"gate{gate}.approver")
-    st.caption(t("gate.approver_help"))
-    disabled = unsaved or not approver.strip()
-    if not st.button(t("gate.approve", gate=gate), disabled=disabled):
+    with st.form(f"gate{gate}.approval", border=False):
+        approver = st.text_input(
+            t("gate.approver"), key=f"gate{gate}.approver", help=t("gate.approver_help")
+        )
+        sent = st.form_submit_button(t("gate.approve", gate=gate), disabled=unsaved)
+    if not sent:
+        return
+    if not approver.strip():
+        st.error(t("gate.approver_missing", gate=gate))
         return
     try:
         approvals = approve(study.registry, study.approvals, gate, approver=approver)
@@ -76,9 +97,9 @@ def show_gate_states(study: Study) -> dict[int, str]:
     st.table(
         [
             {
-                "Gate": f"Gate {gate}",
-                "Aprovação": status[gate],
-                "Pendências": len(check(study.registry)),
+                t("gate.column"): gate_title(gate),
+                t("gate.column.approval"): approval_label(status[gate]),
+                t("gate.column.pendings"): len(check(study.registry)),
             }
             for gate, check in GATE_CHECKS.items()
         ]
@@ -88,14 +109,14 @@ def show_gate_states(study: Study) -> dict[int, str]:
 
 def _show_approval(study: Study, gate: int, state: str) -> None:
     if state == ABSENT:
-        st.info(t("gate.absent", gate=gate, state=ABSENT))
+        st.info(t("gate.absent", gate=gate, state=approval_label(ABSENT)))
         return
     record = study.approvals[str(gate)]
     values = {
         "gate": gate,
-        "state": state,
+        "state": approval_label(state),
         "approver": record["approver"],
-        "when": record["approved_at"],
+        "when": date_time(record["approved_at"]),
         "section": _section(gate),
         "hash": record["section_hash"][:SHORT_HASH],
     }
@@ -106,18 +127,15 @@ def _show_approval(study: Study, gate: int, state: str) -> None:
 
 
 def _show_pendings(study: Study, gate: int) -> None:
-    show_pendings(GATE_CHECKS[gate](study.registry), f"O Gate {gate}")
+    show_pendings(GATE_CHECKS[gate](study.registry), t("gate.subject", gate=gate))
 
 
 def show_pendings(pendings: tuple[Pending, ...], subject: str) -> None:
     """List the pendings of a check with item and v1.0 section; ``subject`` names the check."""
     if not pendings:
-        st.success(
-            f"{subject} tem 0 pendências. A checagem confere presença e consistência; "
-            "a aprovação continua humana."
-        )
+        st.success(t("pendings.none", subject=subject))
         return
-    st.error(f"{subject} tem {len(pendings)} pendência(s).")
+    st.error(t("pendings.some", subject=subject, count=len(pendings)))
     st.markdown(
         "\n".join(
             f"- **{pending.item}**: {pending.message} (v1.0 {pending.section})"

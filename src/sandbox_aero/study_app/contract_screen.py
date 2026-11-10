@@ -1,4 +1,4 @@
-"""T3 contract screen: execution configuration and protocol items of the evidence contract (A3).
+"""Contract screen: execution configuration and contract items of the evidence contract (A3).
 
 The person edits ``a3.execucao`` (the ``study-*`` configuration) and ``a3.protocolo``
 (the A3 items that the configuration does not keep). The fields, the comparison set,
@@ -39,6 +39,8 @@ from sandbox_aero.study_app import (
     study_session,
     u_items_view,
 )
+from sandbox_aero.study_app.formatting import number as number_text
+from sandbox_aero.study_app.i18n import t
 
 KEY = "contract"
 SECTION = "a3"
@@ -58,11 +60,7 @@ def render() -> None:
     study = study_session.open_study()
     if study is None:
         return
-    st.write(
-        "Preencha o contrato de evidência (A3, v1.0 §7.3): a configuração de execução e os "
-        "itens do protocolo. Salve e faça a conferência prévia. A referência r e o Gate 3 "
-        f"ficam na tela {navigation.title(reference_screen.KEY)}."
-    )
+    st.write(t("contract.intro", title=navigation.title(reference_screen.KEY)))
     saved = study.registry[SECTION]
     key = f"{SECTION}.{st.session_state.get(REVISION, 0)}"
     execution = saved[EXECUTION] or {}
@@ -71,23 +69,16 @@ def render() -> None:
     shown = {**saved, EXECUTION: shown_execution, PROTOCOL: protocol}
     unsaved = shown != saved
     if unsaved:
-        st.warning(
-            "Há mudanças não salvas. Os valores derivados, a visão U01–U28 e a conferência "
-            "prévia usam o A3 salvo."
-        )
-    if st.button("Salvar", type="primary"):
-        _write(study, shown, f"A3 salvo em {study.registry_path}.")
+        st.warning(t("contract.unsaved"))
+    if st.button(t("common.save"), type="primary"):
+        _write(study, shown, t("contract.saved", file=study.registry_path.name))
     _condition_actions(study, execution.get(CONDITIONS) or [], disabled=unsaved)
     u_items_view.show_derived_values(study.registry)
     u_items_view.show_u_items(study.registry)
-    st.header("Conferência prévia")
-    st.caption(
-        "Mostra as pendências do Gate 3 sem as da referência r, para orientar o "
-        f"preenchimento. A conferência e a aprovação do Gate 3 ficam na tela "
-        f"{navigation.title(reference_screen.KEY)}."
-    )
-    if st.button("Conferir antes da referência"):
-        gate_panel.show_pendings(precheck_gate3(study.registry), "A conferência prévia")
+    st.header(t("precheck.header"))
+    st.caption(t("precheck.help", title=navigation.title(reference_screen.KEY)))
+    if st.button(t("precheck.button")):
+        gate_panel.show_pendings(precheck_gate3(study.registry), t("precheck.subject"))
 
 
 def _execution_input(
@@ -95,25 +86,25 @@ def _execution_input(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Draw the sections of the execution configuration; U08 sits with the seeds."""
     shown = dict(execution)
-    with st.expander(_title("Cenário e amostragem", "scenario")):
+    with st.expander(_title("scenario")):
         _put_parts(shown, "scenario", SCENARIO_PARTS, key=key)
-    with st.expander(_title("Referência", "reference_plan")):
+    with st.expander(_title("reference_plan")):
         _put_parts(shown, "reference_plan", REFERENCE_PLAN_PARTS, key=key)
         _show_references(execution.get(CONDITIONS) or [])
-    with st.expander(_title("Condições", CONDITIONS)):
+    with st.expander(_title(CONDITIONS)):
         conditions = execution.get(CONDITIONS)
         if not conditions:
-            st.info("O estudo não tem condições. Inclua a primeira condição abaixo de Salvar.")
+            st.info(t("contract.no_conditions"))
         else:
             shown[CONDITIONS] = [
                 _condition_input(condition, number, key=f"{key}.{CONDITIONS}.{number}")
                 for number, condition in enumerate(conditions, start=1)
             ]
-    with st.expander(_title("Requisitos", "requirements")):
+    with st.expander(_title("requirements")):
         forms.put(
             shown, "requirements", _requirements_input(execution.get("requirements"), key=key)
         )
-    with st.expander(_title("Campanhas e sementes", "campaigns")):
+    with st.expander(_title("campaigns")):
         shown = forms.parts_input(EXECUTION_TOP_PARTS, shown, key=f"{key}.top")
         _put_parts(shown, "campaigns", CAMPAIGN_PARTS, key=key)
         protocol = forms.section_input((_PROTOCOL[SEEDS],), protocol, key=f"{key}.{PROTOCOL}")
@@ -121,23 +112,19 @@ def _execution_input(
 
 
 def _show_references(conditions: list[Any]) -> None:
-    st.caption(
-        "O valor de r de cada condição vem da referência, na tela "
-        f"{navigation.title(reference_screen.KEY)}. "
-        "Ele só aparece aqui."
-    )
+    screen = navigation.title(reference_screen.KEY)
+    st.caption(t("contract.references", title=screen))
     rows = []
     for condition in conditions:
         reference = (condition.get(REFERENCE) if isinstance(condition, dict) else None) or {}
+        value = reference.get("value")
         rows.append(
             {
-                "Condição": str(condition.get("name") if isinstance(condition, dict) else None),
-                "r": str(
-                    reference.get(
-                        "value", f"falta: rode na tela {navigation.title(reference_screen.KEY)}"
-                    )
+                t("reference.condition"): str(
+                    condition.get("name") if isinstance(condition, dict) else None
                 ),
-                "source": str(reference.get("source")),
+                "r": t("contract.r_missing", title=screen) if value is None else number_text(value),
+                t("reference.source"): str(reference.get("source", "—")),
             }
         )
     if rows:
@@ -147,10 +134,12 @@ def _show_references(conditions: list[Any]) -> None:
 def _condition_input(condition: Any, number: int, *, key: str) -> Any:
     """Draw one condition and the model of its kind; the reference r stays as it is."""
     if not isinstance(condition, dict):
-        st.error(f"A condição {number} não é um objeto: {condition!r}. Remova a condição.")
+        st.error(t("contract.condition_invalid", number=number, value=repr(condition)))
         return condition
     with st.container(border=True):
-        st.subheader(f"Condição {number}: {condition.get('name') or 'sem nome'}")
+        st.subheader(
+            t("contract.condition", number=number, name=condition.get("name") or t("unnamed"))
+        )
         shown = forms.parts_input(CONDITION_PARTS, condition, key=key)
         model = condition.get(MODEL) or {}
         kind = forms.parts_input((CONDITION_KIND,), model, key=f"{key}.{MODEL}").get("kind")
@@ -166,14 +155,11 @@ def _condition_input(condition: Any, number: int, *, key: str) -> Any:
 
 
 def _requirements_input(requirements: Any, *, key: str) -> dict[str, Any] | None:
-    st.caption(
-        "Em S1, S2 e accuracy, target é a meta m e tolerance é a tolerância t. Com t = m, "
-        "o requisito tem limiar único."
-    )
+    st.caption(t("contract.requirements_help"))
     original = requirements if isinstance(requirements, dict) else {}
     shown = forms.parts_input(REQUIREMENT_PARTS, original, key=f"{key}.requirements")
     for name in RATE_REQUIREMENTS:
-        st.markdown(f"**{name}**")
+        st.markdown(f"**{t(f'requirement.{name}')}**")
         _put_parts(shown, name, RATE_PARTS, key=f"{key}.requirements")
     return shown if shown or requirements is not None else None
 
@@ -184,8 +170,8 @@ def _protocol_input(
     """Draw the protocol items; U26 is a grid of eligible methods by condition."""
     conditions = [c for c in (registry[SECTION][EXECUTION] or {}).get(CONDITIONS) or [] if c]
     key = f"{key}.{PROTOCOL}"
-    with st.expander("Protocolo (a3.protocolo)"):
-        st.caption("O U08 (propósitos de semente já usados) fica em Campanhas e sementes.")
+    with st.expander(t("contract.items")):
+        st.caption(t("contract.items_help", section=t("contract.section.campaigns")))
         for spec in PROTOCOL_FIELDS:
             if spec.key == EXPECTATIONS:
                 rows = tuple(dict.fromkeys(comparison_set(registry)))
@@ -212,30 +198,32 @@ def _with_parts(spec: FieldSpec, conditions: list[Any]) -> FieldSpec:
 def _condition_actions(
     study: study_session.Study, conditions: list[Any], *, disabled: bool
 ) -> None:
-    st.subheader("Incluir ou remover condição")
-    if st.button("Incluir condição", disabled=disabled):
-        number = len(conditions) + 1
-        _write_conditions(study, [*conditions, new_condition()], f"Condição {number} incluída.")
+    st.subheader(t("contract.conditions_header"))
+    if st.button(t("contract.add_condition"), disabled=disabled):
+        position = len(conditions) + 1
+        _write_conditions(
+            study, [*conditions, new_condition()], t("contract.condition_added", number=position)
+        )
     if not conditions:
         return
-    number = st.selectbox(
-        "Condição a remover",
+    position = st.selectbox(
+        t("contract.condition_to_remove"),
         range(1, len(conditions) + 1),
         format_func=lambda n: f"{n}. {_condition_name(conditions[n - 1])}",
     )
-    confirmed = st.checkbox("Confirmo a remoção da condição, com a referência r dela")
-    if st.button("Remover condição", disabled=disabled or not confirmed):
-        kept = [c for n, c in enumerate(conditions, start=1) if n != number]
-        name = _condition_name(conditions[number - 1])
-        _write_conditions(study, kept, f"Condição {number} removida: {name}.")
+    confirmed = st.checkbox(t("contract.confirm_remove"))
+    if st.button(t("contract.remove_condition"), disabled=disabled or not confirmed):
+        kept = [c for n, c in enumerate(conditions, start=1) if n != position]
+        name = _condition_name(conditions[position - 1])
+        _write_conditions(study, kept, t("contract.condition_removed", number=position, name=name))
 
 
 def _condition_name(condition: Any) -> str:
-    return (condition.get("name") if isinstance(condition, dict) else None) or "sem nome"
+    return (condition.get("name") if isinstance(condition, dict) else None) or t("unnamed")
 
 
-def _title(label: str, name: str) -> str:
-    """Section title with the A3 items that the configuration key ``name`` feeds."""
+def _title(name: str) -> str:
+    """Section name, its configuration key and the A3 items that the key ``name`` feeds."""
     items = [
         item.id
         for item in U_ITEMS
@@ -243,6 +231,7 @@ def _title(label: str, name: str) -> str:
         if source.kind is Source.EXECUTION
         and any(where.split(".")[0].removesuffix("[]") == name for where in source.where)
     ]
+    label = t(f"contract.section.{name}")
     return f"{label} ({name}) · {', '.join(dict.fromkeys(items))}"
 
 
