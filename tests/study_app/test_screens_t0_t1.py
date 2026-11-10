@@ -125,7 +125,7 @@ def test_t1_of_an_open_study_with_invalid_json_shows_the_error(tmp_path):
 
 def test_t1_check_of_the_demonstration_example_has_no_pending(demo):
     app = app_at("profile", demo)
-    assert len([field for field in app.caption if field.value.startswith("Classe:")]) == 9
+    assert len([field for field in app.text_area if "Tipo: " in (field.help or "")]) == 7
     by_label(app.button, "Conferir Gate 1").click().run()
     assert not app.exception
     assert any("0 pendências" in text for text in texts(app.success))

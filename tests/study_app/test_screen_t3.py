@@ -51,7 +51,7 @@ def test_t3_shows_the_prior_expectations_as_a_grid_of_eligible_methods_by_condit
 
 def test_t3_campaign_count_below_the_minimum_gives_u14_with_the_minimum(demo):
     app = t3(demo)
-    by_label(app.number_input, "count").set_value(100)
+    by_label(app.number_input, "Número de campanhas (count)").set_value(100)
     by_label(app.button, "Salvar").click().run()
     assert saved(demo)["execucao"]["campaigns"]["count"] == 100
     by_label(app.button, "Conferir antes da referência").click().run()
@@ -78,11 +78,11 @@ def test_t3_new_study_saves_a_heavy_tail_condition_with_the_keys_of_its_kind(tmp
     assert not app.exception
     assert any("configuração de execução válida" in error.value for error in app.error)
     by_label(app.button, "Incluir condição").click().run()
-    by_label(app.text_area, "name").set_value("heavy_tail")
-    by_label(app.number_input, "n_max").set_value(800)
-    by_label(app.selectbox, "kind").set_value("day_factor").run()
-    by_label(app.selectbox, "kind").set_value("heavy_tail").run()
-    by_label(app.number_input, "event_probability").set_value(0.05)
+    by_label(app.text_area, "Nome da condição (name)").set_value("heavy_tail")
+    by_label(app.number_input, "Teto (n_max)").set_value(800)
+    by_label(app.selectbox, "Tipo de condição (kind)").set_value("day_factor").run()
+    by_label(app.selectbox, "Tipo de condição (kind)").set_value("heavy_tail").run()
+    by_label(app.number_input, "Probabilidade do evento (event_probability)").set_value(0.05)
     by_label(app.button, "Salvar").click().run()
     assert not app.exception
     (condition,) = saved(folder)["execucao"]["conditions"]

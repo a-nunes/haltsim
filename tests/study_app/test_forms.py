@@ -18,10 +18,11 @@ def test_an_automatic_field_is_read_only_and_has_no_justification():
     app = AppTest.from_function(draw_ceiling_as, args=("automático",)).run()
     assert not app.exception
     (value,) = app.text_area
-    assert value.label == "A1.08 Teto"
+    assert value.label == "Teto (A1.08)"  # the name first, then the id
     assert value.value == "Avaliar no teto."
     assert value.disabled
-    assert "Classe: automático · v1.0 §7.1" in [caption.value for caption in app.caption]
+    assert "Tipo: automático · metodologia v1.0, §7.1" in value.help
+    assert not app.caption  # type, section and example stay in the help tooltip
 
 
 def test_a_decision_field_is_editable_and_asks_for_its_justification():
@@ -29,14 +30,13 @@ def test_a_decision_field_is_editable_and_asks_for_its_justification():
     assert not app.exception
     value, justification = app.text_area
     assert not value.disabled
-    assert justification.label == "Justificativa: A1.08 Teto"
+    assert justification.label == "Justificativa: Teto (A1.08)"
     assert not justification.disabled
-    examples = [caption.value for caption in app.caption if caption.value.startswith("Exemplo")]
-    assert examples == [
+    assert value.help.endswith(
         "Exemplo do consumo de combustível: Avaliar o critério antes do teto, inclusive em "
         "300. Sem atendimento, registrar n_max_reached e preservar a estimativa e o "
         "intervalo observado."
-    ]
+    )
 
 
 def draw_eligibility(value):
@@ -74,7 +74,10 @@ def test_a_list_of_integers_is_one_text_and_an_item_that_is_not_a_number_stays_f
     app = AppTest.from_function(draw_protocol_field, args=("used_seed_purposes", [0, 1, 4])).run()
     assert not app.exception
     (text,) = app.text_input
-    assert (text.label, text.value) == ("U08 Sementes: propósitos de semente já usados", "0; 1; 4")
+    assert (text.label, text.value) == (
+        "Sementes: propósitos de semente já usados (U08)",
+        "0; 1; 4",
+    )
     assert app.markdown[-1].value == "[0, 1, 4]"
     text.set_value("0; 3; x").run()
     assert app.markdown[-1].value == "[0, 3, 'x']"

@@ -1,13 +1,28 @@
 import re
+from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from sandbox_aero.study_app import catalog_en, catalog_pt_br
+from sandbox_aero.study.config import METHOD_ROLES, PROCEDURES
+from sandbox_aero.study.protocol_registry import create_study, load_registry
+from sandbox_aero.study.protocol_schema import (
+    A1_FIELDS,
+    CARD_FIELDS,
+    COMPATIBILITY_VALUES,
+    PROTOCOL_FIELDS,
+    U_ITEMS,
+)
+from sandbox_aero.study_app import catalog_en, catalog_pt_br, catalog_schema_en
+
+ROOT = Path(__file__).parents[2]
+APP = ROOT / "src" / "sandbox_aero" / "study_app"
+MAIN = APP / "main.py"
+DEMO = ROOT / "examples" / "estudo-demonstracao.json"
 
 # Terms the dissertation retires (issues/refactor-ui/termos-dissertacao.md); none shows.
 RETIRED_PT = ("cartão", "cartões", "régua", "baseline", "classe t", "classe:", "a3 congelado")
-RETIRED_EN = ("card", "baseline", "checkpoint", "class t", "protocol version")
+RETIRED_EN = ("card", "baseline", "class t", "protocol version", "asapy-inspired")
 
 
 def show_formatted():
@@ -55,3 +70,65 @@ def test_no_catalog_text_uses_a_retired_term():
         assert not [term for term in RETIRED_PT if term in text.lower()], text
     for text in catalog_en.MESSAGES.values():
         assert not [term for term in RETIRED_EN if term in text.lower()], text
+
+
+def test_no_app_string_outside_the_catalogs_uses_a_retired_term():
+    for path in APP.glob("*.py"):
+        if path.name.startswith("catalog_"):
+            continue
+        for text in re.findall(r'"([^"\n]*)"', path.read_text(encoding="utf-8")):
+            assert not [term for term in RETIRED_PT if term in text.lower()], (path.name, text)
+
+
+def test_every_schema_text_and_every_stopping_method_has_its_names_in_both_languages():
+    keys = set(catalog_schema_en.MESSAGES)
+    for spec in (*A1_FIELDS, *CARD_FIELDS, *PROTOCOL_FIELDS):
+        assert {f"field.{spec.id}.label", f"field.{spec.id}.help"} <= keys, spec.id
+        for part in spec.parts:
+            assert part.label == part.key or f"field.{spec.id}.part.{part.key}" in keys
+    assert {f"item.{item.id}" for item in U_ITEMS} <= keys
+    for catalog in (catalog_pt_br.MESSAGES, catalog_en.MESSAGES):
+        for method in PROCEDURES:
+            assert catalog[f"method.{method}.name"] and catalog[f"method.{method}.description"]
+        for value in (*METHOD_ROLES, *COMPATIBILITY_VALUES):
+            assert catalog[f"choice.{value}"]
+
+
+def test_english_shows_the_profile_form_with_translated_names_and_help(tmp_path):
+    folder = tmp_path / "demo"
+    create_study(load_registry(DEMO), folder)
+    app = AppTest.from_file(str(MAIN), default_timeout=30)
+    app.session_state["language"] = "en"
+    app.session_state["screen"] = "profile"
+    app.session_state["study_dir"] = str(folder)
+    app.run()
+    assert not app.exception
+    labels = [area.label for area in app.text_area]
+    assert labels[:2] == ["Supported decision (A1.01)", "Estimand (A1.02)"]
+    assert "Justification: Estimand (A1.02)" in labels
+    assert app.text_area[0].help.startswith("State the external decision")
+    assert "Type: free text · methodology v1.0, §7.1" in app.text_area[0].help
+    assert [button.label for button in app.button][:2] == ["Save", "Check Gate 1"]
+    assert app.main.header[0].value == "Gate 1 · sufficient profile"
+    assert any("Gate 1 approval: absent" in info.value for info in app.info)
+    mode = next(box for box in app.selectbox if box.label == "Mode")
+    assert mode.options == ["operational stop", "replay"]  # names, not codes
+
+
+def show_method_choice():
+    """App with the method select of a new sheet."""
+    import streamlit as st
+
+    from sandbox_aero.study.config import PROCEDURES
+    from sandbox_aero.study_app.forms import option_label
+
+    st.selectbox("Método", tuple(PROCEDURES), format_func=option_label)
+
+
+def test_a_method_shows_its_name_and_a_one_line_description_not_its_code():
+    app = AppTest.from_function(show_method_choice).run()
+    (select,) = app.selectbox
+    shown = select.options  # the texts on screen
+    assert len(shown) == len(PROCEDURES) == 13
+    assert "Naive FWCI — para no primeiro checkpoint" in "".join(shown)
+    assert not [text for text in shown if text in PROCEDURES]

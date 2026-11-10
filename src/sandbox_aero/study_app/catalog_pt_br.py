@@ -468,4 +468,119 @@ MESSAGES = {
     "session.no_registry": "A pasta {folder} não tem o arquivo {file}.",
     "session.unreadable": "Não foi possível ler o estudo em {folder}: {error}",
     "session.not_saved": "O registro não foi salvo: {error}",
+    "form.justification": "Justificativa: {label}",
+    "form.type": "Tipo: {kind} · metodologia v1.0, {section}",
+    "form.example": "Exemplo do consumo de combustível: {example}",
+    "form.choose": "Escolha",
+    "form.list_note": "Separe os itens com '{separator}'.",
+    "form.item": "Item {number}",
+    "form.new_item": "Item novo",
+    "type.AUTOMATIC": "automático",
+    "type.DERIVED": "derivado",
+    "type.DECISION": "decisão",
+    "type.FREE_TEXT": "texto livre",
+    "choice.candidate": "candidato",
+    "choice.fixed_budget_baseline": "referência de orçamento fixo",
+    "choice.diagnostic_baseline": "comparador de diagnóstico",
+    "choice.compativel": "compatível",
+    "choice.incerta": "incerta",
+    "choice.incompativel_com_perfil": "incompatível com o perfil",
+    "choice.operational_stop": "parada operacional",
+    "choice.replay": "replay",
+    "choice.nominal": "nominal",
+    "choice.heavy_tail": "cauda pesada",
+    "choice.day_factor": "fator do dia (dependência)",
+    "choice.lhs": "LHS (hipercubo latino)",
+    "choice.mc": "Monte Carlo",
+    "config.protocol_version": "Versão congelada do contrato",
+    "config.master_seed": "Semente mestra",
+    "config.label": "Rótulo",
+    "config.route_distance_nm": "Distância da rota, NM",
+    "config.altitude_range_ft": "Faixa de altitude, ft",
+    "config.speed_range_kt": "Faixa de velocidade, kt",
+    "config.sampling_method": "Método de amostragem",
+    "config.wind_mean_kt": "Média do vento, kt",
+    "config.wind_standard_deviation_kt": "Desvio-padrão do vento, kt",
+    "config.noise_sigma": "Sigma do ruído",
+    "config.preliminary_purpose": "Propósito de semente da referência preliminar",
+    "config.final_purpose": "Propósito de semente da referência final",
+    "config.preliminary_sample_count": "Execuções da referência preliminar",
+    "config.relative_half_width_target": "Semi-largura relativa alvo da referência",
+    "config.confidence_level": "Nível de confiança",
+    "config.purpose": "Propósito de semente",
+    "config.count": "Número de campanhas",
+    "config.relative_precision": "Semi-largura relativa alvo ε",
+    "config.rate_confidence_level": "Nível de confiança do intervalo de Wilson das taxas",
+    "config.mean_confidence_level": "Nível de confiança do intervalo da média",
+    "config.target": "Meta m",
+    "config.tolerance": "Tolerância t",
+    "config.name": "Nome da condição",
+    "config.index": "Índice da condição",
+    "config.n_max": "Teto",
+    "config.kind": "Tipo de condição",
+    "config.event_probability": "Probabilidade do evento",
+    "config.event_wind_mean_kt": "Média do vento no evento, kt",
+    "config.event_wind_standard_deviation_kt": "Desvio-padrão do vento no evento, kt",
+    "config.day_factor_sigma": "Sigma do fator do dia",
+    "config.block_size": "Tamanho do bloco",
+    "config.reference_block_size": "Tamanho do bloco na referência",
+    "config.pilot_size": "Tamanho do estágio inicial",
+    "config.batch_size": "Tamanho do lote",
+    "config.relative_epsilon": "Semi-largura relativa alvo ε",
+    "method.relative_magnitude.name": "Magnitude relativa (Flegal–Gong)",
+    "method.relative_magnitude.description": (
+        "para quando a largura total do intervalo fica pequena em relação à estimativa da média"
+    ),
+    "method.sts_relative.name": "STS relativo (Dong–Glynn)",
+    "method.sts_relative.description": (
+        "precisão relativa com lotes padronizados; não exige estimador consistente da variância"
+    ),
+    "method.chow_robbins.name": "Chow–Robbins",
+    "method.chow_robbins.description": (
+        "intervalo de largura fixa: estágio inicial e depois uma execução por vez, até a "
+        "semi-largura atingir d"
+    ),
+    "method.steland_chang.name": "Steland–Chang, dois estágios",
+    "method.steland_chang.description": (
+        "três execuções preliminares estimam a escala; dois estágios principais dimensionam "
+        "a amostra"
+    ),
+    "method.hu_multistage.name": "Hu, multiestágio",
+    "method.hu_multistage.description": (
+        "estágio inicial e grupos completos até a fronteira acelerada; depois, um complemento final"
+    ),
+    "method.hu_double_sequential.name": "Hu, duplo sequencial",
+    "method.hu_double_sequential.description": (
+        "grupos completos até a fronteira acelerada; depois, uma execução por vez"
+    ),
+    "method.grouped_contrast.name": "Mukhopadhyay–Wang, contrastes por grupo",
+    "method.grouped_contrast.description": (
+        "estima a variância por contrastes dentro de grupos consecutivos"
+    ),
+    "method.grouped_variance.name": "Mukhopadhyay–Wang, variância por grupo",
+    "method.grouped_variance.description": (
+        "estima a variância pela média das variâncias dentro dos grupos"
+    ),
+    "method.naive_fwci.name": "Naive FWCI",
+    "method.naive_fwci.description": (
+        "para no primeiro checkpoint em que a semi-largura relativa do intervalo t fica abaixo de ε"
+    ),
+    "method.confirmed_fwci.name": "Confirmed FWCI",
+    "method.confirmed_fwci.description": (
+        "como o Naive FWCI, mas exige k_confirm checkpoints consecutivos abaixo de ε"
+    ),
+    "method.asapy_relative_change.name": "AsaPy-i",
+    "method.asapy_relative_change.description": (
+        "variante inspirada na AsaPy: para quando a média e o desvio-padrão acumulados ficam "
+        "estáveis entre lotes"
+    ),
+    "method.asapy_basic_stop.name": "Regra disponível na AsaPy (basic_stop)",
+    "method.asapy_basic_stop.description": (
+        "reimplementação local da regra basic_stop: estabilidade da média e do "
+        "desvio-padrão, com comparação estrita"
+    ),
+    "method.fixed_budget.name": "Orçamento fixo",
+    "method.fixed_budget.description": (
+        "roda sempre até o orçamento n_max da condição; não usa intervalo"
+    ),
 }

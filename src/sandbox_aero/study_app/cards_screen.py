@@ -26,7 +26,7 @@ IDENTIFIER, PARAMETERS = "identifier", "parameters"
 # widgets start again from the registry on disk.
 SELECTED, REVISION = "a2.selected", "a2.revision"
 _SPECS = {spec.key: spec for spec in CARD_FIELDS}
-_PARTS = {part.key: part.label for part in _SPECS[IDENTIFIER].parts}
+_PARTS = {part.key: part for part in _SPECS[IDENTIFIER].parts}
 
 
 def render() -> None:
@@ -58,7 +58,7 @@ def _show_cards(cards: list[dict[str, Any]]) -> None:
                 t("cards.number"): number,
                 **_identity(card.get(IDENTIFIER) or {}),
                 **_role_and_eligibility(card),
-                _SPECS["compatibility"].label: card.get("compatibility"),
+                forms.field_label(_SPECS["compatibility"]): _option(card.get("compatibility")),
                 t("cards.state"): (
                     t("cards.pendings", count=len(pendings)) if pendings else t("cards.ok")
                 ),
@@ -124,11 +124,12 @@ def _card_input(card: dict[str, Any], *, key: str) -> dict[str, Any]:
 
 def _add_card(study: study_session.Study, cards: list[dict[str, Any]], *, disabled: bool) -> None:
     st.header(t("cards.add_header"))
-    method = st.selectbox(t("cards.new_method"), tuple(PROCEDURES))
+    method = st.selectbox(t("cards.new_method"), tuple(PROCEDURES), format_func=forms.option_label)
     if st.button(t("cards.add"), disabled=disabled):
         card = {**new_card(), IDENTIFIER: {"name": method, "label": None}}
         number = len(cards) + 1
-        _write(study, [*cards, card], number - 1, t("cards.added", number=number, method=method))
+        name = forms.method_name(method)
+        _write(study, [*cards, card], number - 1, t("cards.added", number=number, method=name))
 
 
 def _show_comparison_set(registry: dict[str, Any]) -> None:
@@ -147,13 +148,28 @@ def _show_comparison_set(registry: dict[str, Any]) -> None:
 
 
 def _identity(identifier: dict[str, Any]) -> dict[str, Any]:
-    return {_PARTS["label"]: identifier.get("label"), _PARTS["name"]: identifier.get("name")}
+    owner = _SPECS[IDENTIFIER].id
+    method = identifier.get("name")
+    return {
+        forms.part_label(_PARTS["label"], owner=owner): identifier.get("label"),
+        forms.part_label(_PARTS["name"], owner=owner): (
+            None if method is None else forms.method_name(method)
+        ),
+    }
 
 
 def _role_and_eligibility(item: dict[str, Any]) -> dict[str, Any]:
     eligible = item.get("eligible_for_a5")
     eligible = forms.yes_no(eligible) if isinstance(eligible, bool) else t("cards.no_answer")
-    return {_SPECS["role"].label: item.get("role"), _SPECS["eligible_for_a5"].label: eligible}
+    return {
+        forms.field_label(_SPECS["role"]): _option(item.get("role")),
+        forms.field_label(_SPECS["eligible_for_a5"]): eligible,
+    }
+
+
+def _option(value: Any) -> Any:
+    """A coded value by its name; an absent value stays empty."""
+    return None if value is None else forms.option_label(value)
 
 
 def _table(rows: list[dict[str, Any]], empty: str) -> None:

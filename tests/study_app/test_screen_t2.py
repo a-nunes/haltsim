@@ -9,7 +9,7 @@ from sandbox_aero.study.protocol_registry import REGISTRY_FILE, create_study, lo
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
-COMPATIBILITY = "A2.05 Compatibilidade preliminar"
+COMPATIBILITY = "Compatibilidade preliminar (A2.05)"
 COMPATIBILITY_WHY = f"Justificativa: {COMPATIBILITY}"
 
 
@@ -46,7 +46,10 @@ def test_t2_lists_the_demonstration_cards_in_order_and_gate_2_has_no_pending(dem
     assert cards["Rótulo"].tolist() == saved_labels(demo)
     assert set(cards["Estado"]) == {"ok"}
     # Card 1 is chow_robbins: the core gives its parameters, without the derived d.
-    assert [field.label for field in app.number_input] == ["pilot_size", "confidence_level"]
+    assert [field.label for field in app.number_input] == [
+        "Tamanho do estágio inicial (pilot_size)",
+        "Nível de confiança (confidence_level)",
+    ]
     assert not app.main.warning  # an unchanged card has no unsaved change
     by_label(app.button, "Conferir Gate 2").click().run()
     assert not app.exception
@@ -57,14 +60,14 @@ def test_t2_new_eligible_naive_fwci_card_without_justification_gives_pending_a2_
     app = t2(demo)
     by_label(app.selectbox, "Método da ficha nova").set_value("naive_fwci")
     by_label(app.button, "Incluir ficha").click().run()
-    assert app.table[0].value["Método"].tolist()[-1] == "naive_fwci"
+    assert app.table[0].value["Método"].tolist()[-1] == "Naive FWCI"  # the name, not the code
     assert [field.label for field in app.number_input] == [
         "n_min",
-        "batch_size",
-        "relative_epsilon",
-        "confidence_level",
+        "Tamanho do lote (batch_size)",
+        "Semi-largura relativa alvo ε (relative_epsilon)",
+        "Nível de confiança (confidence_level)",
     ]
-    by_label(app.selectbox, "A2.06 Elegibilidade para a declaração de adequação").set_value(True)
+    by_label(app.selectbox, "Elegibilidade para a declaração de adequação (A2.06)").set_value(True)
     by_label(app.selectbox, COMPATIBILITY).set_value("compativel")
     by_label(app.button, "Salvar").click().run()
     card = load_registry(demo / REGISTRY_FILE)["a2"]["metodos"][-1]

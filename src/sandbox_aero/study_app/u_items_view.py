@@ -16,7 +16,7 @@ from sandbox_aero.study.protocol_registry import item_values
 from sandbox_aero.study.protocol_schema import U_ITEMS, Source, UItem
 from sandbox_aero.study_app.formatting import number
 from sandbox_aero.study_app.forms import yes_no
-from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.i18n import schema_text, t
 
 VALUE_WIDTH = 120  # characters of a value in the U01–U28 table
 # Sources without a value in the registry: the table shows the kind of source instead.
@@ -61,7 +61,7 @@ def show_u_items(registry: Mapping[str, Any]) -> None:
         [
             {
                 t("column.item"): item.id,
-                t("column.name"): item.label,
+                t("column.name"): schema_text(f"item.{item.id}", item.label),
                 t("items.source"): " | ".join(
                     f"{_source(source.kind)}: {', '.join(source.where)}" for source in item.sources
                 ),

@@ -474,4 +474,120 @@ MESSAGES = {
     "session.no_registry": "The folder {folder} has no {file} file.",
     "session.unreadable": "The study in {folder} cannot be read: {error}",
     "session.not_saved": "The registry was not saved: {error}",
+    "form.justification": "Justification: {label}",
+    "form.type": "Type: {kind} · methodology v1.0, {section}",
+    "form.example": "Fuel consumption example: {example}",
+    "form.choose": "Choose",
+    "form.list_note": "Separate the items with '{separator}'.",
+    "form.item": "Item {number}",
+    "form.new_item": "New item",
+    "type.AUTOMATIC": "automatic",
+    "type.DERIVED": "derived",
+    "type.DECISION": "decision",
+    "type.FREE_TEXT": "free text",
+    "choice.candidate": "candidate",
+    "choice.fixed_budget_baseline": "fixed-budget reference",
+    "choice.diagnostic_baseline": "diagnostic comparator",
+    "choice.compativel": "compatible",
+    "choice.incerta": "uncertain",
+    "choice.incompativel_com_perfil": "incompatible with the profile",
+    "choice.operational_stop": "operational stop",
+    "choice.replay": "replay",
+    "choice.nominal": "nominal",
+    "choice.heavy_tail": "heavy tail",
+    "choice.day_factor": "day factor (dependence)",
+    "choice.lhs": "LHS (Latin hypercube)",
+    "choice.mc": "Monte Carlo",
+    "config.protocol_version": "Frozen contract version",
+    "config.master_seed": "Master seed",
+    "config.label": "Label",
+    "config.route_distance_nm": "Route distance, NM",
+    "config.altitude_range_ft": "Altitude range, ft",
+    "config.speed_range_kt": "Speed range, kt",
+    "config.sampling_method": "Sampling method",
+    "config.wind_mean_kt": "Wind mean, kt",
+    "config.wind_standard_deviation_kt": "Wind standard deviation, kt",
+    "config.noise_sigma": "Noise sigma",
+    "config.preliminary_purpose": "Seed purpose of the preliminary reference",
+    "config.final_purpose": "Seed purpose of the final reference",
+    "config.preliminary_sample_count": "Executions of the preliminary reference",
+    "config.relative_half_width_target": "Target relative half-width of the reference",
+    "config.confidence_level": "Confidence level",
+    "config.purpose": "Seed purpose",
+    "config.count": "Number of campaigns",
+    "config.relative_precision": "Target relative half-width ε",
+    "config.rate_confidence_level": "Confidence level of the Wilson interval of the rates",
+    "config.mean_confidence_level": "Confidence level of the mean interval",
+    "config.target": "Target m",
+    "config.tolerance": "Tolerance t",
+    "config.name": "Condition name",
+    "config.index": "Condition index",
+    "config.n_max": "Cap",
+    "config.kind": "Condition kind",
+    "config.event_probability": "Event probability",
+    "config.event_wind_mean_kt": "Wind mean in the event, kt",
+    "config.event_wind_standard_deviation_kt": "Wind standard deviation in the event, kt",
+    "config.day_factor_sigma": "Day factor sigma",
+    "config.block_size": "Block size",
+    "config.reference_block_size": "Block size in the reference",
+    "config.pilot_size": "Initial stage size",
+    "config.batch_size": "Batch size",
+    "config.relative_epsilon": "Target relative half-width ε",
+    "method.relative_magnitude.name": "Relative magnitude (Flegal–Gong)",
+    "method.relative_magnitude.description": (
+        "stops when the full interval width is small relative to the mean estimate"
+    ),
+    "method.sts_relative.name": "Relative STS (Dong–Glynn)",
+    "method.sts_relative.description": (
+        "relative precision with standardized batches; needs no consistent variance estimator"
+    ),
+    "method.chow_robbins.name": "Chow–Robbins",
+    "method.chow_robbins.description": (
+        "fixed-width interval: an initial stage, then one execution at a time until the "
+        "half-width reaches d"
+    ),
+    "method.steland_chang.name": "Steland–Chang, two stages",
+    "method.steland_chang.description": (
+        "three preliminary executions estimate the scale; two main stages size the sample"
+    ),
+    "method.hu_multistage.name": "Hu, multistage",
+    "method.hu_multistage.description": (
+        "initial stage and complete groups up to the accelerated boundary; then one final "
+        "complement"
+    ),
+    "method.hu_double_sequential.name": "Hu, double sequential",
+    "method.hu_double_sequential.description": (
+        "complete groups up to the accelerated boundary; then one execution at a time"
+    ),
+    "method.grouped_contrast.name": "Mukhopadhyay–Wang, group contrasts",
+    "method.grouped_contrast.description": (
+        "estimates the variance from contrasts inside consecutive groups"
+    ),
+    "method.grouped_variance.name": "Mukhopadhyay–Wang, group variance",
+    "method.grouped_variance.description": (
+        "estimates the variance from the mean of the within-group variances"
+    ),
+    "method.naive_fwci.name": "Naive FWCI",
+    "method.naive_fwci.description": (
+        "stops at the first checkpoint where the relative half-width of the t interval falls "
+        "below ε"
+    ),
+    "method.confirmed_fwci.name": "Confirmed FWCI",
+    "method.confirmed_fwci.description": (
+        "like Naive FWCI, but needs k_confirm consecutive checkpoints below ε"
+    ),
+    "method.asapy_relative_change.name": "AsaPy-i",
+    "method.asapy_relative_change.description": (
+        "variant inspired by AsaPy: stops when the cumulative mean and standard deviation "
+        "stay stable between batches"
+    ),
+    "method.asapy_basic_stop.name": "AsaPy rule (basic_stop)",
+    "method.asapy_basic_stop.description": (
+        "local reimplementation of the basic_stop rule: stability of the mean and standard "
+        "deviation, with a strict comparison"
+    ),
+    "method.fixed_budget.name": "Fixed budget",
+    "method.fixed_budget.description": (
+        "always runs up to the budget n_max of the condition; uses no interval"
+    ),
 }
