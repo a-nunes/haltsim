@@ -18,6 +18,7 @@ from sandbox_aero.study.protocol_runs import (
     RunState,
     StudyFolders,
     campaign_command,
+    completed_main_runs,
     frozen_a3,
     pilot_command,
     refuse_changed_registry,
@@ -25,6 +26,7 @@ from sandbox_aero.study.protocol_runs import (
     run_state,
 )
 from sandbox_aero.study_app import freeze_screen, jobs, navigation, study_session
+from sandbox_aero.study_app.i18n import t
 
 KEY = "campaign"
 SECTION = "a3"
@@ -148,13 +150,24 @@ def _main_campaign(
     except ValueError as error:
         st.error(f"A campanha principal está bloqueada. {error}")
         return
-    st.write(
-        f"A campanha principal roda o study-campaign sobre a configuração congelada "
-        f"{frozen.version}, com {frozen.campaign_count} campanhas por condição (U14; v1.0, "
-        "Etapa 4, campanha principal)."
-    )
+    st.write(t("campaign.intro"))
     name = st.text_input("Nome da rodada da campanha principal", f"campanha-{number}")
-    if not st.button("Rodar campanha principal", type="primary"):
+    st.markdown(
+        t(
+            "campaign.summary",
+            campaigns=frozen.campaign_count,
+            methods=frozen.method_count,
+            conditions=frozen.condition_count,
+            version=frozen.version,
+            folder=name,
+        )
+    )
+    allowed = True
+    if completed := completed_main_runs(folders):
+        names = ", ".join(path.name for path in completed)
+        st.info(t("campaign.completed", runs=names))
+        allowed = st.checkbox(t("campaign.another"), key="campaign.another")
+    if not st.button(t("campaign.button"), type="primary", disabled=not allowed):
         return
     try:
         args = campaign_command(frozen.config, folders.run(name))

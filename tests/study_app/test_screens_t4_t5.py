@@ -99,6 +99,7 @@ def test_t4_use_r_fills_the_registry_and_gate_3_has_no_pending(demo):
     assert not Path(reference["source"]).is_absolute()
     assert (ROOT / reference["source"]).resolve() == summary.resolve()
     assert app.table[0].value.set_index("Condição").loc["nominal", "r"] == str(reference["value"])
+    assert all(button.label != "Usar este r" for button in app.button)  # r is in use
     assert all(button.label != "Rodar referência" for button in app.button)
     by_label(app.button, "Conferir Gate 3").click().run()
     assert any("O Gate 3 tem 0 pendências" in text for text in texts(app.success))
@@ -108,14 +109,14 @@ def test_t4_approval_of_gate_3_without_gate_2_shows_the_core_refusal(demo):
     registry = load_registry(demo / REGISTRY_FILE)
     save_approvals(approve(registry, {}, 1, approver="Teste"), demo / APPROVALS_FILE)
     app = app_at(T4, demo)
-    by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
+    by_label(app.text_input, "Nome de quem aprova").set_value("Teste").run()
     by_label(app.button, "Aprovar Gate 3").click().run()
     assert not app.exception
     assert any("Aprove antes o Gate 2" in text for text in texts(app.error))
     assert "3" not in load_approvals(demo / APPROVALS_FILE)
 
 
-def test_t5_freezes_in_a_new_folder_shows_the_a3_hash_and_refuses_the_same_folder(
+def test_t5_freezes_after_the_confirmation_and_then_disables_the_frozen_version(
     demo, tmp_path, monkeypatch
 ):
     def clean_tree():
@@ -133,7 +134,10 @@ def test_t5_freezes_in_a_new_folder_shows_the_a3_hash_and_refuses_the_same_folde
 
     app = app_at(T5, demo)
     assert app.table[0].value["Aprovação"].tolist() == ["válida"] * 3
+    assert by_label(app.button, "Congelar").disabled
     by_label(app.text_input, "Pasta nova, dentro de congelado/").set_value("v1")
+    confirm = "Confirmo o congelamento do contrato de evidência na versão demonstracao-v1."
+    by_label(app.checkbox, confirm).check().run()
     by_label(app.button, "Congelar").click().run()
     assert not app.exception
     frozen = demo / "congelado" / "v1"
@@ -148,10 +152,9 @@ def test_t5_freezes_in_a_new_folder_shows_the_a3_hash_and_refuses_the_same_folde
     assert any(a3_hash(registry) in text for text in texts(app.markdown))
     assert "git tag -a a3-demonstracao-v1 0123abc" in app.code[0].value
 
-    by_label(app.text_input, "Pasta nova, dentro de congelado/").set_value("v1")
-    by_label(app.button, "Congelar").click().run()
-    assert not app.exception
-    assert any("já existe" in text for text in texts(app.error))
+    assert any("demonstracao-v1 já está congelada" in text for text in texts(app.success))
+    assert by_label(app.button, "Congelar").disabled  # the frozen version is done
+    assert all(field.label != "Pasta nova, dentro de congelado/" for field in app.text_input)
 
 
 def test_t4_runs_the_demo_reference_and_shows_its_stages_after_a_reload(demo):

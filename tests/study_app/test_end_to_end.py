@@ -32,7 +32,7 @@ def go(app, screen):
 def approve(app, gate):
     by_label(app.button, f"Conferir Gate {gate}").click().run()
     assert any(f"O Gate {gate} tem 0 pendências" in text for text in texts(app.success))
-    by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
+    by_label(app.text_input, "Nome de quem aprova").set_value("Teste").run()
     by_label(app.button, f"Aprovar Gate {gate}").click().run()
     assert not app.exception
     assert any(f"Gate {gate}: válida" in text for text in texts(app.success))
@@ -95,6 +95,7 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
 
     # 5. T5: freeze the A3.
     go(app, "freeze")
+    app.checkbox[0].check().run()
     by_label(app.button, "Congelar").click().run()
     assert any("congelado em" in text for text in texts(app.success))
 

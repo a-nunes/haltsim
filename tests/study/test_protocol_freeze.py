@@ -13,6 +13,7 @@ from sandbox_aero.study.protocol_freeze import (
     approve,
     artifact_markdown,
     freeze,
+    gate_section_hash,
     load_approvals,
     save_approvals,
 )
@@ -68,6 +69,7 @@ def test_approving_gate_1_records_the_approver_the_date_and_the_a1_hash(registry
     assert record["approver"] == "Teste" and record["gate"] == 1
     assert datetime.fromisoformat(record["approved_at"]).tzinfo is not None
     assert record["section_hash"] == section_hash(registry, "a1")
+    assert record["section_hash"] == gate_section_hash(registry, 1)
     assert approval_status(registry, approvals) == {1: VALID, 2: ABSENT, 3: ABSENT}
 
 

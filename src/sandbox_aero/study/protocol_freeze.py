@@ -76,20 +76,25 @@ def approve(
         "gate": gate,
         "approver": approver.strip(),
         "approved_at": utc_now(),
-        "section_hash": section_hash(registry, GATE_SECTIONS[gate]),
+        "section_hash": gate_section_hash(registry, gate),
     }
     return {**approvals, str(gate): record}
+
+
+def gate_section_hash(registry: Mapping[str, Any], gate: int) -> str:
+    """SHA-256 of the section that an approval of ``gate`` signs, as ``approve`` records it."""
+    return section_hash(registry, GATE_SECTIONS[gate])
 
 
 def approval_status(registry: Mapping[str, Any], approvals: Mapping[str, Any]) -> dict[int, str]:
     """State of each Gate approval: valid, invalid (its section changed) or absent."""
     status = {}
-    for gate, section in GATE_SECTIONS.items():
+    for gate in GATE_SECTIONS:
         record = approvals.get(str(gate))
         if record is None:
             status[gate] = ABSENT
         else:
-            same = record["section_hash"] == section_hash(registry, section)
+            same = record["section_hash"] == gate_section_hash(registry, gate)
             status[gate] = VALID if same else INVALID
     return status
 

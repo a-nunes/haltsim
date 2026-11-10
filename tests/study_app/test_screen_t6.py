@@ -121,6 +121,21 @@ def test_t6_main_campaign_runs_study_campaign_on_the_frozen_config(demo, started
     assert any("Campanha principal campanha-1 iniciada" in text for text in texts(app.success))
 
 
+def test_t6_a_second_main_campaign_needs_the_confirmation(demo, started):
+    freeze_demo(demo)
+    write_manifest(demo / "rodadas" / "campanha-1", status="completed", completed=200)
+    app = app_at(demo)
+    summary = "200 campanhas por condição × 4 método(s) × 1 condição(ões)"
+    assert any(summary in text and "demonstracao-v1" in text for text in texts(app.markdown))
+    assert any("campanha principal concluída: campanha-1" in text for text in texts(app.info))
+    assert by_label(app.button, "Rodar campanha principal").disabled
+    by_label(app.text_input, "Nome da rodada da campanha principal").set_value("campanha-2")
+    by_label(app.checkbox, "Rodar outra campanha principal").check().run()
+    by_label(app.button, "Rodar campanha principal").click().run()
+    assert not app.exception
+    assert value(started[-1], "--output-dir") == str(demo / "rodadas" / "campanha-2")
+
+
 def test_t6_pilot_records_its_seed_purpose_and_then_blocks_the_main_campaign(demo, started):
     freeze_demo(demo)
     used = load_registry(demo / REGISTRY_FILE)["a3"]["protocolo"]["used_seed_purposes"]

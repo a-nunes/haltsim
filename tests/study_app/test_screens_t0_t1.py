@@ -7,6 +7,7 @@ from streamlit.testing.v1 import AppTest
 from sandbox_aero.study.protocol_freeze import (
     APPROVALS_FILE,
     approve,
+    gate_section_hash,
     load_approvals,
     save_approvals,
 )
@@ -140,13 +141,17 @@ def test_t1_cost_unit_cleared_and_saved_gives_pending_g1_08(demo):
     assert any("**G1.08**" in text for text in texts(app.markdown))
 
 
-def test_t1_approval_by_teste_writes_the_approvals_and_is_valid(demo):
+def test_t1_approval_states_the_signed_section_and_needs_a_name(demo):
     app = app_at("profile", demo)
-    by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
+    digest = gate_section_hash(load_registry(demo / REGISTRY_FILE), 1)[:12]
+    assert any("perfil suficiente" in text and digest in text for text in texts(app.markdown))
+    assert by_label(app.button, "Aprovar Gate 1").disabled
+    by_label(app.text_input, "Nome de quem aprova").set_value("Teste").run()
     by_label(app.button, "Aprovar Gate 1").click().run()
     assert not app.exception
     assert load_approvals(demo / APPROVALS_FILE)["1"]["approver"] == "Teste"
     assert any("Gate 1: válida" in text for text in texts(app.success))
+    assert all(button.label != "Aprovar Gate 1" for button in app.button)  # done, not armed
     assert "Perfil da campanha :material/check_circle:" in app.sidebar.radio[0].options
 
 
@@ -158,8 +163,8 @@ def test_t1_unchanged_save_keeps_the_approval_and_a_change_invalidates_it(demo):
     assert any("Gate 1: válida" in text for text in texts(app.success))
     app.text_area(key="a1.quality_target").set_value("Outra meta.").run()
     assert any("mudanças não salvas" in text for text in texts(app.warning))
-    assert by_label(app.button, "Aprovar Gate 1").disabled
     by_label(app.button, "Salvar").click().run()
     assert not app.exception
     assert any("Gate 1: inválida" in text for text in texts(app.warning))
     assert "Perfil da campanha :material/error:" in app.sidebar.radio[0].options
+    assert by_label(app.button, "Aprovar Gate 1").disabled  # the approval form is back

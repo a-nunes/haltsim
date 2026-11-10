@@ -30,6 +30,7 @@ SUMMARY = "summary.json"
 PRELIMINARY = "preliminary"
 COMPLETED = "completed"  # status of a completed run in its manifest
 EVALUATIONS = "avaliacoes"
+RUNS = "rodadas"
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ class StudyFolders:
         return self.root / "referencia" / _folder_name(name)
 
     def run(self, name: str) -> Path:
-        return self.root / "rodadas" / _folder_name(name)
+        return self.root / RUNS / _folder_name(name)
 
     def pilot(self, name: str) -> Path:
         """Pilot run (Etapa 4, fase piloto): exploratory, marked in the folder name."""
@@ -93,6 +94,8 @@ class FrozenA3:
     a3_sha256: str
     config: Path
     campaign_count: int
+    condition_count: int
+    method_count: int
 
 
 @dataclass(frozen=True)
@@ -153,8 +156,16 @@ def frozen_a3(folder: Path, manifest: Mapping[str, Any]) -> FrozenA3:
             f"O arquivo {config} não confere com o SHA-256 do manifesto do congelamento. "
             "Uma rodada usa só a configuração congelada."
         )
-    count = parse_study_config(json.loads(config.read_text(encoding="utf-8"))).campaign_count
-    return FrozenA3(folder, manifest["version"], manifest["a3_sha256"], config, count)
+    study = parse_study_config(json.loads(config.read_text(encoding="utf-8")))
+    return FrozenA3(
+        folder,
+        manifest["version"],
+        manifest["a3_sha256"],
+        config,
+        campaign_count=study.campaign_count,
+        condition_count=len(study.conditions),
+        method_count=len(study.methods),
+    )
 
 
 def refuse_changed_registry(registry: Mapping[str, Any], frozen: FrozenA3) -> None:
@@ -256,12 +267,24 @@ def fill_reference_from_summary(
     updated = deepcopy(dict(registry))
     for item in updated["a3"]["execucao"]["conditions"]:
         if item["name"] == condition:
-            sha256 = sha256_file(summary_path)
-            # Relative to the repository root, as in the scenario 01 example; ".." outside it.
-            source = os.path.relpath(summary_path.resolve(), REPOSITORY)
-            item["reference"] = asdict(ReferenceValue(summary["mean"], source, sha256))
+            item["reference"] = _reference_value(summary_path)
             return updated
     raise ValueError(f"Condição desconhecida: {condition}.")
+
+
+def reference_in_use(registry: Mapping[str, Any], condition: str, summary_path: Path) -> bool:
+    """Whether ``r`` of ``condition`` is the one that ``summary_path`` would fill."""
+    conditions = ((registry.get("a3") or {}).get("execucao") or {}).get("conditions") or []
+    current = [c.get("reference") for c in conditions if c.get("name") == condition]
+    return bool(current) and current[0] == _reference_value(summary_path)
+
+
+def _reference_value(summary_path: Path) -> dict[str, Any]:
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    sha256 = sha256_file(summary_path)
+    # Relative to the repository root, as in the scenario 01 example; ".." outside it.
+    source = os.path.relpath(summary_path.resolve(), REPOSITORY)
+    return asdict(ReferenceValue(summary["mean"], source, sha256))
 
 
 def run_state(run_dir: Path) -> RunState | None:
@@ -287,6 +310,18 @@ def evaluation_summary(evaluation_dir: Path) -> dict[str, Any] | None:
     if not (evaluation_dir / MANIFEST).exists():
         return None
     return json.loads((evaluation_dir / SUMMARY).read_text(encoding="utf-8"))
+
+
+def completed_main_runs(folders: StudyFolders) -> tuple[Path, ...]:
+    """Run folders of completed main campaigns, by name; pilot runs stay out."""
+    runs = folders.root / RUNS
+    if not runs.is_dir():
+        return ()
+    return tuple(
+        path
+        for path in sorted(runs.iterdir())
+        if path.is_dir() and (state := run_state(path)) is not None and state.evaluable
+    )
 
 
 def completed_evaluations(folders: StudyFolders) -> tuple[Path, ...]:

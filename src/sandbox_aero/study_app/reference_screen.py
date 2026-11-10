@@ -15,9 +15,11 @@ from sandbox_aero.study.protocol_runs import (
     fill_reference_from_summary,
     final_reference,
     reference_command,
+    reference_in_use,
     reference_stages,
 )
 from sandbox_aero.study_app import contract_screen, gate_panel, jobs, navigation, study_session
+from sandbox_aero.study_app.i18n import t
 
 KEY = "reference"
 GATE = 3
@@ -153,7 +155,9 @@ def _show_stages(study: study_session.Study, reference_dir: Path, condition: str
         st.caption(str(error))
         return
     st.write(f"r = {stage.mean!r}, do estágio {_label(stage.name)}.")
-    if st.button("Usar este r", key=f"use-r.{run}.{condition}"):
+    if reference_in_use(study.registry, condition, stage.summary_path):
+        st.caption(t("reference.in_use", condition=condition))
+    elif st.button(t("reference.use"), key=f"use-r.{run}.{condition}"):
         _use_r(study, condition, stage.summary_path)
 
 

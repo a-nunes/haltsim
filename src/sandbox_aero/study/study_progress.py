@@ -18,7 +18,11 @@ from sandbox_aero.study.protocol_freeze import (
 )
 from sandbox_aero.study.protocol_gates import check_gate3
 from sandbox_aero.study.protocol_report import A5_FILE
-from sandbox_aero.study.protocol_runs import StudyFolders, completed_evaluations, run_state
+from sandbox_aero.study.protocol_runs import (
+    StudyFolders,
+    completed_evaluations,
+    completed_main_runs,
+)
 
 DONE, PENDING, ATTENTION = "done", "pending", "attention"
 PROFILE, CARDS, CONTRACT = "profile", "cards", "contract"
@@ -34,7 +38,6 @@ STEP_STAGES = {
     RESULTS: 5,
 }
 REFERENCE_ITEM = "U01"  # contract item of the reference r, filled in the reference step
-RUNS = "rodadas"
 
 
 @dataclass(frozen=True)
@@ -101,11 +104,7 @@ def _freeze_state(registry: Mapping[str, Any], folders: StudyFolders) -> str:
 
 
 def _campaign_state(folders: StudyFolders) -> str:
-    runs = folders.root / RUNS
-    if not runs.is_dir():
-        return PENDING
-    states = (run_state(path) for path in sorted(runs.iterdir()) if path.is_dir())
-    return DONE if any(state is not None and state.evaluable for state in states) else PENDING
+    return DONE if completed_main_runs(folders) else PENDING
 
 
 def _results_state(folders: StudyFolders) -> str:

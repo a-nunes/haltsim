@@ -10,9 +10,15 @@ from typing import Any
 
 import streamlit as st
 
-from sandbox_aero.study.protocol_freeze import freeze, frozen_manifests, frozen_version
+from sandbox_aero.study.protocol_freeze import (
+    approval_status,
+    freeze,
+    frozen_manifests,
+    frozen_version,
+)
 from sandbox_aero.study.protocol_runs import StudyFolders
 from sandbox_aero.study_app import contract_screen, gate_panel, navigation, study_session
+from sandbox_aero.study_app.i18n import t
 
 KEY = "freeze"
 MARKDOWN_SUFFIX = ".md"
@@ -59,29 +65,34 @@ def _freeze_form(
     version: str,
     frozen: dict[Path, dict[str, Any]],
 ) -> None:
-    st.header("Congelar")
-    st.write(f"Versão do A3 (U25): **{version}**")
+    st.header(t("freeze.header"))
+    contract = navigation.title(contract_screen.KEY)
     if version in {manifest["version"] for manifest in frozen.values()}:
-        st.info(
-            f"A versão {version} já está congelada. Uma versão nova muda o U25 na tela "
-            f"{navigation.title(contract_screen.KEY)}."
-        )
-    elif frozen:
-        st.warning(
-            "Este estudo já tem uma versão congelada. Uma versão nova exige uma entrada nova "
-            "no U27 (data, mudança, motivo e decisão) e uma nova aprovação do Gate 3."
-        )
-    name = st.text_input("Pasta nova, dentro de congelado/", version)
-    st.caption(f"A pasta congelado/ fica em {folders.frozen_root}.")
-    if not st.button("Congelar", type="primary"):
+        st.success(t("freeze.already", version=version, title=contract))
+        st.button(t("freeze.button"), type="primary", disabled=True, key="freeze.button")
+        return
+    if frozen:
+        st.warning(t("freeze.new_version"))
+    name = st.text_input(t("freeze.folder"), version)
+    st.caption(t("freeze.folder_help", folder=folders.frozen_root))
+    status = approval_status(study.registry, study.approvals)
+    gates = "\n".join(
+        t("freeze.gate", gate=gate, name=t(f"gate.{gate}.name"), state=state)
+        for gate, state in status.items()
+    )
+    st.markdown(t("freeze.summary", version=version, gates=gates, folder=name))
+    confirmed = st.checkbox(t("freeze.confirm", version=version), key=f"freeze.confirm.{version}")
+    if not st.button(
+        t("freeze.button"), type="primary", disabled=not confirmed, key="freeze.button"
+    ):
         return
     try:
         out_dir = folders.frozen(name)
         freeze(study.registry, study.approvals, out_dir=out_dir, version=version)
     except ValueError as error:
-        st.error(f"O A3 não foi congelado. {error}")
+        st.error(t("freeze.refused", error=error))
         return
-    study_session.flash(f"A3 {version} congelado em {out_dir}.")
+    study_session.flash(t("freeze.done", version=version, folder=out_dir.name))
 
 
 def _show_manifest(folder: Path, manifest: dict[str, Any], *, expanded: bool) -> None:
