@@ -163,16 +163,21 @@ O app divide cada etapa da metodologia em passos curtos. Cada passo mostra só o
 | 5 · Registrar os resultados e declarar a adequação | 5.1 Avaliar a campanha principal · 5.2 Declaração de adequação (A5) |
 
 - O item Estudo fica antes das etapas. Ele abre, cria e copia estudos e mostra o progresso.
-- A barra lateral é uma árvore. A etapa aberta lista os passos dela, cada um com um ícone de estado: concluído (círculo com marca), pendente (círculo vazio), precisa de revisão (exclamação) e passo aberto (ponto cheio, numa linha destacada). Uma etapa fechada mostra só o nome e o estado. Um clique nela abre o primeiro passo não concluído.
+- O item "Ajuda: metodologia" fica depois das etapas. Ele mostra o texto completo da metodologia v1.0 (`docs/metodologia-experimental-v1.0.md`), com um índice das seções. O texto está em português; em inglês, uma linha avisa isso.
+- A barra lateral é uma árvore. A etapa aberta lista os passos dela, cada um com um ícone de estado: concluído (círculo com marca), pendente (círculo vazio), precisa de revisão (exclamação), aguarda uma etapa anterior (ampulheta) e passo aberto (ponto cheio, numa linha destacada). Uma etapa fechada mostra só o nome e o estado. Um clique nela abre o primeiro passo não concluído.
+- As etapas seguem uma ordem. Enquanto uma etapa não está concluída, uma etapa posterior não aparece como concluída: ela mostra "aguarda a etapa N" na linha das etapas, na árvore e na tabela do item Estudo. Os arquivos e as aprovações não mudam.
 - Um passo fica pendente quando uma pendência de Gate aponta para um campo dele. Um passo de Gate, de referência, de congelamento ou de campanha segue o progresso do estudo.
 - No topo, uma linha mostra as 5 etapas. Uma etapa concluída é um círculo verde com uma marca branca. A etapa aberta é um círculo azul-escuro, com o nome em negrito. Cada etapa diz o estado em palavras.
 - Acima do título, a linha "Etapa 2 · Passo 3 de 5" diz onde a pessoa está. Abaixo do título, uma frase diz o que fazer.
 - Um passo começa com um resumo fechado ("Resumo: …"). O resumo mostra, em pares "campo: valor", o que os passos anteriores definiram.
-- Cada campo mostra só o nome. O ícone (?) ao lado do nome mostra o código do item, o tipo, a seção da metodologia e o exemplo do consumo de combustível.
-- No fim do passo, "Voltar" abre o passo anterior. "Salvar e seguir" salva só os campos deste passo e abre o próximo. Os outros campos da seção ficam como estão. Um passo sem campos mostra "Seguir".
+- Cada campo mostra só o nome. Um campo obrigatório termina com "*"; um campo opcional termina com "(opcional)". O núcleo diz quais campos são obrigatórios: são os campos que a checagem do Gate exige.
+- O ícone (?) ao lado do nome mostra o código do item, o tipo, a seção da metodologia e o exemplo do consumo de combustível. A seção é um link: ele abre a Ajuda nessa seção, numa aba nova. Num campo da configuração de execução, o (?) diz o que o valor significa, como escolher o valor e o exemplo da demonstração, com o código no fim.
+- No fim do passo, "Voltar" abre o passo anterior. "Salvar e seguir" salva só os campos deste passo e abre o próximo, se os campos obrigatórios do passo estão preenchidos. Se falta algum, nada é salvo, o passo continua aberto, e o app diz o que falta, ao lado de cada campo e acima dos botões. "Salvar rascunho" salva sem essa conferência e não troca de passo. Os outros campos da seção ficam como estão. Um passo sem campos mostra "Seguir".
+- Uma pendência aparece em palavras, sem código: "Orçamento: falta preencher a unidade de custo." O código do item, a seção da metodologia e um detalhe técnico, quando existe, ficam no (?) da pendência. Nenhuma mensagem técnica do sistema aparece na tela.
 - O endereço da página guarda o estudo aberto (`?estudo=`) e o passo aberto (`?passo=`). Um recarregamento da página mantém os dois.
 - O seletor "Idioma", na barra lateral, troca a interface entre português e inglês. Os arquivos gerados (A1–A5) ficam em português.
 - Uma troca de passo descarta as mudanças não salvas. Enquanto o passo tem mudança não salva, a barra lateral e o fim do passo mostram um aviso.
+- O endereço da página também aceita a Ajuda numa seção: `?passo=help&secao=7.1`.
 - Uma ação irreversível fica numa linha âmbar: aprovar um Gate, congelar o contrato, rodar a rodada piloto e rodar a campanha principal. À esquerda ficam a confirmação e uma frase sobre o que a ação grava. À direita fica o botão. O botão só age com a confirmação marcada.
 
 Para mudar os passos, edite só `src/sandbox_aero/study_app/substeps.py`. Esse arquivo lista, para cada etapa, os passos em ordem. Cada passo diz a tela que o desenha (um módulo `*_screen.py`) e as partes que ele mostra: códigos de campo (`A1.05`), seções da configuração (`scenario`) ou painéis (`gate1`). Uma parte só muda de passo dentro da mesma tela. O nome de um passo novo entra nos dois catálogos (`catalog_pt_br.py` e `catalog_en.py`).
@@ -184,7 +189,7 @@ Para mudar os passos, edite só `src/sandbox_aero/study_app/substeps.py`. Esse a
 Este roteiro usa o estudo de demonstração (`examples/estudo-demonstracao.json`). Ele percorre a metodologia inteira, e a execução leva menos de 1 minuto.
 
 1. **Estudo:** clique em "Copiar o estudo de demonstração". O app copia o estudo para uma pasta nova em `outputs/estudos/` e abre a cópia.
-2. **Estudo:** leia o progresso. Clique em "Ir para 1.5 Gate 1 · perfil suficiente". Os passos 1.1 a 1.4 já estão concluídos.
+2. **Estudo:** leia o progresso. Clique em "Ir para 1.5 Gate 1 · perfil suficiente". Os passos 1.1 a 1.4 já estão concluídos. As etapas 2 e 3 já estão preenchidas, mas aguardam a etapa 1 até a aprovação do Gate 1.
 3. **1.5 Gate 1:** na linha âmbar, marque a confirmação e digite o seu nome. Clique em "Aprovar Gate 1".
 4. **2.5 Conjunto de comparação e Gate 2:** na barra lateral, clique em "2. Classificar os métodos". Aprove o Gate 2 da mesma forma.
 5. **3.7 Conferência prévia:** leia os valores derivados e os itens do contrato (U01–U28). A demonstração não pede edição.
@@ -209,12 +214,16 @@ Use este fluxo para um estudo próprio:
 5. **Etapa 4:** rode a referência das condições sem `r` e clique em "Usar este r" (4.1). Aprove o Gate 3 (4.2). Congele o contrato numa pasta nova (4.3). A versão é a versão congelada do contrato (U25). O congelamento exige os Gates 1–3 válidos e a árvore Git limpa (U22). Rode a rodada piloto, se quiser (4.4), e a campanha principal (4.5). No passo 4.5, retome uma rodada interrompida ou com falha.
 6. **Etapa 5:** avalie a campanha principal (5.1). Depois, gere o registro de resultados (A4) e a declaração de adequação (A5) (5.2).
 
-Num passo de Gate, cada pendência aparece sob o passo que a resolve, com o botão "Abrir o passo". Uma pendência sem passo fica em "Outras pendências".
+Num passo de Gate, cada pendência aparece sob o passo que a resolve, com o botão "Abrir o passo". Uma pendência sem passo fica em "Outras pendências". Quando a configuração de execução está incompleta, os passos 3.7 e 4.1 dizem os valores que faltam e o passo que os guarda, por exemplo: "Falta preencher: faixa de altitude (ft) e faixa de velocidade (kt). Preencha no passo 3.1."
+
+No passo 2.1, cada ficha é uma linha com o estado dela e os botões "Editar", subir, descer e "Remover ficha" (vermelho). "Remover ficha" abre uma caixa de confirmação; a ficha só sai depois de "Remover".
+
+No passo 3.1, escolha primeiro o tipo de cenário: consumo de combustível, engajamento ar-ar ou detecção radar. Depois, o formulário mostra só os campos desse tipo. O engajamento pede a saída (erro do 1º míssil ou tempo até o abate); a detecção pede a faixa da seção reta radar (RCS). No passo 3.3, o engajamento e a detecção aceitam só a condição nominal. Os tipos de cenário e os campos de cada um vêm de um mapa único do núcleo (`SCENARIO_KIND_PARTS`, em `study/protocol_schema.py`). Um tipo novo entra nesse mapa e no `config.py`, e o passo 3.1 mostra o tipo sem outra mudança.
 
 O passo 5.2 mostra a declaração de adequação de cada condição:
 
 - A seleção condicional e os candidatos adequados.
-- Uma tabela com cada candidato. Cada requisito (taxa de conclusão S1, incerteza declarada S2 e exatidão) mostra o resultado em palavras: atende, atende com tolerância, falha ou inconclusivo. A última coluna mostra o estado da declaração de adequação.
+- Uma tabela com cada candidato. Cada requisito (taxa de conclusão, incerteza declarada e exatidão) mostra o resultado em palavras: atende, atende com tolerância, falha ou inconclusivo. A última coluna mostra o estado da declaração de adequação.
 - As ressalvas de cada candidato.
 
 Os 4 arquivos ficam em "Arquivos do registro": registro de resultados (A4), declaração de adequação (A5), expectativas × resultado (U26) e avaliação da metodologia. Cada aba tem um botão de download com o nome do documento.
@@ -272,7 +281,9 @@ uv run pytest -m slow -q tests/study_app/test_end_to_end.py
 | O congelamento é recusado por causa do U22 | O repositório tem mudança não commitada | Faça o commit da mudança ou guarde-a com nome (`git stash push -m <nome> <arquivo>`). Depois, congele de novo |
 | O congelamento recusa a pasta nova | A pasta já existe dentro de `congelado/` | Digite outro nome em "Pasta nova, dentro de congelado/" |
 | O botão "Aprovar Gate" não aprova | A confirmação não está marcada ou falta o nome | Marque a confirmação, digite o nome e clique de novo |
-| Uma edição sumiu depois de trocar de passo | A troca de passo descarta as mudanças não salvas | Refaça a edição e clique em "Salvar e seguir" antes de trocar de passo |
+| Uma edição sumiu depois de trocar de passo | A troca de passo descarta as mudanças não salvas | Refaça a edição e clique em "Salvar e seguir" ou "Salvar rascunho" antes de trocar de passo |
+| "Salvar e seguir" não troca de passo | Falta um campo obrigatório (*) do passo | Preencha o que a lista acima dos botões diz, ou use "Salvar rascunho" para guardar o que já escreveu |
+| Uma etapa concluída mostra "aguarda a etapa N" | Uma etapa anterior ainda não está concluída | Conclua a etapa N; a aprovação da etapa posterior continua gravada |
 | Uma aprovação aparece como inválida | A seção aprovada mudou depois da aprovação | Confira e aprove o Gate de novo |
 | A campanha principal está bloqueada | O registro mudou depois do congelamento, por exemplo depois de uma rodada piloto | Registre a mudança no U27, aprove o Gate 3 de novo e congele numa pasta nova no passo 4.3 Congelamento do contrato |
 | O estado de uma rodada não muda | O passo só se atualiza sozinho enquanto a rodada roda | Recarregue a página |
