@@ -244,8 +244,7 @@ def _refuse_pendings(registry: Mapping[str, Any], gate: int) -> None:
     if pendings:
         first = pendings[0]
         raise ValueError(
-            f"O Gate {gate} tem {len(pendings)} pendência(s). A primeira: {first.item}: "
-            f"{first.message} (v1.0 {first.section})"
+            f"O Gate {gate} tem {len(pendings)} pendência(s). A primeira: {first.message}"
         )
 
 

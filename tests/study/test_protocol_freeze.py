@@ -96,7 +96,7 @@ def test_a_gate_with_a_pending_is_refused_with_the_first_pending(registry):
 
     with pytest.raises(ValueError, match="pendência") as refusal:
         approve(registry, {}, 1, approver="Teste")
-    assert first.item in str(refusal.value) and first.message in str(refusal.value)
+    assert first.message in str(refusal.value) and first.item not in str(refusal.value)
 
 
 def test_an_approval_needs_a_name(registry):
@@ -239,5 +239,5 @@ def test_freeze_rechecks_gate_3_after_a_new_gate_2_approval(tmp_path, registry, 
     card["identifier"]["label"] += "-novo"  # its U26 expectation is now missing
     approvals = approve(registry, approvals, 2, approver="Teste")
 
-    with pytest.raises(ValueError, match="O Gate 3 tem .* U26"):
+    with pytest.raises(ValueError, match="O Gate 3 tem .* falta a expectativa prévia"):
         freeze(registry, approvals, out_dir=tmp_path / "v1", version=VERSION)
