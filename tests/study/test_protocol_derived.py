@@ -2,8 +2,9 @@ from pathlib import Path
 
 import pytest
 
+from sandbox_aero.study.execution_completeness import setting_gaps
 from sandbox_aero.study.protocol_derived import AFTER_REFERENCE, derived_values
-from sandbox_aero.study.protocol_gates import check_gate3, precheck_gate3
+from sandbox_aero.study.protocol_gates import CONFIG_ERRORS, check_gate3, precheck_gate3
 from sandbox_aero.study.protocol_registry import item_values, load_registry, new_registry
 from sandbox_aero.study.protocol_schema import U_ITEMS
 
@@ -75,9 +76,11 @@ def test_precheck_leaves_out_only_the_missing_references():
     assert [pending.item for pending in precheck_gate3(registry)] == ["U14"]
 
 
-def test_invalid_configuration_raises_the_error_that_gate_3_reports():
-    with pytest.raises(TypeError):
-        derived_values(new_registry())
+def test_an_incomplete_configuration_has_gaps_and_no_derived_values():
+    registry = new_registry()
+    assert setting_gaps(registry["a3"]["execucao"])  # the screen names these first
+    with pytest.raises(CONFIG_ERRORS):
+        derived_values(registry)
 
 
 def test_item_values_resolve_the_sources_and_leave_out_blank_values(scenario_01):

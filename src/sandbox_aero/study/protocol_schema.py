@@ -7,6 +7,7 @@ Pure data and pure functions: no user interface, no files.
 """
 
 from collections.abc import Iterable
+from dataclasses import MISSING as NO_DEFAULT
 from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import partial
@@ -18,11 +19,13 @@ from sandbox_aero.reporting.campaign_results import COST_STATUS_BY_MODE
 from sandbox_aero.sampling.plans import SAMPLING_METHODS
 from sandbox_aero.study.config import (
     METHOD_ROLES,
+    NOMINAL_ONLY_SCENARIOS,
     PROCEDURES,
     EvaluationRules,
     ReferencePlan,
     derived_parameters,
 )
+from sandbox_aero.study.engagement_adapter import ENGAGEMENT_RESPONSES
 from sandbox_aero.study.requirement_rules import RateRequirement
 
 EVALUATION_MODES = tuple(COST_STATUS_BY_MODE)  # operational_stop, replay (v1.0 §9)
@@ -57,13 +60,21 @@ class FieldType(StrEnum):
 
 @dataclass(frozen=True)
 class Part:
-    """Fixed key of a composite value (for example, the mode inside A1.04)."""
+    """Fixed key of a composite value (for example, the mode inside A1.04).
+
+    ``length`` fixes the number of items of a list part (a range has two). A part that
+    is not ``required`` may stay empty: the core then uses its default. ``help`` says
+    what the part means; the app shows it next to the name.
+    """
 
     key: str
     label: str
     field_type: FieldType
     choices: tuple[str, ...] = ()
     item_type: FieldType | None = None  # type of the items of a list part
+    length: int | None = None
+    required: bool = True
+    help: str = ""
 
 
 @dataclass(frozen=True)
@@ -117,10 +128,18 @@ def parameter_parts(method: str) -> tuple[Part, ...]:
 def _dataclass_parts(
     config_class: type, *, without: frozenset[str] = frozenset()
 ) -> tuple[Part, ...]:
-    """Numeric fields of a configuration dataclass; the label is the configuration key."""
+    """Numeric fields of a configuration dataclass; the label is the configuration key.
+
+    A field with a default value is optional: an empty part keeps the default.
+    """
     types = get_type_hints(config_class)
     return tuple(
-        Part(field.name, field.name, PARAMETER_TYPES[types[field.name]])
+        Part(
+            field.name,
+            field.name,
+            PARAMETER_TYPES[types[field.name]],
+            required=field.default is NO_DEFAULT and field.default_factory is NO_DEFAULT,
+        )
         for field in fields(config_class)
         if field.name not in without
     )
@@ -136,16 +155,55 @@ EXECUTION_TOP_PARTS = (
     _key("protocol_version", FieldType.TEXT),
     _key("master_seed", FieldType.INTEGER),
 )
-SCENARIO_PARTS = (
+RANGE_LENGTH = 2  # a sampling range is [lower, upper]
+
+
+def _range(key: str) -> Part:
+    return _key(key, FieldType.LIST, item_type=FieldType.NUMBER, length=RANGE_LENGTH)
+
+
+# The parts of the scenario section, by scenario kind (config.SCENARIO_PARSERS reads them).
+# A new scenario kind is one explicit entry here and one parser in config.py; a test keeps
+# the two lists equal. The shared parts come first, in every kind.
+SCENARIO_SHARED_PARTS = (
     _key("label", FieldType.TEXT),
-    _key("route_distance_nm", FieldType.NUMBER),
-    _key("altitude_range_ft", FieldType.LIST, item_type=FieldType.NUMBER),
-    _key("speed_range_kt", FieldType.LIST, item_type=FieldType.NUMBER),
+    _range("altitude_range_ft"),
+    _range("speed_range_kt"),
     _key("sampling_method", FieldType.ENUM, choices=tuple(sorted(SAMPLING_METHODS))),
-    _key("wind_mean_kt", FieldType.NUMBER),
-    _key("wind_standard_deviation_kt", FieldType.NUMBER),
-    _key("noise_sigma", FieldType.NUMBER),
 )
+SCENARIO_KIND_PARTS = MappingProxyType(
+    {
+        "route": (
+            _key("route_distance_nm", FieldType.NUMBER),
+            _key("wind_mean_kt", FieldType.NUMBER),
+            _key("wind_standard_deviation_kt", FieldType.NUMBER),
+            _key("noise_sigma", FieldType.NUMBER),
+        ),
+        "engagement": (
+            _key("response", FieldType.ENUM, choices=tuple(sorted(ENGAGEMENT_RESPONSES))),
+        ),
+        "radar": (_range("rcs_range_m2"),),
+    }
+)
+# The kind is the key "kind"; its label names it apart from the kind of a condition.
+SCENARIO_KIND = Part("kind", "scenario_kind", FieldType.ENUM, tuple(SCENARIO_KIND_PARTS))
+# Every key that a scenario section may hold, whatever its kind.
+SCENARIO_PARTS = (
+    SCENARIO_KIND,
+    *SCENARIO_SHARED_PARTS,
+    *(part for parts in SCENARIO_KIND_PARTS.values() for part in parts),
+)
+
+
+def scenario_parts(kind: Any) -> tuple[Part, ...]:
+    """The parts of a scenario of ``kind``: the kind, the shared parts, then its own parts.
+
+    An unknown or absent kind has only the kind and the shared parts.
+    """
+    own = SCENARIO_KIND_PARTS.get(kind, ()) if isinstance(kind, str) else ()
+    return (SCENARIO_KIND, *SCENARIO_SHARED_PARTS, *own)
+
+
 REFERENCE_PLAN_PARTS = _dataclass_parts(ReferencePlan)
 CAMPAIGN_PARTS = (_key("purpose", FieldType.INTEGER), _key("count", FieldType.INTEGER))
 RATE_REQUIREMENTS = ("S1", "S2", "accuracy")
@@ -176,6 +234,13 @@ CONDITION_MODEL_PARTS = MappingProxyType(
 CONDITION_KIND = _key("kind", FieldType.ENUM, choices=tuple(CONDITION_MODEL_PARTS))
 
 
+def condition_kinds(scenario_kind: Any) -> tuple[str, ...]:
+    """Condition kinds that a scenario of ``scenario_kind`` accepts (config, 2026-10-30)."""
+    if scenario_kind in NOMINAL_ONLY_SCENARIOS:
+        return (NOMINAL,)
+    return tuple(CONDITION_MODEL_PARTS)
+
+
 def adverse_parts(conditions: Iterable[Any]) -> tuple[Part, ...]:
     """U03 parts: the assumption of each named condition of a kind other than nominal."""
     return tuple(
@@ -187,18 +252,78 @@ def adverse_parts(conditions: Iterable[Any]) -> tuple[Part, ...]:
     )
 
 
+MISSING, INVALID = "missing", "invalid"
+
+
+@dataclass(frozen=True)
+class SettingGap:
+    """A value of the execution configuration that is absent (``MISSING``) or has the
+    wrong shape (``INVALID``), found before the configuration is parsed.
+
+    ``section`` is the part of ``a3.execucao`` (``scenario``, ``conditions`` ...) or
+    ``parameters`` for the method parameters of a sheet; ``key`` is the configuration key.
+    ``group`` names the item of the section: the condition number (``"2"``), the
+    requirement (``"S1"``) or the sheet label; ``None`` for a section without items.
+    """
+
+    section: str
+    key: str
+    problem: str
+    group: str | None = None
+
+
 @dataclass(frozen=True)
 class Pending:
     """One pending of a check: the methodology item, a message and the v1.0 section.
 
-    ``field`` is the id of the schema field that the person fills to clear the pending
-    (``A1.07`` for the Gate 1 item ``G1.08``); ``None`` when no single field holds it.
+    The message names the problem in plain words, without item codes; the item and the
+    section go apart. ``field`` is the id of the schema field (or the section of the
+    execution configuration) that the person fills to clear the pending (``A1.07`` for
+    the Gate 1 item ``G1.08``); ``None`` when no single field holds it. ``gaps`` lists
+    the absent or malformed configuration values, so an adapter can name each one.
+    ``detail`` keeps the technical text of a refusal, apart from the message.
     """
 
     item: str
     message: str
     section: str
     field: str | None = None
+    gaps: tuple[SettingGap, ...] = ()
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class MissingValue:
+    """A required value that a person has not filled yet: a field, a part or a reason."""
+
+    field: str
+    part: str | None = None  # key of the missing part; None for the whole value
+    justification: bool = False
+
+
+def missing_values(spec: FieldSpec, value: Any, justification: Any) -> tuple[MissingValue, ...]:
+    """What a person still has to fill in a required field ``spec``.
+
+    A mapping lists its missing required parts, or the whole value when it is absent; a
+    mapping without required parts (a method with no parameter to fill) is never
+    missing. A decision field also needs its justification.
+    """
+    found: list[MissingValue] = []
+    if spec.field_type is FieldType.MAPPING:
+        required = [part for part in spec.parts if part.required]
+        if _is_missing(value) and required:
+            found.append(MissingValue(spec.id))
+        elif isinstance(value, dict):
+            found += [
+                MissingValue(spec.id, part.key)
+                for part in required
+                if _is_missing(value.get(part.key))
+            ]
+    elif _is_missing(value):
+        found.append(MissingValue(spec.id))
+    if spec.requires_justification and _is_missing(justification):
+        found.append(MissingValue(spec.id, justification=True))
+    return tuple(found)
 
 
 def validate_value(
@@ -206,14 +331,34 @@ def validate_value(
 ) -> tuple[Pending, ...]:
     """Pendings of one value against its field; a missing value is a pending, not an error."""
     if _is_missing(value):
-        problems = [f"Falta preencher: {spec.label}."] if spec.required else []
+        problems = [f"Falta preencher o campo {spec.label}."] if spec.required else []
     else:
-        problems = _problems(
-            value, spec.field_type, choices=spec.choices, parts=spec.parts, item_type=spec.item_type
-        )
+        problems = [
+            f"{spec.label}: {problem}"
+            for problem in _problems(
+                value,
+                spec.field_type,
+                choices=spec.choices,
+                parts=spec.parts,
+                item_type=spec.item_type,
+            )
+        ]
     if spec.requires_justification and _is_missing(justification):
-        problems.append(f"Falta a justificativa da decisão: {spec.label}.")
+        problems.append(f"Falta a justificativa do campo {spec.label}.")
     return tuple(Pending(spec.id, message, spec.section, spec.id) for message in problems)
+
+
+def part_problems(part: Part, value: Any) -> list[str]:
+    """Problems of one present value of ``part``: domain, type and list length."""
+    problems = _problems(value, part.field_type, choices=part.choices, item_type=part.item_type)
+    if not problems and part.length is not None and len(value) != part.length:
+        problems.append(f"use {part.length} valores.")
+    return problems
+
+
+def is_missing(value: Any) -> bool:
+    """An absent value: ``None`` or a blank text."""
+    return _is_missing(value)
 
 
 def _is_missing(value: Any) -> bool:
@@ -231,10 +376,10 @@ def _problems(
     if field_type is FieldType.ENUM:
         if value in choices:
             return []
-        return [f"Valor fora do domínio: {value!r}. Use um destes: {', '.join(choices)}."]
+        return [f"valor fora do domínio: {value!r}. Use um destes: {', '.join(choices)}."]
     if field_type is FieldType.LIST and isinstance(value, list):
         return [
-            f"Item {index}: {problem}"
+            f"item {index}: {problem}"
             for index, item in enumerate(value, start=1)
             for problem in _problems(item, item_type, choices=choices, parts=parts)
         ]
@@ -252,17 +397,18 @@ def _problems(
             valid = isinstance(value, bool)
         case _:
             valid = False  # a list or mapping field with a value of another shape
-    return [] if valid else [f"Tipo inválido: use um valor do tipo {field_type.value}."]
+    return [] if valid else [f"tipo inválido: use um valor do tipo {field_type.value}."]
 
 
 def _mapping_problems(
     value: dict, *, choices: tuple[str, ...], parts: tuple[Part, ...], item_type: FieldType | None
 ) -> list[str]:
     allowed = {part.key for part in parts} or set(choices)
-    problems = [f"Chave desconhecida: {key}." for key in value if allowed and key not in allowed]
+    problems = [f"chave desconhecida: {key}." for key in value if allowed and key not in allowed]
     for part in parts:
         if _is_missing(value.get(part.key)):
-            problems.append(f"Falta preencher: {part.label}.")
+            if part.required:
+                problems.append(f"falta preencher {part.label}.")
         else:
             problems += [
                 f"{part.label}: {problem}"
@@ -273,7 +419,7 @@ def _mapping_problems(
     if item_type is not None:
         for key, item in value.items():
             if _is_missing(item):
-                problems.append(f"Falta preencher: {key}.")
+                problems.append(f"falta preencher {key}.")
             else:
                 problems += [f"{key}: {problem}" for problem in _problems(item, item_type)]
     return problems
@@ -369,22 +515,52 @@ A1_FIELDS: tuple[FieldSpec, ...] = (
         id="A1.07",
         key="budget",
         label="Orçamento",
-        help="Dê n_min, n_max, o tamanho do lote, os checkpoints e a unidade de custo. O custo "
-        "realizado ou virtual vem do modo (A1.04).",
+        help="Dê o tamanho mínimo (n_min), o teto de execuções (n_max), o tamanho do lote "
+        "(batch_size), os checkpoints elegíveis e a unidade de custo. O custo realizado ou "
+        "virtual vem do modo (A1.04).",
         item_class=ItemClass.DECISION,
         field_type=FieldType.MAPPING,
         parts=(
-            Part("n_min", "n_min", FieldType.INTEGER),
-            Part("n_max", "n_max", FieldType.INTEGER),
-            Part("batch_size", "Tamanho do lote", FieldType.INTEGER),
-            Part("checkpoints", "Checkpoints", FieldType.TEXT),
-            Part("cost_unit", "Unidade de custo", FieldType.TEXT),
+            Part(
+                "n_min",
+                "Tamanho mínimo",
+                FieldType.INTEGER,
+                help="Número de execuções antes do primeiro checkpoint em que o critério pode "
+                "parar (n_min). Exemplo: 50.",
+            ),
+            Part(
+                "n_max",
+                "Teto de execuções",
+                FieldType.INTEGER,
+                help="Número máximo de execuções da campanha (n_max). Ao chegar nele sem parar "
+                "pela própria regra, a campanha recebe n_max_reached. Exemplo: 300.",
+            ),
+            Part(
+                "batch_size",
+                "Tamanho do lote",
+                FieldType.INTEGER,
+                help="Execuções acumuladas entre dois checkpoints (batch_size). Exemplo: 5.",
+            ),
+            Part(
+                "checkpoints",
+                "Checkpoints elegíveis",
+                FieldType.TEXT,
+                help="Os pontos em que o critério de parada decide se a campanha continua ou "
+                "termina. Exemplo: a cada lote, a partir do tamanho mínimo: 50, 55, …, 300.",
+            ),
+            Part(
+                "cost_unit",
+                "Unidade de custo",
+                FieldType.TEXT,
+                help="O que conta como custo da campanha. Exemplo: execuções do cenário "
+                "realizadas, inclusive as auxiliares.",
+            ),
         ),
         example={
             "n_min": 50,
             "n_max": 300,
             "batch_size": 5,
-            "checkpoints": "A cada lote, a partir de n_min: 50, 55, …, 300.",
+            "checkpoints": "A cada lote, a partir do tamanho mínimo: 50, 55, …, 300.",
             "cost_unit": "Execuções do cenário realizadas na campanha, inclusive as auxiliares.",
         },
     ),
