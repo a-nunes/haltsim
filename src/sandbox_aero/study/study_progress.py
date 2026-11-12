@@ -3,6 +3,11 @@
 Each step of the study is one task of a stage (Etapa) of the methodology. The state of a
 step comes only from the registry, the approvals and the study folders, so every adapter
 (the interface, a report) shows the same progress.
+
+The stages follow one another: a later stage rests on the earlier ones. ``cascade`` gives
+the progress as an adapter shows it: while a stage is not done, a done step of a later
+stage waits for it (``WAITING``). The cascade only changes what is shown; it does not
+change an approval or a file.
 """
 
 from collections.abc import Mapping
@@ -25,6 +30,7 @@ from sandbox_aero.study.protocol_runs import (
 )
 
 DONE, PENDING, ATTENTION = "done", "pending", "attention"
+WAITING = "waiting"  # done, but an earlier stage is not done (display only)
 PROFILE, CARDS, CONTRACT = "profile", "cards", "contract"
 REFERENCE, FREEZE, CAMPAIGN, RESULTS = "reference", "freeze", "campaign", "results"
 # Steps in the order of the methodology, with the stage (Etapa) of each one.
@@ -44,6 +50,7 @@ REFERENCE_ITEM = "U01"  # contract item of the reference r, filled in the refere
 class StepState:
     step: str
     state: str
+    waits_for: int | None = None  # the stage that a WAITING step waits for
 
     @property
     def stage(self) -> int:
@@ -70,6 +77,29 @@ def study_progress(
 def next_step(progress: tuple[StepState, ...]) -> StepState | None:
     """First step that is not done; ``None`` when the study is complete."""
     return next((step for step in progress if step.state != DONE), None)
+
+
+def blocking_stage(progress: tuple[StepState, ...]) -> int | None:
+    """First stage with a step that is not done; ``None`` when every step is done."""
+    return next((step.stage for step in progress if step.state != DONE), None)
+
+
+def cascaded_state(state: str, stage: int, blocking: int | None) -> str:
+    """The shown state of a step of ``stage``: a done step after ``blocking`` waits."""
+    if state == DONE and blocking is not None and stage > blocking:
+        return WAITING
+    return state
+
+
+def cascade(progress: tuple[StepState, ...]) -> tuple[StepState, ...]:
+    """The progress as an adapter shows it: done steps after the blocking stage wait."""
+    blocking = blocking_stage(progress)
+    return tuple(
+        StepState(step.step, WAITING, blocking)
+        if cascaded_state(step.state, step.stage, blocking) == WAITING
+        else step
+        for step in progress
+    )
 
 
 def _gate_state(approval: str) -> str:

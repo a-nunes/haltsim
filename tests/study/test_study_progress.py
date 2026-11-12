@@ -15,6 +15,11 @@ from sandbox_aero.study.study_progress import (
     PENDING,
     PROFILE,
     REFERENCE,
+    WAITING,
+    StepState,
+    blocking_stage,
+    cascade,
+    cascaded_state,
     next_step,
     study_progress,
 )
@@ -83,3 +88,20 @@ def test_only_a_completed_main_campaign_completes_the_campaign_step(registry, tm
     assert states(registry, {}, folders)[CAMPAIGN] == PENDING
     write_run(folders, "campanha-2", status="completed")
     assert states(registry, {}, folders)[CAMPAIGN] == DONE
+
+
+def test_the_cascade_shows_a_done_step_after_an_open_stage_as_waiting_for_it(registry, tmp_path):
+    progress = study_progress(registry, {}, StudyFolders(tmp_path))
+    assert blocking_stage(progress) == 1  # Gate 1 of the demonstration waits for approval
+    shown = {step.step: step for step in cascade(progress)}
+    assert shown[CONTRACT].state == WAITING and shown[CONTRACT].waits_for == 1
+    assert shown[PROFILE].state == PENDING and shown[REFERENCE].state == PENDING
+    # The cascade changes only what is shown: the core progress keeps the contract done.
+    assert states(registry, {}, StudyFolders(tmp_path))[CONTRACT] == DONE
+
+
+def test_the_cascade_keeps_every_state_when_no_earlier_stage_is_open():
+    progress = (StepState(PROFILE, DONE), StepState(CONTRACT, ATTENTION), StepState(FREEZE, DONE))
+    assert blocking_stage(progress) == 3
+    assert [step.state for step in cascade(progress)] == [DONE, ATTENTION, WAITING]
+    assert cascaded_state(DONE, 2, 3) == DONE and cascaded_state(DONE, 2, None) == DONE
