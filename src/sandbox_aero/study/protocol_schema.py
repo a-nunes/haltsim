@@ -189,9 +189,16 @@ def adverse_parts(conditions: Iterable[Any]) -> tuple[Part, ...]:
 
 @dataclass(frozen=True)
 class Pending:
+    """One pending of a check: the methodology item, a message and the v1.0 section.
+
+    ``field`` is the id of the schema field that the person fills to clear the pending
+    (``A1.07`` for the Gate 1 item ``G1.08``); ``None`` when no single field holds it.
+    """
+
     item: str
     message: str
     section: str
+    field: str | None = None
 
 
 def validate_value(
@@ -206,7 +213,7 @@ def validate_value(
         )
     if spec.requires_justification and _is_missing(justification):
         problems.append(f"Falta a justificativa da decisão: {spec.label}.")
-    return tuple(Pending(spec.id, message, spec.section) for message in problems)
+    return tuple(Pending(spec.id, message, spec.section, spec.id) for message in problems)
 
 
 def _is_missing(value: Any) -> bool:

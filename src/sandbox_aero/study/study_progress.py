@@ -82,14 +82,14 @@ def _contract_state(registry: Mapping[str, Any]) -> str:
     """Done when the contract has no pending item, except the reference r still to run."""
     pendings = check_gate3(registry)
     if all(pending.item == REFERENCE_ITEM for pending in pendings) and (
-        not pendings or _conditions_without_reference(registry)
+        not pendings or conditions_without_reference(registry)
     ):
         return DONE
     return PENDING
 
 
 def _reference_state(registry: Mapping[str, Any], gate3: str) -> str:
-    if _conditions_without_reference(registry):
+    if conditions_without_reference(registry):
         return PENDING
     return _gate_state(gate3)
 
@@ -112,7 +112,8 @@ def _results_state(folders: StudyFolders) -> str:
     return DONE if any(report.exists() for report in reports) else PENDING
 
 
-def _conditions_without_reference(registry: Mapping[str, Any]) -> list[str]:
+def conditions_without_reference(registry: Mapping[str, Any]) -> list[str]:
+    """Names of the conditions of the contract that have no reference r yet."""
     execution = (registry.get("a3") or {}).get("execucao") or {}
     conditions = [c for c in execution.get("conditions") or [] if isinstance(c, dict)]
     return [str(c.get("name")) for c in conditions if c.get("reference") is None]

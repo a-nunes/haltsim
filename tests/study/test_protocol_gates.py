@@ -15,7 +15,12 @@ from sandbox_aero.study.protocol_gates import (
     meets_campaign_count_rule,
     stable_campaign_count,
 )
-from sandbox_aero.study.protocol_registry import export_a3_config, load_registry, new_registry
+from sandbox_aero.study.protocol_registry import (
+    export_a3_config,
+    load_registry,
+    new_card,
+    new_registry,
+)
 from sandbox_aero.study.requirement_rules import RateRequirement
 
 ROOT = Path(__file__).parents[2]
@@ -88,6 +93,17 @@ def test_gate1_without_cost_unit_reports_g1_08_with_the_v1_0_section(scenario_01
     assert pending.item == "G1.08"
     assert pending.message.startswith("A1.07:") and "Unidade de custo" in pending.message
     assert pending.section == "§8, §7.1"
+    assert pending.field == "A1.07"  # the field that clears the pending
+
+
+def test_each_gate_1_and_gate_2_pending_names_the_field_that_clears_it():
+    registry = new_registry()
+    registry["a2"]["metodos"] = [new_card()]
+    pendings = (*check_gate1(registry), *check_gate2(registry))
+    a1_ids = {f"A1.{n:02d}" for n in range(1, 10)}
+    card_ids = {f"A2.{n:02d}" for n in range(1, 11)}
+    assert {pending.field for pending in check_gate1(registry)} <= a1_ids
+    assert all(pending.field in a1_ids | card_ids for pending in pendings)
 
 
 def test_gate1_reports_the_budget_when_n_min_exceeds_n_max_or_the_batch_is_empty(scenario_01):

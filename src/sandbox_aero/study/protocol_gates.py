@@ -75,7 +75,7 @@ def check_gate1(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
         _BUDGET.key: _without(budget, COST_UNIT),
     }
     pendings = [
-        Pending(item, f"{spec.id}: {pending.message}", f"§8, {pending.section}")
+        Pending(item, f"{spec.id}: {pending.message}", f"§8, {pending.section}", spec.id)
         for item, spec in GATE1_FIELDS
         for pending in _validate(spec, view)
     ]
@@ -85,12 +85,18 @@ def check_gate1(registry: Mapping[str, Any]) -> tuple[Pending, ...]:
                 "G1.06",
                 "A1.04: escolha o modo parada operacional (operational_stop) ou replay.",
                 f"§8, {_CONDITION.section}",
+                _CONDITION.id,
             )
         )
     cost_unit = _part(budget, COST_UNIT)
     if not (isinstance(cost_unit, str) and cost_unit.strip()):
         pendings.append(
-            Pending("G1.08", "A1.07: Falta preencher: Unidade de custo.", f"§8, {_BUDGET.section}")
+            Pending(
+                "G1.08",
+                "A1.07: Falta preencher: Unidade de custo.",
+                f"§8, {_BUDGET.section}",
+                _BUDGET.id,
+            )
         )
     return (*pendings, *_budget_pendings(budget))
 
@@ -230,9 +236,11 @@ def _budget_pendings(budget: Any) -> Iterator[Pending]:
         return
     n_min, n_max, batch = (budget.get(key) for key in ("n_min", "n_max", "batch_size"))
     if isinstance(n_min, int) and isinstance(n_max, int) and n_min > n_max:
-        yield Pending("G1.07", f"A1.07: n_min ({n_min}) é maior que n_max ({n_max}).", "§8, §7.1")
+        message = f"A1.07: n_min ({n_min}) é maior que n_max ({n_max})."
+        yield Pending("G1.07", message, "§8, §7.1", _BUDGET.id)
     if isinstance(batch, int) and batch < 1:
-        yield Pending("G1.07", "A1.07: o tamanho do lote precisa ser pelo menos 1.", "§8, §7.1")
+        message = "A1.07: o tamanho do lote precisa ser pelo menos 1."
+        yield Pending("G1.07", message, "§8, §7.1", _BUDGET.id)
 
 
 def card_pendings(card: Mapping[str, Any], number: int) -> tuple[Pending, ...]:
@@ -245,7 +253,7 @@ def _card_pendings(card: Mapping[str, Any], name: str) -> Iterator[Pending]:
     keys = (*GATE2_KEYS, "compatibility") if eligible else GATE2_KEYS
     for key in keys:
         for pending in _validate(_CARD[key], card):
-            yield Pending(pending.item, f"{name}: {pending.message}", pending.section)
+            yield replace(pending, message=f"{name}: {pending.message}")
     compatibility = card.get("compatibility")
     justification = (card.get(JUSTIFICATIONS) or {}).get("compatibility")
     # shortcut: the A3 hypothesis is found by the word "hipótese" in the A2.05
@@ -256,6 +264,7 @@ def _card_pendings(card: Mapping[str, Any], name: str) -> Iterator[Pending]:
             f"{name}: a compatibilidade é incerta. Registre na justificativa do A2.05 a "
             "hipótese que o contrato avalia.",
             "§8, §7.2",
+            _CARD["compatibility"].id,
         )
     if not eligible and compatibility == INCOMPATIBLE:
         yield Pending(
@@ -264,6 +273,7 @@ def _card_pendings(card: Mapping[str, Any], name: str) -> Iterator[Pending]:
             "método fora do escopo da declaração fica no registro de resultados, no papel "
             "declarado.",
             "§8, §7.2",
+            _CARD["compatibility"].id,
         )
 
 
@@ -286,6 +296,7 @@ def _comparability_pendings(cards: list[Mapping[str, Any]]) -> Iterator[Pending]
             "O conjunto de comparação tem objetivos terminais diferentes. Justifique a "
             f"comparabilidade no A2.03 de: {', '.join(missing)}.",
             "§8, §7.2",
+            _CARD["terminal_objective"].id,
         )
 
 
@@ -348,6 +359,7 @@ def _expectation_pendings(config: StudyConfig, expectations: Any) -> Iterator[Pe
                     "U26",
                     f"{method.label}, condição {condition.name}: falta a expectativa prévia.",
                     _U_SECTIONS["U26"],
+                    "U26",
                 )
 
 
@@ -358,6 +370,7 @@ def _seed_pendings(config: StudyConfig, used_purposes: Any) -> Iterator[Pending]
             f"O propósito de semente da campanha ({config.campaign_purpose}) já foi usado. "
             "Use um ramo novo.",
             _U_SECTIONS["U08"],
+            "U08",
         )
 
 
