@@ -1,6 +1,9 @@
 # Local prototype without login: serve only this machine and send no usage statistics.
 [server]
 address = "localhost"
+# A person using the app does not need reload on code change; watching the source tree
+# also fails when the system inotify limit is reached.
+fileWatcherType = "none"
 
 [browser]
 gatherUsageStats = false
