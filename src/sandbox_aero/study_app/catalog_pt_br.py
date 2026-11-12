@@ -395,16 +395,17 @@ MESSAGES = {
     ),
     "contract.r_missing": "falta: rode no passo {title}",
     "contract.condition_invalid": (
-        "A condição {number} não é um objeto: {value}. Remova a condição."
+        "A condição {number} está num formato que o HaltSim não lê. Remova a condição."
     ),
     "contract.condition": "Condição {number}: {name}",
     "contract.requirements_help": (
-        "Em cada requisito, target é a meta m e tolerance é a tolerância t. Com t = m, o "
-        "requisito tem limiar único."
+        "Cada requisito de adequação é julgado por uma taxa: a fração das campanhas em que o "
+        "evento ocorre. Dê a meta m e a tolerância t de cada um. Com t igual a m, o requisito tem "
+        "limiar único."
     ),
-    "requirement.S1": "Taxa de conclusão (S1)",
-    "requirement.S2": "Incerteza declarada (S2)",
-    "requirement.accuracy": "Exatidão (accuracy)",
+    "requirement.S1": "Taxa de conclusão",
+    "requirement.S2": "Incerteza declarada",
+    "requirement.accuracy": "Exatidão",
     "contract.items": "Itens do contrato fora da configuração de execução",
     "contract.items_help": "As sementes (U08) ficam na seção {section}.",
     "contract.section.scenario": "Cenário e amostragem",
@@ -437,10 +438,7 @@ MESSAGES = {
     "cards.editing": "Ficha em edição",
     "cards.card": "Ficha",
     "cards.saved": "Ficha {name} salva em {file}.",
-    "cards.up": "Subir",
-    "cards.down": "Descer",
     "cards.moved": "Ficha {name} movida para a posição {position}.",
-    "cards.confirm_remove": "Confirmo a remoção da ficha {name}",
     "cards.remove": "Remover ficha",
     "cards.removed": "Ficha {name} removida.",
     "cards.extra_parameters": (
@@ -474,9 +472,6 @@ MESSAGES = {
         "O HaltSim calcula cada valor pela regra, a partir do registro salvo. A pessoa "
         "confere a regra e as entradas."
     ),
-    "derived.invalid": (
-        "Os valores derivados precisam de uma configuração de execução válida. {error}"
-    ),
     "derived.rule": "Regra",
     "derived.inputs": "Entradas",
     "items.header": "Itens do contrato (U01–U28)",
@@ -494,8 +489,14 @@ MESSAGES = {
     "source.PROTOCOL": "contrato (A3)",
     "source.FREEZE": "automático no congelamento",
     "session.no_registry": "A pasta {folder} não tem o arquivo {file}.",
-    "session.unreadable": "Não foi possível ler o estudo em {folder}: {error}",
-    "session.not_saved": "O registro não foi salvo: {error}",
+    "session.unreadable": (
+        "O estudo em {folder} não pode ser lido. O arquivo {file} está danificado ou foi gravado "
+        "por outra versão do HaltSim."
+    ),
+    "session.not_saved": (
+        "O registro não foi salvo, porque o HaltSim recusou o conteúdo da seção. Recarregue a "
+        "página e tente de novo."
+    ),
     "form.justification": "Justificativa",
     "form.type": "Item {id} · Tipo: {kind} · metodologia v1.0, {section}",
     "form.example": "Exemplo do consumo de combustível: {example}",
@@ -523,12 +524,12 @@ MESSAGES = {
     "config.protocol_version": "Versão congelada do contrato",
     "config.master_seed": "Semente mestra",
     "config.label": "Rótulo",
-    "config.route_distance_nm": "Distância da rota, NM",
-    "config.altitude_range_ft": "Faixa de altitude, ft",
-    "config.speed_range_kt": "Faixa de velocidade, kt",
+    "config.route_distance_nm": "Distância da rota (NM)",
+    "config.altitude_range_ft": "Faixa de altitude (ft)",
+    "config.speed_range_kt": "Faixa de velocidade (kt)",
     "config.sampling_method": "Método de amostragem",
-    "config.wind_mean_kt": "Média do vento, kt",
-    "config.wind_standard_deviation_kt": "Desvio-padrão do vento, kt",
+    "config.wind_mean_kt": "Média do vento (kt)",
+    "config.wind_standard_deviation_kt": "Desvio-padrão do vento (kt)",
     "config.noise_sigma": "Sigma do ruído",
     "config.preliminary_purpose": "Propósito de semente da referência preliminar",
     "config.final_purpose": "Propósito de semente da referência final",
@@ -547,8 +548,8 @@ MESSAGES = {
     "config.n_max": "Teto",
     "config.kind": "Tipo de condição",
     "config.event_probability": "Probabilidade do evento",
-    "config.event_wind_mean_kt": "Média do vento no evento, kt",
-    "config.event_wind_standard_deviation_kt": "Desvio-padrão do vento no evento, kt",
+    "config.event_wind_mean_kt": "Média do vento no evento (kt)",
+    "config.event_wind_standard_deviation_kt": "Desvio-padrão do vento no evento (kt)",
     "config.day_factor_sigma": "Sigma do fator do dia",
     "config.block_size": "Tamanho do bloco",
     "config.reference_block_size": "Tamanho do bloco na referência",
@@ -619,7 +620,6 @@ MESSAGES = {
     "nav.stage_state": "Situação da etapa: {state}.",
     "progress.done": "Passos concluídos",
     "progress.count": "{done} de {size}",
-    "form.config_key": "Chave na configuração exportada (a3-config.json): {name}",
     "summary.title": "Resumo: {what}",
     "summary.earlier": "Resumo: {owner}, passos {steps}",
     "summary.sheet": "ficha {name}",
@@ -730,5 +730,286 @@ MESSAGES = {
     ),
     "substep.results.declaration.intro": (
         "Gere o registro de resultados (A4) e a declaração de adequação (A5) da avaliação."
+    ),
+    "state.waiting": "aguarda a etapa {stage}",
+    "progress.state": "Situação",
+    "nav.help": "Ajuda: metodologia",
+    "nav.help_tip": "Abre o texto completo da metodologia v1.0, com um índice das seções.",
+    "nav.save_draft": "Salvar rascunho",
+    "nav.draft_help": (
+        "Salva as mudanças deste passo sem conferir os campos obrigatórios. O passo continua "
+        "aberto."
+    ),
+    "nav.blocked": (
+        "O passo não foi salvo. Preencha os campos obrigatórios abaixo. Para guardar o que já "
+        "escreveu, use Salvar rascunho."
+    ),
+    "help.title": "Ajuda: metodologia",
+    "help.language": "O texto da metodologia está em português.",
+    "help.intro": (
+        "Este é o texto completo da metodologia v1.0, o documento "
+        "docs/metodologia-experimental-v1.0.md do repositório. Escolha uma seção no índice."
+    ),
+    "help.index": "Índice das seções",
+    "help.choose": "Escolha uma seção",
+    "help.missing": "O arquivo da metodologia não foi encontrado: {path}.",
+    "help.back": "Voltar a {title}",
+    "help.preamble": "Apresentação do documento",
+    "pendings.where": "Item {item} · metodologia v1.0, {section}",
+    "pendings.detail": "Detalhe técnico: `{detail}`",
+    "form.optional": "(opcional)",
+    "form.required_note": "Os campos com * são obrigatórios.",
+    "form.missing_field": "Falta preencher o campo {field}.",
+    "form.missing_part": "Falta preencher {part} em {field}.",
+    "form.missing_reason": "Falta a justificativa de {field}.",
+    "form.range_lower": "Mínimo",
+    "form.range_upper": "Máximo",
+    "form.code_only": "Código: `{code}`. Sem valor, o procedimento usa o valor padrão.",
+    "form.no_items": "Nenhum item até agora",
+    "gaps.missing": "Falta preencher: {names}.",
+    "gaps.invalid": "Corrija o valor de: {names}.",
+    "gaps.no_conditions": "Inclua pelo menos uma condição.",
+    "gaps.missing_in": "{group}: falta preencher {names}.",
+    "gaps.invalid_in": "{group}: corrija o valor de {names}.",
+    "gaps.condition": "Condição {number}",
+    "gaps.sheet": "Ficha {name}",
+    "gaps.open": "Preencha no passo {number}.",
+    "derived.incomplete": (
+        "Os valores derivados precisam da configuração de execução completa. Faltam os valores "
+        "abaixo."
+    ),
+    "derived.refused": (
+        "Os valores derivados não podem ser calculados, porque o HaltSim recusou um valor da "
+        "configuração de execução. A conferência prévia, abaixo, diz o que corrigir."
+    ),
+    "items.incomplete": (
+        "A configuração de execução está incompleta. A conferência prévia, abaixo, diz o que falta."
+    ),
+    "reference.incomplete": (
+        "A referência roda sobre a configuração de execução completa. Antes, preencha os valores "
+        "abaixo."
+    ),
+    "config.scenario_kind": "Tipo de cenário",
+    "config.response": "Saída do engajamento",
+    "config.rcs_range_m2": "Faixa da seção reta radar (RCS), m²",
+    "config.n_min": "Tamanho mínimo",
+    "config.k_confirm": "Confirmações consecutivas",
+    "config.asapy_threshold": "Limiar da AsaPy",
+    "choice.route": "consumo de combustível",
+    "choice.engagement": "engajamento ar-ar",
+    "choice.radar": "detecção radar",
+    "choice.first_miss_m": "erro do 1º míssil (m)",
+    "choice.time_to_kill_s": "tempo até o abate (s)",
+    "contract.scenario_kind_first": (
+        "Escolha o tipo de cenário. Depois, o formulário mostra só os campos desse tipo."
+    ),
+    "contract.nominal_only": (
+        "Este tipo de cenário aceita só a condição nominal. As condições adversas existem só no "
+        "consumo de combustível."
+    ),
+    "contract.no_adverse": "O estudo não tem condição adversa. O item fica vazio.",
+    "cards.no_method": "sem método",
+    "cards.no_pendings": "sem pendências",
+    "cards.edit": "Editar",
+    "cards.edit_help": "Abre a ficha {name} no passo {title}.",
+    "cards.move_up": "Subir a ficha {name}",
+    "cards.move_down": "Descer a ficha {name}",
+    "cards.remove_title": "Remover a ficha?",
+    "cards.remove_question": (
+        "Tem certeza? A ficha {name} sai do estudo, com todos os campos dela. Esta ação não pode "
+        "ser desfeita."
+    ),
+    "cards.remove_confirm": "Remover",
+    "common.cancel": "Cancelar",
+    "requirement.S1.help": (
+        "Fração das campanhas em que o critério para pela própria regra até o teto, sem "
+        "n_max_reached e sem orçamento insuficiente. Exemplo da demonstração: meta e tolerância de "
+        "0,9, um limiar único. Código: `{code}`."
+    ),
+    "requirement.S2.help": (
+        "Fração das campanhas com intervalo final e semi-largura h ≤ d·(1+ε) (metodologia v1.0, "
+        "§5.4). Exemplo da demonstração: meta e tolerância de 0,9. Código: `{code}`."
+    ),
+    "requirement.accuracy.help": (
+        "Fração das campanhas em que a média final fica a até d da referência: |x̄ − r| ≤ d. "
+        "Exemplo da demonstração: meta 0,95 e tolerância 0,85. Código: `{code}`."
+    ),
+    "gate.refused_pendings": (
+        "O Gate {gate} não foi aprovado, porque ainda tem {count} pendência(s). Resolva as "
+        "pendências acima e aprove de novo."
+    ),
+    "study.folder_exists": "A pasta {folder} já existe. Escolha uma pasta nova.",
+    "config.protocol_version.help": (
+        "Nome da versão do contrato que o congelamento grava (U25). Use um nome novo a cada versão "
+        "congelada. Exemplo da demonstração: demonstracao-v1. Código: `{code}`."
+    ),
+    "config.master_seed.help": (
+        "Número inteiro que gera todas as sementes do estudo. A referência e as campanhas derivam "
+        "dele os seus fluxos de números aleatórios. Não mude o número depois do congelamento. "
+        "Exemplo da demonstração: 20261008. Código: `{code}`."
+    ),
+    "config.scenario_kind.help": (
+        "O modelo sintético que gera cada execução: consumo de combustível, engajamento ar-ar ou "
+        "detecção radar. O tipo define os campos seguintes e as condições aceitas. Exemplo da "
+        "demonstração: consumo de combustível. Código: `{code}`."
+    ),
+    "config.label.help": (
+        "Nome curto do modelo do cenário. Ele fica gravado nos resultados. Exemplo da "
+        "demonstração: synthetic-route-model-v1. Código: `{code}`."
+    ),
+    "config.route_distance_nm.help": (
+        "Distância da rota de cada voo, em milhas náuticas. Ela é a mesma em todas as execuções. "
+        "Exemplo da demonstração: 150. Código: `{code}`."
+    ),
+    "config.altitude_range_ft.help": (
+        "Faixa da altitude de cruzeiro sorteada em cada execução, em pés. Dê o mínimo e o máximo; "
+        "o mínimo fica abaixo do máximo. Exemplo da demonstração: 10.000 a 35.000. Código: "
+        "`{code}`."
+    ),
+    "config.speed_range_kt.help": (
+        "Faixa da velocidade sorteada em cada execução, em nós. Dê o mínimo e o máximo. Exemplo da "
+        "demonstração: 350 a 550. Código: `{code}`."
+    ),
+    "config.sampling_method.help": (
+        "Como o HaltSim sorteia as entradas dentro das faixas: Monte Carlo simples ou hipercubo "
+        "latino (LHS). Exemplo da demonstração: Monte Carlo. Código: `{code}`."
+    ),
+    "config.wind_mean_kt.help": (
+        "Média do vento da condição nominal, em nós. O vento segue uma distribuição normal. "
+        "Exemplo da demonstração: 0. Código: `{code}`."
+    ),
+    "config.wind_standard_deviation_kt.help": (
+        "Desvio-padrão do vento da condição nominal, em nós. Exemplo da demonstração: 20. Código: "
+        "`{code}`."
+    ),
+    "config.noise_sigma.help": (
+        "Desvio-padrão do ruído lognormal da resposta. Ele representa a variação que o modelo não "
+        "explica. Exemplo da demonstração: 0,03. Código: `{code}`."
+    ),
+    "config.response.help": (
+        "A saída do engajamento que a campanha estima: o erro do 1º míssil, em metros, ou o tempo "
+        "até o abate, em segundos. Cada saída tem a sua referência. Exemplo das rodadas finais: "
+        "erro do 1º míssil. Código: `{code}`."
+    ),
+    "config.rcs_range_m2.help": (
+        "Faixa da seção reta radar (RCS) do alvo, sorteada em cada execução, em metros quadrados. "
+        "Dê o mínimo e o máximo. Exemplo das rodadas finais: 1 a 10. Código: `{code}`."
+    ),
+    "config.preliminary_purpose.help": (
+        "Número do fluxo de sementes da referência preliminar. Use um número que nenhuma outra "
+        "rodada do estudo usa. Exemplo da demonstração: 10. Código: `{code}`."
+    ),
+    "config.final_purpose.help": (
+        "Número do fluxo de sementes da referência final. Ele é diferente do número da preliminar "
+        "e do número da campanha. Exemplo da demonstração: 11. Código: `{code}`."
+    ),
+    "config.preliminary_sample_count.help": (
+        "Execuções da rodada preliminar da referência. Com elas, o HaltSim calcula o tamanho da "
+        "referência final. Exemplo da demonstração: 1.000; nas rodadas finais, 10.000. Código: "
+        "`{code}`."
+    ),
+    "config.relative_half_width_target.help": (
+        "Meta de precisão da referência r: a semi-largura do intervalo dividida pela média. A "
+        "referência precisa ser mais precisa que a semi-largura alvo dos critérios (metodologia "
+        "v1.0, §10). Exemplo da demonstração: 0,002; nas rodadas finais, 0,001. Código: `{code}`."
+    ),
+    "config.confidence_level.help": (
+        "Nível de confiança do intervalo, entre 0 e 1. Exemplo da demonstração: 0,99 no plano da "
+        "referência e 0,95 nos métodos. Código: `{code}`."
+    ),
+    "config.purpose.help": (
+        "Número do fluxo de sementes da campanha principal. Use um número que nenhuma rodada "
+        "anterior usou (sementes, U08). Exemplo da demonstração: 12. Código: `{code}`."
+    ),
+    "config.count.help": (
+        "Número de campanhas de cada método em cada condição (U14). A conferência prévia confere a "
+        "regra do intervalo de Wilson (metodologia v1.0, §10). Exemplo da demonstração: 200; nas "
+        "rodadas finais, 2.540. Código: `{code}`."
+    ),
+    "config.relative_precision.help": (
+        "Semi-largura relativa alvo ε. A semi-largura alvo de cada condição é d = ε·r. Escolha ε "
+        "antes da rodada, a partir da meta de qualidade do perfil. Exemplo da demonstração: 0,04; "
+        "nas rodadas finais, 0,02 no combustível. Código: `{code}`."
+    ),
+    "config.rate_confidence_level.help": (
+        "Nível de confiança do intervalo de Wilson que julga cada taxa: conclusão, incerteza "
+        "declarada e exatidão. Exemplo da demonstração: 0,95. Código: `{code}`."
+    ),
+    "config.mean_confidence_level.help": (
+        "Nível de confiança do intervalo t das médias de custo e de erro. Exemplo da demonstração: "
+        "0,95. Código: `{code}`."
+    ),
+    "config.target.help": (
+        "Meta m: a fração das campanhas em que o evento precisa ocorrer. Exemplo da demonstração: "
+        "0,95 na exatidão. Código: `{code}`."
+    ),
+    "config.tolerance.help": (
+        'Tolerância t: entre t e m, o resultado é "atende com tolerância". A tolerância não '
+        "passa da meta. Com t igual a m, o limiar é único. Exemplo da demonstração: 0,85 na "
+        "exatidão e 0,9 nas outras taxas. Código: `{code}`."
+    ),
+    "config.name.help": (
+        "Nome curto da condição. Ele aparece nos resultados e nas expectativas prévias. Exemplo da "
+        "demonstração: nominal. Código: `{code}`."
+    ),
+    "config.index.help": (
+        "Número inteiro da condição no fluxo de sementes. Cada condição tem um número diferente. "
+        "Exemplo da demonstração: 0. Código: `{code}`."
+    ),
+    "config.n_max.help": (
+        "Teto de execuções de uma campanha nesta condição (n_max). Sem parada até o teto, a "
+        "campanha recebe n_max_reached. Exemplo da demonstração: 150. Código: `{code}`."
+    ),
+    "config.kind.help": (
+        "O modelo da condição: nominal, cauda pesada ou fator do dia (dependência). Uma condição "
+        "adversa testa um pressuposto dos critérios. Exemplo da demonstração: nominal. Código: "
+        "`{code}`."
+    ),
+    "config.event_probability.help": (
+        "Probabilidade de um evento de vento forte em cada execução, na condição de cauda pesada. "
+        "Exemplo das rodadas finais: 0,05. Código: `{code}`."
+    ),
+    "config.event_wind_mean_kt.help": (
+        "Média do vento no evento, em nós. Um valor negativo é vento de proa. Exemplo das rodadas "
+        "finais: −200. Código: `{code}`."
+    ),
+    "config.event_wind_standard_deviation_kt.help": (
+        "Desvio-padrão do vento no evento, em nós. Exemplo das rodadas finais: 30. Código: "
+        "`{code}`."
+    ),
+    "config.day_factor_sigma.help": (
+        "Desvio-padrão do fator do dia lognormal, comum às execuções de um bloco, na condição de "
+        "dependência. Exemplo das rodadas finais: 0,05. Código: `{code}`."
+    ),
+    "config.block_size.help": (
+        "Execuções que dividem o mesmo fator do dia na campanha. Exemplo das rodadas finais: 25. "
+        "Código: `{code}`."
+    ),
+    "config.reference_block_size.help": (
+        "Execuções por fator do dia na referência. Use 1: cada execução da referência sorteia o "
+        "seu fator (metodologia v1.0, §10). Exemplo das rodadas finais: 1. Código: `{code}`."
+    ),
+    "config.pilot_size.help": (
+        "Execuções do estágio inicial do procedimento, antes da primeira decisão. Exemplo da "
+        "demonstração: 50 no Chow–Robbins. Código: `{code}`."
+    ),
+    "config.batch_size.help": (
+        "Execuções acumuladas entre dois checkpoints. Exemplo da demonstração: 5. Código: `{code}`."
+    ),
+    "config.relative_epsilon.help": (
+        "Semi-largura relativa alvo ε do critério: ele para quando h ≤ ε·x̄. Exemplo da "
+        "demonstração: 0,04. Código: `{code}`."
+    ),
+    "config.n_min.help": (
+        "Execuções antes do primeiro checkpoint em que o critério pode parar. Exemplo da "
+        "demonstração: 50. Código: `{code}`."
+    ),
+    "config.k_confirm.help": (
+        "Checkpoints consecutivos com a precisão atendida antes da parada. O contador volta a zero "
+        "quando a precisão falha. Exemplo das rodadas finais: 2. Código: `{code}`."
+    ),
+    "config.asapy_threshold.help": (
+        "Limiar das variações relativas da média e do desvio-padrão entre dois checkpoints. "
+        "Exemplo da demonstração: 0,02. Código: `{code}`."
     ),
 }

@@ -2,9 +2,11 @@
 
 The check and the approval rules are in the core (``protocol_gates``, ``protocol_freeze``).
 The panel shows the question, the approval state and the pendings of the check, grouped
-by the sub-step that clears them, each group with a button that opens it. Before an
-approval, one confirmation row states what the approval signs: the saved section and its
-SHA-256. A valid approval shows as done, with no approve button.
+by the sub-step that clears them, each group with a button that opens it. A pending
+reads in plain words; its item code, its v1.0 section (a link to Help) and any technical
+detail sit in its (?) help. Before an approval, one confirmation row states what the
+approval signs: the saved section and its SHA-256. A valid approval shows as done, with
+no approve button.
 """
 
 import streamlit as st
@@ -22,10 +24,11 @@ from sandbox_aero.study.protocol_freeze import (
 )
 from sandbox_aero.study.protocol_gates import precheck_gate3
 from sandbox_aero.study.protocol_schema import Pending
-from sandbox_aero.study_app import navigation
+from sandbox_aero.study_app import help_links, navigation
 from sandbox_aero.study_app.formatting import date_time
 from sandbox_aero.study_app.i18n import t
 from sandbox_aero.study_app.page_style import confirmation_row, irreversible_block
+from sandbox_aero.study_app.setting_texts import gap_lines, open_step_button
 from sandbox_aero.study_app.study_session import Study, flash
 from sandbox_aero.study_app.substep_states import Placed, place
 
@@ -105,7 +108,13 @@ def _approve_form(study: Study, gate: int, *, unsaved: bool) -> None:
     try:
         approvals = approve(study.registry, study.approvals, gate, approver=approver)
     except ValueError as error:
-        st.error(str(error))
+        status = approval_status(study.registry, study.approvals)
+        pendings = GATE_CHECKS[gate](study.registry)
+        if any(status[earlier] != VALID for earlier in range(1, gate)) or not pendings:
+            st.error(str(error))  # the core names the earlier Gate to approve, in words
+        else:
+            # A refusal for pendings would repeat the list above; it says what to do.
+            st.error(t("gate.refused_pendings", gate=gate, count=len(pendings)))
         return
     save_approvals(approvals, study.approvals_path)
     flash(t("gate.approved", gate=gate, approver=approver.strip(), hash=digest))
@@ -168,13 +177,7 @@ def show_placed(placed: tuple[Placed, ...], subject: str) -> None:
             st.markdown(f"**{title}**")
             _bullets(group)
             if owner is not None:
-                navigation.go_button(
-                    owner,
-                    t("pendings.open", number=navigation.number(owner)),
-                    key=f"pendings.open.{owner}",
-                    icon=":material/arrow_forward:",
-                    type="tertiary",
-                )
+                open_step_button(owner, key=f"pendings.open.{owner}")
 
 
 def _order(key: str | None) -> int:
@@ -182,13 +185,26 @@ def _order(key: str | None) -> int:
     return keys.index(key) if key in keys else len(keys)
 
 
-def _bullets(pendings: list[Pending]) -> None:
-    st.markdown(
-        "\n".join(
-            f"- **{pending.item}**: {pending.message} (v1.0 {pending.section})"
-            for pending in pendings
-        )
+def pending_text(pending: Pending) -> str:
+    """A pending in plain words: the named gaps of the configuration, or the message."""
+    return " ".join(gap_lines(pending.gaps)) if pending.gaps else pending.message
+
+
+def pending_help(pending: Pending) -> str:
+    """The (?) help of a pending: item code, v1.0 section as a Help link, technical detail."""
+    where = t(
+        "pendings.where",
+        item=pending.item,
+        section=help_links.linked_sections(pending.section),
     )
+    if pending.detail:
+        return f"{where}\n\n{t('pendings.detail', detail=pending.detail)}"
+    return where
+
+
+def _bullets(pendings: list[Pending]) -> None:
+    for pending in pendings:
+        st.markdown(f"- {pending_text(pending)}", help=pending_help(pending))
 
 
 def show_pendings(pendings: tuple[Pending, ...], subject: str) -> None:

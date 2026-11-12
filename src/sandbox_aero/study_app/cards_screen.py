@@ -1,10 +1,11 @@
 """Method sheets screen: the sheets of the methods (A2) and Gate 2.
 
-The ``sheet_list`` panel lists the sheets, chooses the sheet in edition, reorders,
-removes and includes sheets. A sub-step with A2 field ids shows those fields of the
-sheet in edition; saving merges them into that sheet. The ``comparison_set`` panel shows
-the comparison set of the export, and ``gate2`` the Gate. The method parameters, the
-sheet pendings, the export and the Gate 2 rules come from the core.
+The ``sheet_list`` panel lists the sheets, one row each: its name and state, then an
+edit button, up and down arrows and a red remove button. A removal asks for a
+confirmation in a dialog. A sub-step with A2 field ids shows those fields of the sheet in
+edition; saving merges them into that sheet. The ``comparison_set`` panel shows the
+comparison set of the export, and ``gate2`` the Gate. The method parameters, the sheet
+pendings, the required fields, the export and the Gate 2 rules come from the core.
 """
 
 from dataclasses import replace
@@ -13,9 +14,9 @@ from typing import Any
 import streamlit as st
 
 from sandbox_aero.study.config import PROCEDURES
-from sandbox_aero.study.protocol_gates import card_pendings
+from sandbox_aero.study.protocol_gates import card_pendings, required_fields
 from sandbox_aero.study.protocol_registry import card_label, export_a3_config, new_card
-from sandbox_aero.study.protocol_schema import CARD_FIELDS, parameter_parts
+from sandbox_aero.study.protocol_schema import CARD_FIELDS, Artifact, parameter_parts
 from sandbox_aero.study_app import forms, gate_panel, navigation, study_session
 from sandbox_aero.study_app.i18n import t
 from sandbox_aero.study_app.navigation import Draft
@@ -31,8 +32,11 @@ SHEET_LIST, COMPARISON_SET, GATE_PANEL = "sheet_list", "comparison_set", "gate2"
 # Screen state: the sheet in edition, and a revision that each write bumps, so the sheet
 # widgets start again from the registry on disk.
 SELECTED, REVISION = SELECTED_SHEET, "a2.revision"
+REMOVING = "a2.removing"  # index of the sheet whose removal waits for a confirmation
 _SPECS = {spec.key: spec for spec in CARD_FIELDS}
 _PARTS = {part.key: part for part in _SPECS[IDENTIFIER].parts}
+IDENTIFIER_ID = _SPECS[IDENTIFIER].id
+ELIGIBLE = "eligible_for_a5"
 
 
 def render(step: SubStep, study: study_session.Study) -> Draft | None:
@@ -40,9 +44,7 @@ def render(step: SubStep, study: study_session.Study) -> Draft | None:
     draft = None
     if SHEET_LIST in step.parts:
         st.caption(t("cards.markdown_help"))
-        _show_cards(cards)
-        if cards:
-            _sheet_actions(study, cards)
+        _sheet_list(study, cards)
         _add_card(study, cards)
     specs = forms.specs_of(CARD_FIELDS, step.parts)
     if specs:
@@ -54,25 +56,120 @@ def render(step: SubStep, study: study_session.Study) -> Draft | None:
     return draft
 
 
-def _show_cards(cards: list[dict[str, Any]]) -> None:
+def _sheet_list(study: study_session.Study, cards: list[dict[str, Any]]) -> None:
+    """One row per sheet: name and state, then edit, up, down and remove."""
     if not cards:
         st.info(t("cards.none"))
         return
-    rows = []
-    for number, card in enumerate(cards, start=1):
-        pendings = card_pendings(card, number)
-        rows.append(
-            {
-                t("cards.number"): number,
-                **_identity(card.get(IDENTIFIER) or {}),
-                **_role_and_eligibility(card),
-                forms.field_label(_SPECS["compatibility"]): _option(card.get("compatibility")),
-                t("cards.state"): (
-                    t("cards.pendings", count=len(pendings)) if pendings else t("cards.ok")
-                ),
-            }
+    for index, card in enumerate(cards):
+        number = index + 1
+        name = card_label(card, number)
+        with st.container(border=True, key=f"hs-sheet-{number}"):
+            text, actions = st.columns((3, 2), vertical_alignment="center")
+            method = (card.get(IDENTIFIER) or {}).get("name")
+            shown = forms.method_name(method) if method else t("cards.no_method")
+            text.markdown(f"**{number}. {name}** · {shown}")
+            text.caption(_sheet_facts(card, number))
+            with actions.container(
+                horizontal=True, horizontal_alignment="right", vertical_alignment="center"
+            ):
+                _sheet_buttons(study, cards, index, name)
+
+
+def _sheet_facts(card: dict[str, Any], number: int) -> str:
+    pendings = card_pendings(card, number)
+    facts = [
+        *(f"{name}: {value}" for name, value in _role_and_eligibility(card).items()),
+        f"{forms.field_label(_SPECS['compatibility'])}: "
+        f"{_option(card.get('compatibility')) or t('cards.no_answer')}",
+        t("cards.pendings", count=len(pendings)) if pendings else t("cards.no_pendings"),
+    ]
+    return " · ".join(facts)
+
+
+def _sheet_buttons(
+    study: study_session.Study, cards: list[dict[str, Any]], index: int, name: str
+) -> None:
+    number = index + 1
+    st.button(
+        t("cards.edit"),
+        key=f"cards.edit.{number}",
+        icon=":material/edit:",
+        help=t("cards.edit_help", name=name, title=navigation.label(_edit_step())),
+        on_click=_edit,
+        args=(index,),
+    )
+    for direction, step, icon in (("up", -1, "arrow_upward"), ("down", 1, "arrow_downward")):
+        target = index + step
+        with st.container(key=f"hs-icon-{direction}-{number}", width="content"):
+            clicked = st.button(
+                t(f"cards.move_{direction}", name=name),
+                key=f"cards.{direction}.{number}",
+                icon=f":material/{icon}:",
+                help=t(f"cards.move_{direction}", name=name),
+                disabled=not 0 <= target < len(cards),
+            )
+        if clicked:
+            order = cards.copy()
+            order[index], order[target] = order[target], order[index]
+            _write(study, order, target, t("cards.moved", name=name, position=target + 1))
+    with st.container(key=f"hs-danger-remove-{number}", width="content"):
+        st.button(
+            t("cards.remove"),
+            key=f"cards.remove.{number}",
+            icon=":material/delete:",
+            on_click=_ask_removal,
+            args=(index,),
         )
-    st.table(rows)
+    if st.session_state.get(REMOVING) == index:
+        dialog = st.dialog(t("cards.remove_title"), on_dismiss=_cancel_removal)
+        dialog(_confirm_remove)(study, cards, index, name)
+
+
+def _ask_removal(index: int) -> None:
+    st.session_state[REMOVING] = index
+
+
+def _cancel_removal() -> None:
+    st.session_state.pop(REMOVING, None)
+
+
+def _confirm_remove(
+    study: study_session.Study, cards: list[dict[str, Any]], index: int, name: str
+) -> None:
+    """The dialog of a removal: the question, then Cancelar and the red Remover.
+
+    The sheet asked for removal stays in the session until the answer, so the dialog
+    survives a rerun; closing it is the same as Cancelar.
+    """
+    st.write(t("cards.remove_question", name=name))
+    with st.container(horizontal=True, horizontal_alignment="right"):
+        if st.button(t("common.cancel"), key="cards.remove.cancel", on_click=_cancel_removal):
+            st.rerun()
+        with st.container(key="hs-danger-confirm"):
+            st.button(
+                t("cards.remove_confirm"),
+                key="cards.remove.confirm",
+                on_click=_remove,
+                args=(study, cards, index, name),
+            )
+
+
+def _remove(study: study_session.Study, cards: list[dict[str, Any]], index: int, name: str) -> None:
+    """Callback of Remover: save the sheets without this one; the next run shows it."""
+    _cancel_removal()
+    kept = [*cards[:index], *cards[index + 1 :]]
+    if _save(study, kept, max(index - 1, 0)):
+        study_session.keep_flash(t("cards.removed", name=name))
+
+
+def _edit_step() -> str:
+    return navigation.holding(KEY, IDENTIFIER_ID)
+
+
+def _edit(index: int) -> None:
+    st.session_state[SELECTED] = index
+    navigation.go_to(_edit_step())
 
 
 def _choose_sheet(cards: list[dict[str, Any]]) -> int:
@@ -92,27 +189,6 @@ def _choose_sheet(cards: list[dict[str, Any]]) -> int:
     )
 
 
-def _sheet_actions(study: study_session.Study, cards: list[dict[str, Any]]) -> None:
-    """Choose the sheet in edition; move it up or down, or remove it."""
-    st.subheader(t("cards.editing"))
-    index = _choose_sheet(cards)
-    name = card_label(cards[index], index + 1)
-    up, down, remove = st.columns(3, vertical_alignment="bottom")
-    for column, label, step in ((up, t("cards.up"), -1), (down, t("cards.down"), 1)):
-        target = index + step
-        if column.button(label, disabled=not 0 <= target < len(cards)):
-            order = cards.copy()
-            order[index], order[target] = order[target], order[index]
-            _write(study, order, target, t("cards.moved", name=name, position=target + 1))
-    revision = st.session_state.get(REVISION, 0)
-    confirmed = remove.checkbox(
-        t("cards.confirm_remove", name=name), key=f"{SECTION}.{revision}.{index}.remove"
-    )
-    if remove.button(t("cards.remove"), disabled=not confirmed):
-        kept = [*cards[:index], *cards[index + 1 :]]
-        _write(study, kept, max(index - 1, 0), t("cards.removed", name=name))
-
-
 def _edit_card(
     study: study_session.Study, cards: list[dict[str, Any]], specs: tuple[Any, ...]
 ) -> Draft | None:
@@ -124,7 +200,8 @@ def _edit_card(
     card, name = cards[index], card_label(cards[index], index + 1)
     key = f"{SECTION}.{st.session_state.get(REVISION, 0)}.{index}"
     with forms.form_card():
-        shown = _card_input(card, specs, key=key)
+        forms.required_note()
+        shown = _card_input(card, specs, key=key, required=_required(card, key))
 
     def save() -> str | None:
         changed = [*cards[:index], shown, *cards[index + 1 :]]
@@ -135,18 +212,31 @@ def _edit_card(
     return Draft(shown != card, save)
 
 
-def _card_input(card: dict[str, Any], specs: tuple[Any, ...], *, key: str) -> dict[str, Any]:
+def _required(card: dict[str, Any], key: str) -> frozenset[str]:
+    """Required fields of the sheet, with the eligibility as shown on screen."""
+    current = dict(card)
+    widget = f"{key}.{ELIGIBLE}"
+    if widget in st.session_state:
+        current[ELIGIBLE] = st.session_state[widget]
+    return required_fields(Artifact.A2, current)
+
+
+def _card_input(
+    card: dict[str, Any], specs: tuple[Any, ...], *, key: str, required: frozenset[str]
+) -> dict[str, Any]:
     """Draw ``specs``; the method of A2.01 (on screen or saved) gives the A2.04 parameters."""
     shown = dict(card)
     for spec in specs:
         if spec.key != PARAMETERS:
-            shown = forms.section_input((spec,), shown, key=key)
+            shown = forms.section_input((spec,), shown, key=key, required=required)
             continue
         identifier = shown.get(IDENTIFIER)
         method = identifier.get("name") if isinstance(identifier, dict) else None
         known = method in PROCEDURES
         parts = parameter_parts(method) if known else ()
-        shown = forms.section_input((replace(spec, parts=parts),), shown, key=key)
+        shown = forms.section_input(
+            (replace(spec, parts=parts),), shown, key=key, required=required
+        )
         parameters = shown.get(PARAMETERS)
         if not known or not isinstance(parameters, dict):
             continue

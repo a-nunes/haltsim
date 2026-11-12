@@ -109,13 +109,18 @@ def test_english_shows_the_profile_form_with_translated_names_and_help(tmp_path)
     assert not app.exception
     labels = [area.label for area in app.text_area]
     assert labels[:2] == ["Supported decision", "Estimand"]
-    assert "Justification" in labels
-    name = next(m for m in app.main.markdown if m.value == "**Supported decision**")
+    assert "Justification *" in labels
+    name = next(m for m in app.main.markdown if m.value == "**Supported decision** *")
     assert name.proto.help.startswith("State the external decision")
-    assert "Item A1.01 · Type: free text · methodology v1.0, §7.1" in name.proto.help
-    assert [button.label for button in app.main.button] == ["Back", "Save and continue"]
+    assert "Item A1.01 · Type: free text · methodology v1.0, [§7.1](" in name.proto.help
+    assert "idioma=en" in name.proto.help  # the Help link keeps the language
+    assert [button.label for button in app.main.button] == [
+        "Back",
+        "Save draft",
+        "Save and continue",
+    ]
     app = app_at("profile.condition")
-    mode = next(box for box in app.selectbox if box.label == "Mode")
+    mode = next(box for box in app.selectbox if box.label == "Mode *")
     assert mode.options == ["operational stop", "replay"]  # names, not codes
     app = app_at("profile.gate")
     assert app.main.title[0].value == "Gate 1 · sufficient profile"

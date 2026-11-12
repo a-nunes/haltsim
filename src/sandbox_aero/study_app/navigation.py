@@ -1,9 +1,10 @@
 """Order and names of the study item and the sub-steps, grouped by stage (Etapa).
 
 The study item comes before the stages; then come the sub-steps of ``substeps.STAGES``, in
-order. The open sub-step lives in the session under ``SUBSTEP_KEY`` and in the page
-address (``?passo=``), so a page reload keeps it. Every function reads the map at call
-time, so a regrouped map changes the navigation with no other edit.
+order. The Help item (the methodology text) sits outside the order. The open item lives
+in the session under ``SUBSTEP_KEY`` and in the page address (``?passo=``), so a page
+reload keeps it. Every function reads the map at call time, so a regrouped map changes
+the navigation with no other edit.
 """
 
 from collections.abc import Callable
@@ -18,6 +19,8 @@ from sandbox_aero.study_app.substeps import SubStep
 SUBSTEP_KEY = "substep"
 SUBSTEP_QUERY = "passo"  # page address parameter with the open sub-step
 STUDY = "study"
+HELP = "help"  # the methodology text; outside the order of the sub-steps
+HELP_FROM = "help.from"  # the item open before Help, for its back button
 
 
 @dataclass(frozen=True)
@@ -103,10 +106,11 @@ def stage_label(number: int) -> str:
 
 def current() -> str:
     """The open sub-step: from the session, else from the page address, else the study."""
+    valid = (*order(), HELP)
     key = st.session_state.get(SUBSTEP_KEY)
-    if key not in order():
+    if key not in valid:
         key = st.query_params.get(SUBSTEP_QUERY)
-        key = key if key in order() else STUDY
+        key = key if key in valid else STUDY
         st.session_state[SUBSTEP_KEY] = key
     if st.query_params.get(SUBSTEP_QUERY) != key:
         st.query_params[SUBSTEP_QUERY] = key
@@ -124,7 +128,10 @@ def neighbors(key: str) -> tuple[str | None, str | None]:
 
 def go_to(key: str) -> None:
     """Open ``key`` on the next run; a button callback or a step before ``st.rerun``."""
+    if key == HELP and st.session_state.get(SUBSTEP_KEY) != HELP:
+        st.session_state[HELP_FROM] = st.session_state.get(SUBSTEP_KEY, STUDY)
     st.session_state[SUBSTEP_KEY] = key
+    st.session_state.pop(MISSING_SHOWN, None)
 
 
 def go_button(target: str, text: str, **kwargs: object) -> None:
@@ -134,11 +141,32 @@ def go_button(target: str, text: str, **kwargs: object) -> None:
 
 
 UNSAVED_KEY = "unsaved"
+MISSING_KEY = "missing"  # what the required fields of the open sub-step still miss
+MISSING_SHOWN = "missing.shown"  # the sub-step whose "Salvar e seguir" was blocked
 
 
 def clear_unsaved() -> None:
-    """Start a run with no unsaved edits; the open sub-step reports its own."""
+    """Start a run with no unsaved edits and nothing missing; the sub-step reports its own."""
     st.session_state[UNSAVED_KEY] = False
+    st.session_state[MISSING_KEY] = []
+
+
+def report_missing(texts: list[str]) -> None:
+    """Record what a required field of the open sub-step still misses, in plain words."""
+    st.session_state[MISSING_KEY] = [*st.session_state.get(MISSING_KEY, []), *texts]
+
+
+def missing() -> list[str]:
+    return list(st.session_state.get(MISSING_KEY, []))
+
+
+def show_missing_here() -> None:
+    """After a blocked "Salvar e seguir": the fields of this sub-step show what they miss."""
+    st.session_state[MISSING_SHOWN] = st.session_state.get(SUBSTEP_KEY)
+
+
+def missing_shown() -> bool:
+    return st.session_state.get(MISSING_SHOWN) == st.session_state.get(SUBSTEP_KEY)
 
 
 def report_unsaved(unsaved: bool) -> None:

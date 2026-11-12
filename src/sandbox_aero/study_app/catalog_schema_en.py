@@ -47,12 +47,34 @@ MESSAGES = {
     ),
     "field.A1.07.label": "Budget",
     "field.A1.07.help": (
-        "Give n_min, n_max, the batch size, the checkpoints and the cost unit. The realized or "
-        "virtual cost comes from the mode (A1.04)."
+        "Give the minimum size (n_min), the run cap (n_max), the batch size (batch_size), the "
+        "eligible checkpoints and the cost unit. The realized or virtual cost comes from the "
+        "mode (A1.04)."
+    ),
+    "field.A1.07.part.n_min": "Minimum size",
+    "field.A1.07.part.n_min.help": (
+        "Number of runs before the first checkpoint at which the criterion may stop (n_min). "
+        "Example: 50."
+    ),
+    "field.A1.07.part.n_max": "Run cap",
+    "field.A1.07.part.n_max.help": (
+        "Largest number of runs of the campaign (n_max). When it reaches the cap without "
+        "stopping by its own rule, the campaign gets n_max_reached. Example: 300."
     ),
     "field.A1.07.part.batch_size": "Batch size",
-    "field.A1.07.part.checkpoints": "Checkpoints",
+    "field.A1.07.part.batch_size.help": (
+        "Runs gathered between two checkpoints (batch_size). Example: 5."
+    ),
+    "field.A1.07.part.checkpoints": "Eligible checkpoints",
+    "field.A1.07.part.checkpoints.help": (
+        "The points at which the stopping criterion decides whether the campaign goes on or "
+        "ends. Example: at each batch, from the minimum size on: 50, 55, …, 300."
+    ),
     "field.A1.07.part.cost_unit": "Cost unit",
+    "field.A1.07.part.cost_unit.help": (
+        "What counts as the cost of the campaign. Example: scenario runs carried out, "
+        "auxiliary ones included."
+    ),
     "field.A1.08.label": "Cap",
     "field.A1.08.help": (
         "State what happens when the criterion does not stop before the cap n_max. Stopping "

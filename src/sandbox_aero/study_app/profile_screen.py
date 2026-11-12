@@ -4,7 +4,8 @@ A sub-step lists the A1 field ids it shows, or the ``gate1`` panel. Saving merge
 fields of the sub-step into the saved A1; the other fields stay as they are.
 """
 
-from sandbox_aero.study.protocol_schema import A1_FIELDS, FieldSpec
+from sandbox_aero.study.protocol_gates import required_fields
+from sandbox_aero.study.protocol_schema import A1_FIELDS, Artifact, FieldSpec
 from sandbox_aero.study_app import forms, gate_panel, study_session
 from sandbox_aero.study_app.i18n import t
 from sandbox_aero.study_app.navigation import Draft
@@ -27,7 +28,9 @@ def render(step: SubStep, study: study_session.Study) -> Draft | None:
 def _fields(study: study_session.Study, specs: tuple[FieldSpec, ...]) -> Draft:
     saved = study.registry.get(SECTION) or {}
     with forms.form_card():
-        shown = forms.section_input(specs, saved, key=SECTION)
+        forms.required_note()
+        required = required_fields(Artifact.A1, saved)
+        shown = forms.section_input(specs, saved, key=SECTION, required=required)
 
     def save() -> str | None:
         if study_session.save_section(study, SECTION, shown):

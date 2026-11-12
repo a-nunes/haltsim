@@ -5,6 +5,7 @@ the page address (``?estudo=``), so a page reload keeps the study open. Every re
 the files, which are the source of truth; a screen reads them again after it writes.
 """
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ STUDY_QUERY = "estudo"  # page address parameter with the open study folder
 FLASH = "flash"
 # Errors of an unreadable study: missing file, invalid JSON, unknown key.
 READ_ERRORS = (OSError, ValueError)
+LOGGER = logging.getLogger(__name__)  # the technical text of a refusal goes to the log
 
 
 @dataclass(frozen=True)
@@ -45,9 +47,11 @@ def read_study(folder: Path) -> Study:
 
 
 def read_error(folder: Path, error: Exception) -> str:
+    """The reason in plain words; the technical text goes to the log, not to the screen."""
     if isinstance(error, FileNotFoundError):
         return t("session.no_registry", folder=folder, file=REGISTRY_FILE)
-    return t("session.unreadable", folder=folder, error=error)
+    LOGGER.warning("study %s unreadable: %r", folder, error)
+    return t("session.unreadable", folder=folder, file=REGISTRY_FILE)
 
 
 def open_folder() -> Path | None:
@@ -93,15 +97,21 @@ def save_section(study: Study, section: str, values: dict[str, Any]) -> bool:
     try:
         save_registry({**study.registry, section: values}, study.registry_path)
     except ValueError as error:
-        st.error(t("session.not_saved", error=error))
+        LOGGER.warning("registry section %s refused: %r", section, error)
+        st.error(t("session.not_saved"))
         return False
     return True
 
 
 def flash(message: str) -> None:
     """Keep a success message for the next run and run the app again from the files."""
-    st.session_state[FLASH] = message
+    keep_flash(message)
     st.rerun()
+
+
+def keep_flash(message: str) -> None:
+    """Keep a success message for the run that follows a button callback."""
+    st.session_state[FLASH] = message
 
 
 def show_flash() -> None:

@@ -25,7 +25,7 @@ from sandbox_aero.study.protocol_runs import (
     resume_command,
     run_state,
 )
-from sandbox_aero.study_app import forms, freeze_screen, jobs, navigation, study_session
+from sandbox_aero.study_app import forms, freeze_screen, help_links, jobs, navigation, study_session
 from sandbox_aero.study_app.formatting import number as number_text
 from sandbox_aero.study_app.formatting import study_path
 from sandbox_aero.study_app.i18n import t
@@ -139,7 +139,7 @@ def _main_campaign(
     try:
         refuse_changed_registry(study.registry, frozen)
     except ValueError as error:
-        st.error(t("campaign.blocked", error=error))
+        st.error(help_links.linked_sections(t("campaign.blocked", error=error)))
         return
     with forms.form_card():
         name = st.text_input(t("campaign.name"), f"campanha-{number}")

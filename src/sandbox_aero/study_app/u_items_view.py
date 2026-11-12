@@ -1,7 +1,8 @@
 """Views of the evidence contract (A3): derived values and the contract items U01–U28.
 
 Both views read the saved registry. The values, the sources and the pendings come from
-the core; this module only formats them.
+the core; this module only formats them. An incomplete execution configuration shows
+what is missing and the sub-step that holds it, never a technical error.
 """
 
 import re
@@ -10,13 +11,16 @@ from typing import Any
 
 import streamlit as st
 
+from sandbox_aero.study.execution_completeness import setting_gaps
 from sandbox_aero.study.protocol_derived import derived_values
 from sandbox_aero.study.protocol_gates import CONFIG_ERRORS, check_gate3
 from sandbox_aero.study.protocol_registry import item_values
 from sandbox_aero.study.protocol_schema import U_ITEMS, Source, UItem
 from sandbox_aero.study_app.formatting import number
 from sandbox_aero.study_app.forms import yes_no
+from sandbox_aero.study_app.gate_panel import pending_text
 from sandbox_aero.study_app.i18n import schema_text, t
+from sandbox_aero.study_app.setting_texts import show_gaps_by_step
 
 TEXT_WIDTH = 140  # characters of one text inside a value of the U01–U28 table
 SHORT_HASH = 12  # hex digits of a SHA-256 inside a value
@@ -31,10 +35,15 @@ _derived_values = st.cache_data(show_spinner=False)(derived_values)
 def show_derived_values(registry: Mapping[str, Any]) -> None:
     st.header(t("derived.header"))
     st.caption(t("derived.help"))
+    gaps = setting_gaps((registry.get("a3") or {}).get("execucao"))
+    if gaps:
+        st.warning(t("derived.incomplete"), icon=":material/info:")
+        show_gaps_by_step(gaps, screen="derived")
+        return
     try:
         values = _derived_values(registry)
-    except CONFIG_ERRORS as error:
-        st.error(t("derived.invalid", error=f"{type(error).__name__}: {error}"))
+    except CONFIG_ERRORS:
+        st.warning(t("derived.refused"), icon=":material/info:")  # the pre-check names it
         return
     st.table(
         [
@@ -57,9 +66,9 @@ def show_u_items(registry: Mapping[str, Any]) -> None:
     st.caption(t("items.help"))
     pendings: dict[str, list[str]] = {}
     for pending in check_gate3(registry):
-        pendings.setdefault(pending.item, []).append(pending.message)
-    for message in pendings.get("A3", ()):
-        st.warning(message)
+        pendings.setdefault(pending.item, []).append(pending_text(pending))
+    if pendings.get("A3"):
+        st.warning(t("items.incomplete"), icon=":material/info:")
     st.table(
         [
             {

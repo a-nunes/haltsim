@@ -21,6 +21,7 @@ PALETTE = """
   --hs-surface:#F2F4F7;--hs-border:#D5DAE1;--hs-selection:#C9D6E8;--hs-row:#DCE5F1;
   --hs-amber:#B7791F;--hs-amber-text:#7A4F0F;--hs-amber-bg:#FBF3E4;
   --hs-green:#1E6B3A;--hs-green-ring:#A8CDB5;
+  --hs-red:#B42318;--hs-red-hover:#912018;
 }"""
 
 STYLE = f"""<style>{PALETTE}
@@ -50,6 +51,11 @@ STYLE = f"""<style>{PALETTE}
 [class*="st-key-hs-nav-attention"] [data-testid="stIconMaterial"]{{color:var(--hs-amber)}}
 [class*="st-key-hs-nav-pending"] [data-testid="stIconMaterial"]{{color:var(--hs-ring)}}
 [class*="st-key-hs-nav-current"] [data-testid="stIconMaterial"]{{color:var(--hs-ink)}}
+[class*="st-key-hs-nav-waiting"] [data-testid="stIconMaterial"]{{color:var(--hs-muted)}}
+[class*="st-key-hs-nav-stage-waiting"] [data-testid="stCaptionContainer"] p{{
+  color:var(--hs-muted)}}
+.st-key-hs-nav-help-help,.st-key-hs-nav-current-help{{border-top:1px solid var(--hs-border);
+  margin-top:.5rem;padding-top:.375rem}}
 [class*="st-key-hs-nav-stage"] .stButton button p{{font-weight:600}}
 [class*="st-key-hs-nav-stage"]{{border-top:1px solid var(--hs-border);padding-top:.375rem;
   gap:0}}
@@ -94,6 +100,21 @@ STYLE = f"""<style>{PALETTE}
 [class*="st-key-{IRREVERSIBLE_PREFIX}"] [data-testid="stColumn"]:last-child{{
   display:flex;justify-content:flex-end}}
 
+/* Action buttons: "Abrir o passo" is an outlined ink button; a removal is red. */
+[class*="st-key-hs-open-"] .stButton button{{border:1px solid var(--hs-ink);
+  color:var(--hs-ink);font-weight:600;background:#fff}}
+[class*="st-key-hs-open-"] .stButton button:hover{{background:var(--hs-row)}}
+[class*="st-key-hs-danger-"] .stButton button{{background:var(--hs-red);
+  border-color:var(--hs-red);color:#fff}}
+[class*="st-key-hs-danger-"] .stButton button:hover{{background:var(--hs-red-hover);
+  border-color:var(--hs-red-hover);color:#fff}}
+[class*="st-key-hs-danger-"] .stButton button p{{color:#fff}}
+/* Icon-only buttons (up and down): the text stays for screen readers only. */
+[class*="st-key-hs-icon-"] .stButton button [data-testid="stMarkdownContainer"]{{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);
+  white-space:nowrap}}
+[class*="st-key-hs-icon-"] .stButton button{{min-width:2.5rem;padding:.375rem .5rem}}
+
 /* Stage stepper: done = filled green with a white check; current = filled ink. */
 .stepper{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;
   margin:0 0 1.25rem;padding:0}}
@@ -119,6 +140,8 @@ STYLE = f"""<style>{PALETTE}
 .stepper .status{{font-size:.75rem;line-height:1.3;color:var(--hs-muted)}}
 .stepper .done .status{{color:var(--hs-green)}}
 .stepper .attention .status{{color:var(--hs-amber-text)}}
+.stepper .waiting:not(.current) .number{{border-style:dashed;color:var(--hs-muted)}}
+.stepper .waiting .status{{color:var(--hs-muted)}}
 </style>"""
 
 

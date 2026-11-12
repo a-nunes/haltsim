@@ -87,7 +87,12 @@ def app_at(folder, substep=T7):
 
 
 def by_label(widgets, label):
-    return next(widget for widget in widgets if widget.label == label)
+    """The widget named ``label``; a required (*) or optional mark is left out."""
+    return next(widget for widget in widgets if unmarked(widget.label) == label)
+
+
+def unmarked(label):
+    return label.removesuffix(" *").removesuffix(" (opcional)").removesuffix(" (optional)")
 
 
 def texts(elements):

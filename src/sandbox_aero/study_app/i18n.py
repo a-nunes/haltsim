@@ -14,11 +14,19 @@ LANGUAGES = {PT_BR: "Português", EN: "English"}
 CATALOGS = {PT_BR: catalog_pt_br.MESSAGES, EN: catalog_en.MESSAGES}
 SCHEMA_CATALOGS = {EN: catalog_schema_en.MESSAGES}
 LANGUAGE_KEY = "language"
+LANGUAGE_QUERY = "idioma"  # page address parameter of a Help link opened in a new tab
 
 
 def language() -> str:
     chosen = st.session_state.get(LANGUAGE_KEY, PT_BR)
     return chosen if chosen in CATALOGS else PT_BR
+
+
+def language_from_address() -> None:
+    """A new session opened by a Help link takes the language of the page address."""
+    chosen = st.query_params.get(LANGUAGE_QUERY)
+    if LANGUAGE_KEY not in st.session_state and chosen in CATALOGS:
+        st.session_state[LANGUAGE_KEY] = chosen
 
 
 def t(key: str, **values: object) -> str:

@@ -2,7 +2,8 @@
 
 The screen draws only the parts of the sub-step. The footer walks the sub-steps in order:
 "Voltar" opens the one before; "Salvar e seguir" saves the edits of the sub-step (its
-fields only) and opens the next one; a sub-step without fields shows "Seguir".
+fields only) and opens the next one, once its required fields are filled; "Salvar
+rascunho" saves without that check; a sub-step without fields shows "Seguir".
 """
 
 from collections.abc import Callable
@@ -33,8 +34,17 @@ def render(step: SubStep, renderer: Renderer) -> Draft | None:
 
 
 def footer(key: str, draft: Draft | None) -> None:
-    """Back and forward buttons, right-aligned, along the order of the sub-steps."""
+    """Back and forward buttons, right-aligned, along the order of the sub-steps.
+
+    "Voltar" is secondary; "Seguir" and "Salvar e seguir" are primary on every sub-step.
+    A sub-step with fields also has "Salvar rascunho": it saves without the check of the
+    required fields and stays on the sub-step.
+    """
     before, after = navigation.neighbors(key)
+    missing = navigation.missing()
+    if navigation.missing_shown() and missing:
+        lines = "\n".join(f"- {text}" for text in missing)
+        st.error(f"{t('nav.blocked')}\n\n{lines}", icon=":material/error:")
     if navigation.has_unsaved():
         st.warning(t("nav.unsaved"), icon=":material/edit_note:")
     with st.container(horizontal=True, horizontal_alignment="right", key="hs-footer"):
@@ -43,25 +53,39 @@ def footer(key: str, draft: Draft | None) -> None:
                 before,
                 t("nav.back"),
                 key="nav.back",
+                type="secondary",
                 help=t("nav.opens", title=navigation.label(before)),
             )
         if draft is not None:
-            _save_and_next(draft, after)
+            _save_draft(draft)
+            _save_and_next(draft, after, missing)
         elif after is not None:
             navigation.go_button(
                 after,
                 t("nav.next"),
                 key="nav.next",
-                type="primary" if key == navigation.STUDY else "secondary",
+                type="primary",
                 help=t("nav.opens", title=navigation.label(after)),
             )
 
 
-def _save_and_next(draft: Draft, after: str | None) -> None:
+def _save_draft(draft: Draft) -> None:
+    if not st.button(t("nav.save_draft"), key="nav.save_draft", help=t("nav.draft_help")):
+        return
+    message = draft.save()
+    if message is not None:
+        study_session.flash(message)
+
+
+def _save_and_next(draft: Draft, after: str | None, missing: list[str]) -> None:
     text = t("nav.save_and_next") if after is not None else t("common.save")
     help = t("nav.opens", title=navigation.label(after)) if after is not None else None
     if not st.button(text, type="primary", key="nav.save_next", help=help):
         return
+    if missing:
+        # Nothing is saved and the sub-step stays open; its fields show what they miss.
+        navigation.show_missing_here()
+        st.rerun()
     message = draft.save()
     if message is None:
         return

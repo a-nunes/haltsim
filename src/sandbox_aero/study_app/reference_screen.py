@@ -10,6 +10,7 @@ from typing import Any
 
 import streamlit as st
 
+from sandbox_aero.study.execution_completeness import setting_gaps
 from sandbox_aero.study.protocol_runs import (
     StudyFolders,
     fill_reference_from_summary,
@@ -21,6 +22,7 @@ from sandbox_aero.study.protocol_runs import (
 from sandbox_aero.study_app import execution_screen, gate_panel, jobs, navigation, study_session
 from sandbox_aero.study_app.formatting import number, percent, study_path
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.setting_texts import show_gaps_by_step
 from sandbox_aero.study_app.substeps import SubStep
 
 KEY = "reference"
@@ -48,7 +50,12 @@ def _reference(study: study_session.Study) -> None:
     _show_conditions(conditions)
     runs = _runs(folders)
     missing = [str(c.get("name")) for c in conditions if c.get("reference") is None]
-    if missing:
+    gaps = setting_gaps(study.registry[SECTION]["execucao"])
+    if missing and gaps:
+        # The reference runs on the whole configuration; first say what it still misses.
+        st.warning(t("reference.incomplete"), icon=":material/info:")
+        show_gaps_by_step(gaps, screen=KEY)
+    elif missing:
         _start_run(study, folders, missing, position=len(runs) + 1)
     elif conditions:
         st.success(t("reference.all"))

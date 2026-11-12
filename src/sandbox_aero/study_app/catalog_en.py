@@ -402,15 +402,16 @@ MESSAGES = {
     ),
     "contract.r_missing": "missing: run it in step {title}",
     "contract.condition_invalid": (
-        "Condition {number} is not an object: {value}. Remove the condition."
+        "Condition {number} has a format that HaltSim cannot read. Remove the condition."
     ),
     "contract.condition": "Condition {number}: {name}",
     "contract.requirements_help": (
-        "In each requirement, target is the target m and tolerance is the tolerance t. With "
-        "t = m, the requirement has a single threshold."
+        "Each adequacy requirement is judged by a rate: the fraction of the campaigns in which the "
+        "event occurs. Give the target m and the tolerance t of each one. With t equal to m, the "
+        "requirement has a single threshold."
     ),
-    "requirement.S1": "Completion rate (S1)",
-    "requirement.S2": "Declared uncertainty (S2)",
+    "requirement.S1": "Completion rate",
+    "requirement.S2": "Declared uncertainty",
     "requirement.accuracy": "Accuracy",
     "contract.items": "Contract items outside the execution configuration",
     "contract.items_help": "The seeds (U08) are in the {section} section.",
@@ -444,10 +445,7 @@ MESSAGES = {
     "cards.editing": "Sheet being edited",
     "cards.card": "Sheet",
     "cards.saved": "Sheet {name} saved in {file}.",
-    "cards.up": "Move up",
-    "cards.down": "Move down",
     "cards.moved": "Sheet {name} moved to position {position}.",
-    "cards.confirm_remove": "I confirm the removal of the sheet {name}",
     "cards.remove": "Remove sheet",
     "cards.removed": "Sheet {name} removed.",
     "cards.extra_parameters": (
@@ -481,7 +479,6 @@ MESSAGES = {
         "HaltSim computes each value by its rule, from the saved registry. A person checks "
         "the rule and the inputs."
     ),
-    "derived.invalid": "The derived values need a valid execution configuration. {error}",
     "derived.rule": "Rule",
     "derived.inputs": "Inputs",
     "items.header": "Contract items (U01–U28)",
@@ -499,8 +496,14 @@ MESSAGES = {
     "source.PROTOCOL": "contract (A3)",
     "source.FREEZE": "automatic at the freeze",
     "session.no_registry": "The folder {folder} has no {file} file.",
-    "session.unreadable": "The study in {folder} cannot be read: {error}",
-    "session.not_saved": "The registry was not saved: {error}",
+    "session.unreadable": (
+        "The study in {folder} cannot be read. The file {file} is damaged or was written by "
+        "another version of HaltSim."
+    ),
+    "session.not_saved": (
+        "The registry was not saved, because HaltSim refused the content of the section. Reload "
+        "the page and try again."
+    ),
     "form.justification": "Justification",
     "form.type": "Item {id} · Type: {kind} · methodology v1.0, {section}",
     "form.example": "Fuel consumption example: {example}",
@@ -528,12 +531,12 @@ MESSAGES = {
     "config.protocol_version": "Frozen contract version",
     "config.master_seed": "Master seed",
     "config.label": "Label",
-    "config.route_distance_nm": "Route distance, NM",
-    "config.altitude_range_ft": "Altitude range, ft",
-    "config.speed_range_kt": "Speed range, kt",
+    "config.route_distance_nm": "Route distance (NM)",
+    "config.altitude_range_ft": "Altitude range (ft)",
+    "config.speed_range_kt": "Speed range (kt)",
     "config.sampling_method": "Sampling method",
-    "config.wind_mean_kt": "Wind mean, kt",
-    "config.wind_standard_deviation_kt": "Wind standard deviation, kt",
+    "config.wind_mean_kt": "Wind mean (kt)",
+    "config.wind_standard_deviation_kt": "Wind standard deviation (kt)",
     "config.noise_sigma": "Noise sigma",
     "config.preliminary_purpose": "Seed purpose of the preliminary reference",
     "config.final_purpose": "Seed purpose of the final reference",
@@ -552,8 +555,8 @@ MESSAGES = {
     "config.n_max": "Cap",
     "config.kind": "Condition kind",
     "config.event_probability": "Event probability",
-    "config.event_wind_mean_kt": "Wind mean in the event, kt",
-    "config.event_wind_standard_deviation_kt": "Wind standard deviation in the event, kt",
+    "config.event_wind_mean_kt": "Wind mean in the event (kt)",
+    "config.event_wind_standard_deviation_kt": "Wind standard deviation in the event (kt)",
     "config.day_factor_sigma": "Day factor sigma",
     "config.block_size": "Block size",
     "config.reference_block_size": "Block size in the reference",
@@ -625,7 +628,6 @@ MESSAGES = {
     "nav.stage_state": "Stage state: {state}.",
     "progress.done": "Steps done",
     "progress.count": "{done} of {size}",
-    "form.config_key": "Key in the exported configuration (a3-config.json): {name}",
     "summary.title": "Summary: {what}",
     "summary.earlier": "Summary: {owner}, steps {steps}",
     "summary.sheet": "sheet {name}",
@@ -729,5 +731,285 @@ MESSAGES = {
     ),
     "substep.results.declaration.intro": (
         "Generate the results record (A4) and the adequacy declaration (A5) of the evaluation."
+    ),
+    "state.waiting": "waits for stage {stage}",
+    "progress.state": "State",
+    "nav.help": "Help: methodology",
+    "nav.help_tip": "Opens the full text of the methodology v1.0, with an index of its sections.",
+    "nav.save_draft": "Save draft",
+    "nav.draft_help": (
+        "Saves the changes of this step without the check of the required fields. The step stays "
+        "open."
+    ),
+    "nav.blocked": (
+        "The step was not saved. Fill in the required fields below. To keep what you wrote, use "
+        "Save draft."
+    ),
+    "help.title": "Help: methodology",
+    "help.language": "The methodology text is in Portuguese.",
+    "help.intro": (
+        "This is the full text of the methodology v1.0, the repository document "
+        "docs/metodologia-experimental-v1.0.md. Choose a section in the index."
+    ),
+    "help.index": "Index of the sections",
+    "help.choose": "Choose a section",
+    "help.missing": "The methodology file was not found: {path}.",
+    "help.back": "Back to {title}",
+    "help.preamble": "Introduction of the document",
+    "pendings.where": "Item {item} · methodology v1.0, {section}",
+    "pendings.detail": "Technical detail: `{detail}`",
+    "form.optional": "(optional)",
+    "form.required_note": "Fields with * are required.",
+    "form.missing_field": "Fill in the field {field}.",
+    "form.missing_part": "Fill in {part} in {field}.",
+    "form.missing_reason": "Add the justification of {field}.",
+    "form.range_lower": "Minimum",
+    "form.range_upper": "Maximum",
+    "form.code_only": "Code: `{code}`. Without a value, the procedure uses its default.",
+    "form.no_items": "No item so far",
+    "gaps.missing": "Fill in: {names}.",
+    "gaps.invalid": "Correct the value of: {names}.",
+    "gaps.no_conditions": "Add at least one condition.",
+    "gaps.missing_in": "{group}: fill in {names}.",
+    "gaps.invalid_in": "{group}: correct the value of {names}.",
+    "gaps.condition": "Condition {number}",
+    "gaps.sheet": "Sheet {name}",
+    "gaps.open": "Fill it in step {number}.",
+    "derived.incomplete": (
+        "The derived values need the complete execution configuration. The values below are "
+        "missing."
+    ),
+    "derived.refused": (
+        "The derived values cannot be computed, because HaltSim refused a value of the execution "
+        "configuration. The pre-check below says what to correct."
+    ),
+    "items.incomplete": (
+        "The execution configuration is incomplete. The pre-check below says what is missing."
+    ),
+    "reference.incomplete": (
+        "The reference runs on the complete execution configuration. First, fill in the values "
+        "below."
+    ),
+    "config.scenario_kind": "Scenario kind",
+    "config.response": "Engagement output",
+    "config.rcs_range_m2": "Radar cross section (RCS) range, m²",
+    "config.n_min": "Minimum size",
+    "config.k_confirm": "Consecutive confirmations",
+    "config.asapy_threshold": "AsaPy threshold",
+    "choice.route": "fuel consumption",
+    "choice.engagement": "air-to-air engagement",
+    "choice.radar": "radar detection",
+    "choice.first_miss_m": "first-missile error (m)",
+    "choice.time_to_kill_s": "time to kill (s)",
+    "contract.scenario_kind_first": (
+        "Choose the scenario kind. Then the form shows only the fields of that kind."
+    ),
+    "contract.nominal_only": (
+        "This scenario kind accepts only the nominal condition. Adverse conditions exist only in "
+        "fuel consumption."
+    ),
+    "contract.no_adverse": "The study has no adverse condition. The item stays empty.",
+    "cards.no_method": "no method",
+    "cards.no_pendings": "no pending items",
+    "cards.edit": "Edit",
+    "cards.edit_help": "Opens sheet {name} in step {title}.",
+    "cards.move_up": "Move sheet {name} up",
+    "cards.move_down": "Move sheet {name} down",
+    "cards.remove_title": "Remove the sheet?",
+    "cards.remove_question": (
+        "Are you sure? Sheet {name} leaves the study, with all its fields. You cannot undo this "
+        "action."
+    ),
+    "cards.remove_confirm": "Remove",
+    "common.cancel": "Cancel",
+    "requirement.S1.help": (
+        "Fraction of the campaigns in which the criterion stops by its own rule before the cap, "
+        "without n_max_reached and without an insufficient budget. Demonstration example: target "
+        "and tolerance 0.9, a single threshold. Code: `{code}`."
+    ),
+    "requirement.S2.help": (
+        "Fraction of the campaigns with a final interval and half-width h ≤ d·(1+ε) (methodology "
+        "v1.0, §5.4). Demonstration example: target and tolerance 0.9. Code: `{code}`."
+    ),
+    "requirement.accuracy.help": (
+        "Fraction of the campaigns in which the final mean is within d of the reference: |x̄ − r| "
+        "≤ d. Demonstration example: target 0.95 and tolerance 0.85. Code: `{code}`."
+    ),
+    "gate.refused_pendings": (
+        "Gate {gate} was not approved, because it still has {count} pending item(s). Clear the "
+        "pending items above and approve again."
+    ),
+    "study.folder_exists": "The folder {folder} already exists. Choose a new folder.",
+    "config.protocol_version.help": (
+        "Name of the contract version that the freeze records (U25). Use a new name for each "
+        "frozen version. Demonstration example: demonstracao-v1. Code: `{code}`."
+    ),
+    "config.master_seed.help": (
+        "Integer that generates every seed of the study. The reference and the campaigns derive "
+        "their random number streams from it. Do not change it after the freeze. Demonstration "
+        "example: 20261008. Code: `{code}`."
+    ),
+    "config.scenario_kind.help": (
+        "The synthetic model that produces each run: fuel consumption, air-to-air engagement or "
+        "radar detection. The kind sets the next fields and the accepted conditions. Demonstration "
+        "example: fuel consumption. Code: `{code}`."
+    ),
+    "config.label.help": (
+        "Short name of the scenario model. The results record it. Demonstration example: "
+        "synthetic-route-model-v1. Code: `{code}`."
+    ),
+    "config.route_distance_nm.help": (
+        "Route distance of each flight, in nautical miles. It is the same in every run. "
+        "Demonstration example: 150. Code: `{code}`."
+    ),
+    "config.altitude_range_ft.help": (
+        "Range of the cruise altitude drawn in each run, in feet. Give the minimum and the "
+        "maximum; the minimum is below the maximum. Demonstration example: 10,000 to 35,000. Code: "
+        "`{code}`."
+    ),
+    "config.speed_range_kt.help": (
+        "Range of the speed drawn in each run, in knots. Give the minimum and the maximum. "
+        "Demonstration example: 350 to 550. Code: `{code}`."
+    ),
+    "config.sampling_method.help": (
+        "How HaltSim draws the inputs inside the ranges: simple Monte Carlo or Latin hypercube "
+        "(LHS). Demonstration example: Monte Carlo. Code: `{code}`."
+    ),
+    "config.wind_mean_kt.help": (
+        "Wind mean of the nominal condition, in knots. The wind follows a normal distribution. "
+        "Demonstration example: 0. Code: `{code}`."
+    ),
+    "config.wind_standard_deviation_kt.help": (
+        "Wind standard deviation of the nominal condition, in knots. Demonstration example: 20. "
+        "Code: `{code}`."
+    ),
+    "config.noise_sigma.help": (
+        "Standard deviation of the lognormal noise of the response. It stands for the variation "
+        "that the model does not explain. Demonstration example: 0.03. Code: `{code}`."
+    ),
+    "config.response.help": (
+        "The engagement output that the campaign estimates: the first-missile error, in metres, or "
+        "the time to kill, in seconds. Each output has its own reference. Final rounds example: "
+        "first-missile error. Code: `{code}`."
+    ),
+    "config.rcs_range_m2.help": (
+        "Range of the radar cross section (RCS) of the target, drawn in each run, in square "
+        "metres. Give the minimum and the maximum. Final rounds example: 1 to 10. Code: `{code}`."
+    ),
+    "config.preliminary_purpose.help": (
+        "Number of the seed stream of the preliminary reference. Use a number that no other run of "
+        "the study uses. Demonstration example: 10. Code: `{code}`."
+    ),
+    "config.final_purpose.help": (
+        "Number of the seed stream of the final reference. It differs from the number of the "
+        "preliminary reference and of the campaign. Demonstration example: 11. Code: `{code}`."
+    ),
+    "config.preliminary_sample_count.help": (
+        "Runs of the preliminary reference. From them, HaltSim computes the size of the final "
+        "reference. Demonstration example: 1,000; in the final rounds, 10,000. Code: `{code}`."
+    ),
+    "config.relative_half_width_target.help": (
+        "Precision target of the reference r: the half-width of the interval divided by the mean. "
+        "The reference must be more precise than the target half-width of the criteria "
+        "(methodology v1.0, §10). Demonstration example: 0.002; in the final rounds, 0.001. Code: "
+        "`{code}`."
+    ),
+    "config.confidence_level.help": (
+        "Confidence level of the interval, between 0 and 1. Demonstration example: 0.99 in the "
+        "reference plan and 0.95 in the methods. Code: `{code}`."
+    ),
+    "config.purpose.help": (
+        "Number of the seed stream of the main campaign. Use a number that no earlier run used "
+        "(seeds, U08). Demonstration example: 12. Code: `{code}`."
+    ),
+    "config.count.help": (
+        "Number of campaigns of each method in each condition (U14). The pre-check verifies the "
+        "Wilson interval rule (methodology v1.0, §10). Demonstration example: 200; in the final "
+        "rounds, 2,540. Code: `{code}`."
+    ),
+    "config.relative_precision.help": (
+        "Target relative half-width ε. The target half-width of each condition is d = ε·r. Choose "
+        "ε before the run, from the quality target of the profile. Demonstration example: 0.04; in "
+        "the final rounds, 0.02 for fuel. Code: `{code}`."
+    ),
+    "config.rate_confidence_level.help": (
+        "Confidence level of the Wilson interval that judges each rate: completion, declared "
+        "uncertainty and accuracy. Demonstration example: 0.95. Code: `{code}`."
+    ),
+    "config.mean_confidence_level.help": (
+        "Confidence level of the t interval of the cost and error means. Demonstration example: "
+        "0.95. Code: `{code}`."
+    ),
+    "config.target.help": (
+        "Target m: the fraction of the campaigns in which the event must occur. Demonstration "
+        "example: 0.95 for accuracy. Code: `{code}`."
+    ),
+    "config.tolerance.help": (
+        'Tolerance t: between t and m, the outcome is "meets with tolerance". The tolerance does '
+        "not exceed the target. With t equal to m, the threshold is single. Demonstration example: "
+        "0.85 for accuracy and 0.9 for the other rates. Code: `{code}`."
+    ),
+    "config.name.help": (
+        "Short name of the condition. It shows in the results and in the prior expectations. "
+        "Demonstration example: nominal. Code: `{code}`."
+    ),
+    "config.index.help": (
+        "Integer of the condition in the seed stream. Each condition has a different number. "
+        "Demonstration example: 0. Code: `{code}`."
+    ),
+    "config.n_max.help": (
+        "Run cap of one campaign in this condition (n_max). Without a stop before the cap, the "
+        "campaign gets n_max_reached. Demonstration example: 150. Code: `{code}`."
+    ),
+    "config.kind.help": (
+        "The model of the condition: nominal, heavy tail or day factor (dependence). An adverse "
+        "condition tests one assumption of the criteria. Demonstration example: nominal. Code: "
+        "`{code}`."
+    ),
+    "config.event_probability.help": (
+        "Probability of a strong-wind event in each run, in the heavy-tail condition. Final rounds "
+        "example: 0.05. Code: `{code}`."
+    ),
+    "config.event_wind_mean_kt.help": (
+        "Wind mean in the event, in knots. A negative value is a headwind. Final rounds example: "
+        "−200. Code: `{code}`."
+    ),
+    "config.event_wind_standard_deviation_kt.help": (
+        "Wind standard deviation in the event, in knots. Final rounds example: 30. Code: `{code}`."
+    ),
+    "config.day_factor_sigma.help": (
+        "Standard deviation of the lognormal day factor, shared by the runs of one block, in the "
+        "dependence condition. Final rounds example: 0.05. Code: `{code}`."
+    ),
+    "config.block_size.help": (
+        "Runs that share the same day factor in the campaign. Final rounds example: 25. Code: "
+        "`{code}`."
+    ),
+    "config.reference_block_size.help": (
+        "Runs per day factor in the reference. Use 1: each run of the reference draws its own "
+        "factor (methodology v1.0, §10). Final rounds example: 1. Code: `{code}`."
+    ),
+    "config.pilot_size.help": (
+        "Runs of the initial stage of the procedure, before its first decision. Demonstration "
+        "example: 50 in Chow–Robbins. Code: `{code}`."
+    ),
+    "config.batch_size.help": (
+        "Runs gathered between two checkpoints. Demonstration example: 5. Code: `{code}`."
+    ),
+    "config.relative_epsilon.help": (
+        "Target relative half-width ε of the criterion: it stops when h ≤ ε·x̄. Demonstration "
+        "example: 0.04. Code: `{code}`."
+    ),
+    "config.n_min.help": (
+        "Runs before the first checkpoint at which the criterion may stop. Demonstration example: "
+        "50. Code: `{code}`."
+    ),
+    "config.k_confirm.help": (
+        "Consecutive checkpoints with the precision met before the stop. The counter goes back to "
+        "zero when the precision fails. Final rounds example: 2. Code: `{code}`."
+    ),
+    "config.asapy_threshold.help": (
+        "Threshold of the relative changes of the mean and the standard deviation between two "
+        "checkpoints. Demonstration example: 0.02. Code: `{code}`."
     ),
 }

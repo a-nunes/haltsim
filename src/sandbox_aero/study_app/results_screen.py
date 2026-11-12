@@ -43,6 +43,7 @@ from sandbox_aero.study.requirement_rules import FAILS, INCONCLUSIVE, MEETS, MEE
 from sandbox_aero.study_app import (
     execution_screen,
     freeze_screen,
+    help_links,
     jobs,
     navigation,
     study_session,
@@ -195,7 +196,7 @@ def _generate(
             generated_on=date.today().isoformat(),
         )
     except ValueError as error:
-        st.error(t("results.record.refused", error=error))
+        st.error(help_links.linked_sections(t("results.record.refused", error=error)))
         return
     study_session.flash(t("results.record.done", folder=shown))
 

@@ -3,6 +3,12 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from sandbox_aero.study.protocol_freeze import (
+    APPROVALS_FILE,
+    approve,
+    load_approvals,
+    save_approvals,
+)
 from sandbox_aero.study.protocol_registry import REGISTRY_FILE, create_study, load_registry
 from sandbox_aero.study.protocol_runs import StudyFolders
 from sandbox_aero.study_app import substeps
@@ -37,7 +43,8 @@ def by_key(widgets, key):
 
 def field_names(app):
     """Bold field names of the form card: one per schema field on screen."""
-    return [m.value.strip("*") for m in app.main.markdown if m.proto.help and m.value[:2] == "**"]
+    names = [m for m in app.main.markdown if m.proto.help and m.value[:2] == "**"]
+    return [m.value.split("**")[1] for m in names]
 
 
 def stepper(app):
@@ -69,6 +76,7 @@ def test_the_tree_opens_the_stage_of_the_open_sub_step_and_closes_the_others(dem
         "3. Preparar o contrato",
         "4. Executar a avaliação",
         "5. Registrar os resultados e declarar a adequação",
+        "Ajuda: metodologia",  # the methodology text, apart from the stages
     ]
     assert by_key(app.sidebar.button, "nav-cards-parameters").help == "Passo aberto"
     assert app.main.caption[0].value == "Etapa 2 · Passo 3 de 5"
@@ -110,7 +118,7 @@ def test_a_sub_step_shows_only_its_fields(demo):
     assert field_names(app) == ["Meta de qualidade", "Consequências da parada"]
     assert [area.label for area in app.main.text_area] == [
         "Meta de qualidade",
-        "Justificativa",  # A1.05 is a decision; A1.06 is free text
+        "Justificativa *",  # A1.05 is a decision; A1.06 is free text
         "Consequências da parada",
     ]
 
@@ -163,16 +171,20 @@ def test_sub_step_states_come_from_the_pendings_of_the_checks(demo):
     assert states["profile.budget"] == "pending"
     assert {states[key] for key in ("profile.decision", "profile.condition")} == {"done"}
     assert states["profile.gate"] == "pending"  # no approval yet
-    assert states["contract.precheck"] == "done"  # the contract waits only for r
+    # The contract waits only for r, but stage 1 is open: the cascade shows it waiting.
+    assert states["contract.precheck"] == "waiting"
     assert states["reference.r"] == "pending"
 
 
 def test_the_stepper_shows_a_done_stage_as_a_closed_check_with_its_state_in_words(demo):
+    registry = load_registry(demo / REGISTRY_FILE)
+    approvals = approve(registry, approve(registry, {}, 1, approver="Teste"), 2, approver="Teste")
+    save_approvals(approvals, demo / APPROVALS_FILE)
     app = app_at("contract.scenario", demo)
     html = stepper(app)
     assert '<nav aria-label="Progresso do estudo"><ol class="stepper">' in html
     assert html.count("<li ") == 5
-    # Stage 3 (the contract) is done in the demonstration and is the open stage.
+    # Stages 1 to 3 are done; stage 3 (the contract) is the open stage.
     assert '<li class="stage done current reached" aria-current="step">' in html
     app = app_at("profile.decision", demo)
     html = stepper(app)
@@ -181,6 +193,21 @@ def test_the_stepper_shows_a_done_stage_as_a_closed_check_with_its_state_in_word
     assert '<span class="check" aria-hidden="true"></span>' in done
     assert '<span class="status">concluída</span>' in done  # text, not color alone
     assert '<span class="status">pendente</span>' in html
+
+
+def test_a_done_stage_after_an_open_stage_waits_for_it_everywhere(demo):
+    """Gate 1 of the demonstration waits for its approval: stage 3 is done but waits."""
+    app = app_at("study", demo)
+    assert not app.exception
+    stage_3 = stepper(app).split("<li ")[3]
+    assert stage_3.startswith('class="stage waiting"')
+    assert '<span class="status">aguarda a etapa 1</span>' in stage_3
+    table = app.table[0].value.set_index("Etapa")
+    assert table.loc["3. Preparar o contrato", "Situação"] == "aguarda a etapa 1"
+    assert table.loc["3. Preparar o contrato", "Passos concluídos"] == "0 de 7"
+    assert "aguarda a etapa 1" in [c.value for c in app.sidebar.caption]
+    approvals = load_approvals(demo / APPROVALS_FILE)
+    assert approvals == {}  # the cascade changes no approval
 
 
 def test_unsaved_edits_show_a_notice_in_the_sidebar_and_by_the_footer_buttons(demo):

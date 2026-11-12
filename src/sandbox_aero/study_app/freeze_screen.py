@@ -17,7 +17,7 @@ from sandbox_aero.study.protocol_freeze import (
     frozen_version,
 )
 from sandbox_aero.study.protocol_runs import StudyFolders
-from sandbox_aero.study_app import gate_panel, navigation, study_session
+from sandbox_aero.study_app import gate_panel, help_links, navigation, study_session
 from sandbox_aero.study_app.formatting import date_time, study_path
 from sandbox_aero.study_app.i18n import known, t
 from sandbox_aero.study_app.page_style import confirmation_row, irreversible_block
@@ -29,7 +29,7 @@ SHORT_HASH = 12  # hex digits of a SHA-256 in the table; the full list follows i
 
 
 def render(step: SubStep, study: study_session.Study) -> None:
-    st.caption(t("freeze.intro"))
+    st.caption(help_links.linked_sections(t("freeze.intro")))
     gate_panel.show_gate_states(study)
     folders = StudyFolders(study.folder.absolute())
     frozen = frozen_manifests(folders.frozen_root)

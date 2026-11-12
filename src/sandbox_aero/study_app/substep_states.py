@@ -3,7 +3,8 @@
 The core gives the pendings of the Gate checks, each with the field that clears it, the
 approval states and the study progress. This module only places them on the sub-steps:
 a part of a sub-step is pending while a pending points to it; a panel takes the state of
-its step in the study progress. The sub-step takes the worst state of its parts.
+its step in the study progress. The sub-step takes the worst state of its parts. Then the
+cascade of the core applies: a done sub-step after a stage that is not done waits.
 """
 
 from collections.abc import Iterable, Mapping
@@ -31,6 +32,8 @@ from sandbox_aero.study.study_progress import (
     PROFILE,
     REFERENCE,
     RESULTS,
+    blocking_stage,
+    cascaded_state,
     conditions_without_reference,
     study_progress,
 )
@@ -81,12 +84,19 @@ def pending_parts(pending: Pending) -> tuple[str, ...]:
 
 
 def place(pendings: Iterable[Pending], screen: str) -> tuple[Placed, ...]:
-    """Each pending with the first sub-step of ``screen`` that shows one of its parts."""
-    steps = [step for step in navigation.all_substeps() if step.screen == screen]
+    """Each pending with the first sub-step of ``screen`` that shows one of its parts.
+
+    A pending whose field is on another screen (the method parameters of a contract
+    item) goes to the first sub-step of any screen that shows it.
+    """
+    every = navigation.all_substeps()
+    steps = [step for step in every if step.screen == screen]
     placed = []
     for pending in pendings:
-        parts = pending_parts(pending)
-        owner = next((s.key for s in steps if set(parts) & set(s.parts)), None)
+        parts = set(pending_parts(pending))
+        owner = next((s.key for s in steps if parts & set(s.parts)), None)
+        if owner is None and pending.field is not None:
+            owner = next((s.key for s in every if pending.field in s.parts), None)
         placed.append(Placed(pending, owner))
     return tuple(placed)
 
@@ -103,8 +113,10 @@ def check_pendings(registry: Mapping[str, Any]) -> dict[str, tuple[Pending, ...]
 def substep_states(
     registry: Mapping[str, Any], approvals: Mapping[str, Any], folders: StudyFolders
 ) -> dict[str, str]:
-    """State of every sub-step, by key: ``done``, ``pending`` or ``attention``."""
-    progress = {step.step: step.state for step in study_progress(registry, approvals, folders)}
+    """State of every sub-step, by key: ``done``, ``pending``, ``attention`` or ``waiting``."""
+    steps = study_progress(registry, approvals, folders)
+    blocking = blocking_stage(steps)
+    progress = {step.step: step.state for step in steps}
     owners: set[str] = set()
     for screen, pendings in check_pendings(registry).items():
         owners |= {p.substep for p in place(pendings, screen) if p.substep is not None}
@@ -116,9 +128,13 @@ def substep_states(
         "evaluate": DONE if completed_evaluations(folders) else PENDING,
     }
     return {
-        step.key: _worst(
-            [panels[part] for part in step.parts if part in panels]
-            + [PENDING if step.key in owners else DONE]
+        step.key: cascaded_state(
+            _worst(
+                [panels[part] for part in step.parts if part in panels]
+                + [PENDING if step.key in owners else DONE]
+            ),
+            navigation.stage_of(step.key) or 0,
+            blocking,
         )
         for step in navigation.all_substeps()
     }

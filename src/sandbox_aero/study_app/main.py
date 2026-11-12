@@ -12,6 +12,7 @@ from sandbox_aero.study_app import (
     contract_screen,
     execution_screen,
     freeze_screen,
+    help_screen,
     navigation,
     page_style,
     profile_screen,
@@ -22,7 +23,14 @@ from sandbox_aero.study_app import (
     study_session,
     substep_page,
 )
-from sandbox_aero.study_app.i18n import LANGUAGE_KEY, LANGUAGES, PT_BR, language, t
+from sandbox_aero.study_app.i18n import (
+    LANGUAGE_KEY,
+    LANGUAGES,
+    PT_BR,
+    language,
+    language_from_address,
+    t,
+)
 from sandbox_aero.study_app.substep_states import substep_states
 
 PROTOTYPE_VERSION = "0.3.0"
@@ -52,6 +60,7 @@ def main() -> None:
     # The logo image carries the name; this text gives it to a screen reader.
     st.sidebar.html(f'<p class="hs-sr-only">{escape(t("app.name"))}</p>')
     st.sidebar.caption(t("app.subtitle"))
+    language_from_address()
     st.sidebar.segmented_control(
         t("nav.language"),
         tuple(LANGUAGES),
@@ -63,16 +72,20 @@ def main() -> None:
     current = navigation.current()
     progress, states = _progress()
     stages = stage_navigation.stage_states(progress)
-    stage_navigation.sidebar_tree(current, states, stages)
+    waits_for = stage_navigation.blocking(progress)
+    stage_navigation.sidebar_tree(current, states, stages, waits_for)
     unsaved_notice = st.sidebar.empty()
     st.sidebar.caption(t("app.version", version=PROTOTYPE_VERSION))
     st.sidebar.caption(t("app.local_only"))
-    if progress:
-        stage_navigation.stepper(current, stages)
     navigation.clear_unsaved()
+    if current == navigation.HELP:
+        help_screen.render()
+        return
+    if progress:
+        stage_navigation.stepper(current, stages, waits_for)
     step = navigation.substep(current)
     if step is None:
-        study_screen.render(states)
+        study_screen.render(states, stages, waits_for)
         draft = None
     else:
         draft = substep_page.render(step, SCREENS[step.screen])

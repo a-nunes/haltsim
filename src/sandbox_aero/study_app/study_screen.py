@@ -12,8 +12,8 @@ from sandbox_aero.study.protocol_registry import (
     new_registry,
     study_folders_in,
 )
-from sandbox_aero.study.study_progress import DONE
-from sandbox_aero.study_app import navigation, study_session, substeps
+from sandbox_aero.study.study_progress import DONE, PENDING
+from sandbox_aero.study_app import navigation, stage_navigation, study_session, substeps
 from sandbox_aero.study_app.i18n import t
 from sandbox_aero.study_app.substep_states import next_substep
 
@@ -29,15 +29,19 @@ NEW_STUDY = "novo-estudo"
 STAGES = (1, 2, 3, 4, 5)
 
 
-def render(states: dict[str, str]) -> None:
-    """The study item; ``states`` are the sub-step states of the open study."""
+def render(states: dict[str, str], stages: dict[int, str], waits_for: int | None) -> None:
+    """The study item; ``states`` are the sub-step states of the open study.
+
+    ``stages`` are the stage states of the stepper; ``waits_for`` is the stage that a
+    waiting stage waits for.
+    """
     st.title(navigation.name(KEY))
     study_session.show_flash()
     folder = study_session.open_folder()
     if folder is None:
         _start()
     else:
-        _show_open(folder, states)
+        _show_open(folder, states, stages, waits_for)
 
 
 def _start() -> None:
@@ -55,12 +59,14 @@ def _start() -> None:
         _other_options()
 
 
-def _show_open(folder: Path, states: dict[str, str]) -> None:
+def _show_open(
+    folder: Path, states: dict[str, str], stages: dict[int, str], waits_for: int | None
+) -> None:
     st.header(t("nav.open_study", name=folder.name))
     st.caption(str(folder))
     study = study_session.open_study()
     if study is not None and states:
-        _show_progress(states)
+        _show_progress(states, stages, waits_for)
     if st.button(t("study.close"), key="study.close"):
         study_session.close_study()
         study_session.flash(t("study.closed", name=folder.name))
@@ -70,15 +76,21 @@ def _show_open(folder: Path, states: dict[str, str]) -> None:
         _other_options()
 
 
-def _show_progress(states: dict[str, str]) -> None:
-    """Done sub-steps of each stage, then the first sub-step that is not done."""
+def _show_progress(states: dict[str, str], stages: dict[int, str], waits_for: int | None) -> None:
+    """Done sub-steps and the state of each stage, then the first sub-step not done.
+
+    The state of a stage is the one of the stepper. A stage after an open stage waits
+    for it: its done sub-steps do not count as done.
+    """
     rows = []
     for stage in substeps.STAGES:
         done = sum(states.get(step.key) == DONE for step in stage.substeps)
+        state = stages.get(stage.number, PENDING)
         rows.append(
             {
                 t("progress.stage"): f"{stage.number}. {t(f'stage.{stage.number}')}",
                 t("progress.done"): t("progress.count", done=done, size=len(stage.substeps)),
+                t("progress.state"): stage_navigation.state_words(state, waits_for),
             }
         )
     st.table(rows)
@@ -162,8 +174,8 @@ def _create_at(registry: dict[str, Any], text: str) -> None:
 def _create(registry: dict[str, Any], folder: Path) -> None:
     try:
         create_study(registry, folder)
-    except ValueError as error:
-        st.error(str(error))
+    except ValueError:
+        st.error(t("study.folder_exists", folder=folder))
         return
     study_session.set_open_folder(folder)
     study_session.flash(t("study.created", name=folder.name))

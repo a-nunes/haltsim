@@ -10,7 +10,11 @@ def draw_ceiling_as(item_class):
 
     spec = next(spec for spec in A1_FIELDS if spec.id == "A1.08")
     field_input(
-        replace(spec, item_class=ItemClass(item_class)), "Avaliar no teto.", None, key="field"
+        replace(spec, item_class=ItemClass(item_class)),
+        "Avaliar no teto.",
+        None,
+        key="field",
+        required=item_class == "decisão",
     )
 
 
@@ -23,7 +27,8 @@ def test_an_automatic_field_is_read_only_and_has_no_justification():
     assert value.value == "Avaliar no teto."
     assert value.disabled
     # The code, the type, the section and the example sit in the help tooltip.
-    assert "Item A1.08 · Tipo: automático · metodologia v1.0, §7.1" in name.proto.help
+    assert "Item A1.08 · Tipo: automático · metodologia v1.0, [§7.1](" in name.proto.help
+    assert "passo=help&secao=7.1" in name.proto.help  # the section opens the Help
     assert not app.caption
 
 
@@ -31,7 +36,9 @@ def test_a_decision_field_is_editable_and_asks_for_its_justification():
     app = AppTest.from_function(draw_ceiling_as, args=("decisão",)).run()
     assert not app.exception
     value, justification = app.text_area
-    assert justification.label == "Justificativa"
+    # A required field ends with "*", and so does the justification of its decision.
+    assert app.markdown[0].value == "**Teto** *"
+    assert justification.label == "Justificativa *"
     assert not value.disabled and not justification.disabled
     assert app.markdown[0].proto.help.endswith(
         "Exemplo do consumo de combustível: Avaliar o critério antes do teto, inclusive em "

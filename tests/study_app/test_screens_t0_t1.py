@@ -43,7 +43,12 @@ def app_at(substep, folder=None):
 
 
 def by_label(widgets, label):
-    return next(widget for widget in widgets if widget.label == label)
+    """The widget named ``label``; a required (*) or optional mark is left out."""
+    return next(widget for widget in widgets if unmarked(widget.label) == label)
+
+
+def unmarked(label):
+    return label.removesuffix(" *").removesuffix(" (opcional)").removesuffix(" (optional)")
 
 
 def texts(elements):
@@ -71,7 +76,7 @@ def test_demo_copy_takes_a_free_folder_and_points_to_the_campaign_profile(work):
     assert any("Estudo criado: estudo-demonstracao-2." in text for text in texts(app.success))
     done = app.table[0].value.set_index("Etapa")["Passos concluídos"]
     assert done["1. Caracterizar a campanha"] == "4 de 5"  # Gate 1 waits for its approval
-    assert done["3. Preparar o contrato"] == "7 de 7"
+    assert done["3. Preparar o contrato"] == "0 de 7"  # done, but it waits for stage 1
     next_step = "Próximo passo: 1.5 Gate 1 · perfil suficiente (Etapa 1"
     assert any(next_step in text for text in texts(app.info))
     by_label(app.button, "Ir para 1.5 Gate 1 · perfil suficiente").click().run()
@@ -109,7 +114,7 @@ def test_t0_creates_an_empty_study_and_refuses_an_existing_folder(tmp_path, work
     assert any("já existe" in text for text in texts(app.error))
 
 
-def test_t0_open_of_a_registry_with_an_unknown_key_shows_the_key(tmp_path, work):
+def test_t0_open_of_a_registry_with_an_unknown_key_says_why_in_plain_words(tmp_path, work):
     registry = new_registry()
     registry["a1"]["chave_extra"] = 1
     (tmp_path / REGISTRY_FILE).write_text(json.dumps(registry), encoding="utf-8")
@@ -117,7 +122,9 @@ def test_t0_open_of_a_registry_with_an_unknown_key_shows_the_key(tmp_path, work)
     by_label(app.text_input, "Pasta do estudo").set_value(str(tmp_path))
     by_label(app.button, "Abrir").click().run()
     assert not app.exception
-    assert any("a1.chave_extra" in text for text in texts(app.error))
+    (error,) = texts(app.error)
+    assert "não pode ser lido" in error and "estudo.json" in error
+    assert "chave_extra" not in error and "unknown key" not in error  # no technical text
     assert "study_dir" not in app.session_state
 
 
@@ -125,7 +132,8 @@ def test_t1_of_an_open_study_with_invalid_json_shows_the_error(tmp_path):
     (tmp_path / REGISTRY_FILE).write_text("{", encoding="utf-8")
     app = app_at("profile.decision", tmp_path)
     assert not app.exception
-    assert any("Não foi possível ler o estudo" in text for text in texts(app.error))
+    assert any("está danificado" in text for text in texts(app.error))
+    assert not any("Expecting" in text for text in texts(app.error))  # no JSON error text
     assert any("não pode ser lido" in text for text in texts(app.sidebar.error))
 
 
@@ -139,10 +147,19 @@ def test_t1_cost_unit_cleared_and_saved_gives_pending_g1_08_under_its_sub_step(d
     app = app_at("profile.budget", demo)
     app.text_input(key="a1.budget.cost_unit").set_value("").run()
     by_label(app.button, "Salvar e seguir").click().run()
+    # A required part is empty: nothing is saved, and the field says what it misses.
+    assert app.session_state["substep"] == "profile.budget"
+    assert load_registry(demo / REGISTRY_FILE)["a1"]["budget"]["cost_unit"]
+    missing = "Falta preencher Unidade de custo em Orçamento."
+    assert sum(missing in text for text in texts(app.main.error)) == 2  # field and footer
+    by_label(app.button, "Salvar rascunho").click().run()  # a draft saves anyway
     assert not load_registry(demo / REGISTRY_FILE)["a1"]["budget"].get("cost_unit")
     assert not app.exception
-    assert app.session_state["substep"] == "profile.gate"
-    assert any("**G1.08**" in text for text in texts(app.markdown))
+    app.session_state["substep"] = "profile.gate"
+    app.run()
+    pending = "- Orçamento: falta preencher a unidade de custo."
+    assert pending in texts(app.markdown)  # the field by name, without the item code
+    assert "Item G1.08" in next(m for m in app.markdown if m.value == pending).proto.help
     assert "**1.4 Orçamento, teto e limites de domínio**" in texts(app.markdown)
     by_label(app.button, "Abrir o passo 1.4").click().run()
     assert app.session_state["substep"] == "profile.budget"
