@@ -25,11 +25,12 @@ from sandbox_aero.study.protocol_runs import (
     resume_command,
     run_state,
 )
-from sandbox_aero.study_app import freeze_screen, jobs, navigation, study_session
+from sandbox_aero.study_app import forms, freeze_screen, jobs, navigation, study_session
 from sandbox_aero.study_app.formatting import number as number_text
 from sandbox_aero.study_app.formatting import study_path
 from sandbox_aero.study_app.i18n import t
-from sandbox_aero.study_app.page_style import irreversible_block
+from sandbox_aero.study_app.page_style import confirmation_row, irreversible_block
+from sandbox_aero.study_app.substeps import SubStep
 
 KEY = "campaign"
 SECTION = "a3"
@@ -62,21 +63,20 @@ class JobRow:
         return DONE if self.status.exit_code == 0 else FAILED
 
 
-def render() -> None:
-    st.title(navigation.title(KEY))
-    study_session.show_flash()
-    study = study_session.open_study()
-    if study is None:
-        return
-    st.write(t("campaign.screen_intro"))
+PILOT_PANEL, MAIN_PANEL = "pilot", "main_campaign"
+
+
+def render(step: SubStep, study: study_session.Study) -> None:
     folders = StudyFolders(study.folder.absolute())
     frozen = select_frozen(folders)
     if frozen is None:
         return
     names = jobs.job_names(folders.logs)
-    _pilot(study, folders, frozen, number=count_jobs(names, RUN_JOB + PILOT_PREFIX) + 1)
-    main_runs = count_jobs(names, RUN_JOB) - count_jobs(names, RUN_JOB + PILOT_PREFIX)
-    _main_campaign(study, folders, frozen, number=main_runs + 1)
+    if PILOT_PANEL in step.parts:
+        _pilot(study, folders, frozen, number=count_jobs(names, RUN_JOB + PILOT_PREFIX) + 1)
+    if MAIN_PANEL in step.parts:
+        main_runs = count_jobs(names, RUN_JOB) - count_jobs(names, RUN_JOB + PILOT_PREFIX)
+        _main_campaign(study, folders, frozen, number=main_runs + 1)
     running = any(row.status.running for row in run_rows(folders, names))
     # The fragment reads the files again while a process runs; the page stays usable.
     st.fragment(_show_rows, run_every=POLL_SECONDS if running else None)(folders)
@@ -85,7 +85,7 @@ def render() -> None:
 def select_frozen(folders: StudyFolders) -> FrozenA3 | None:
     manifests = frozen_manifests(folders.frozen_root)
     if not manifests:
-        st.warning(t("frozen.none", title=navigation.title(freeze_screen.KEY)))
+        st.warning(t("frozen.none", title=navigation.label_of("freeze", "freeze")))
         return None
     folder = freeze_screen.select_version(t("frozen.in_use"), manifests)
     try:
@@ -107,14 +107,16 @@ def select_frozen(folders: StudyFolders) -> FrozenA3 | None:
 def _pilot(
     study: study_session.Study, folders: StudyFolders, frozen: FrozenA3, *, number: int
 ) -> None:
-    st.header(t("pilot.header"))
     st.write(t("pilot.intro"))
-    name = st.text_input(t("pilot.name", prefix=PILOT_PREFIX), str(number))
-    count = st.number_input(t("pilot.count"), min_value=1, value=PILOT_CAMPAIGNS)
+    with forms.form_card():
+        name, count = st.columns(2)
+        name = name.text_input(t("pilot.name", prefix=PILOT_PREFIX), str(number))
+        count = count.number_input(t("pilot.count"), min_value=1, value=PILOT_CAMPAIGNS)
     with irreversible_block("pilot"):
-        st.markdown(t("pilot.warning", title=navigation.title(freeze_screen.KEY)))
-        agreed = st.checkbox(t("pilot.agree"))
-        clicked = st.button(t("pilot.button"), type="primary", disabled=not agreed)
+        left, right = confirmation_row()
+        agreed = left.checkbox(t("pilot.agree"), key="pilot.agree")
+        left.caption(t("pilot.warning", title=navigation.label_of("freeze", "freeze")))
+        clicked = right.button(t("pilot.button"), type="primary", disabled=not agreed)
     if not clicked:
         return
     try:
@@ -134,31 +136,31 @@ def _pilot(
 def _main_campaign(
     study: study_session.Study, folders: StudyFolders, frozen: FrozenA3, *, number: int
 ) -> None:
-    st.header(t("campaign.header"))
     try:
         refuse_changed_registry(study.registry, frozen)
     except ValueError as error:
         st.error(t("campaign.blocked", error=error))
         return
-    st.write(t("campaign.intro"))
-    name = st.text_input(t("campaign.name"), f"campanha-{number}")
+    with forms.form_card():
+        name = st.text_input(t("campaign.name"), f"campanha-{number}")
+    summary = t(
+        "campaign.summary",
+        campaigns=number_text(frozen.campaign_count),
+        methods=frozen.method_count,
+        conditions=frozen.condition_count,
+        version=frozen.version,
+        folder=name,
+    )
     with irreversible_block("campaign"):
-        st.markdown(
-            t(
-                "campaign.summary",
-                campaigns=number_text(frozen.campaign_count),
-                methods=frozen.method_count,
-                conditions=frozen.condition_count,
-                version=frozen.version,
-                folder=name,
-            )
-        )
-        allowed = True
+        left, right = confirmation_row()
         if completed := completed_main_runs(folders):
             names = ", ".join(path.name for path in completed)
-            st.markdown(t("campaign.completed", runs=names))
-            allowed = st.checkbox(t("campaign.another"), key="campaign.another")
-        clicked = st.button(t("campaign.button"), type="primary", disabled=not allowed)
+            allowed = left.checkbox(t("campaign.another"), key="campaign.another")
+            left.caption(t("campaign.completed", runs=names))
+        else:
+            allowed = left.checkbox(t("campaign.confirm"), key="campaign.confirm")
+        left.caption(summary)
+        clicked = right.button(t("campaign.button"), type="primary", disabled=not allowed)
     if not clicked:
         return
     try:
@@ -173,7 +175,7 @@ def _show_rows(folders: StudyFolders) -> None:
     names = jobs.job_names(folders.logs)
     rows = run_rows(folders, names)
     _resume(folders, names, rows)
-    st.header(t("runs.header"))
+    st.subheader(t("runs.header"))
     if not rows:
         st.info(t("runs.none"))
     for row in reversed(rows):
@@ -181,7 +183,7 @@ def _show_rows(folders: StudyFolders) -> None:
 
 
 def _resume(folders: StudyFolders, names: Sequence[str], rows: Sequence[JobRow]) -> None:
-    st.header(t("resume.header"))
+    st.subheader(t("resume.header"))
     stopped = [
         row for row in rows if row.state != RUNNING and row.run is not None and row.run.resumable
     ]
@@ -198,7 +200,7 @@ def _resume(folders: StudyFolders, names: Sequence[str], rows: Sequence[JobRow])
 
 def show_row(row: JobRow, *, study: Path) -> None:
     with st.container(border=True):
-        st.subheader(t("runs.title", kind=t(f"run.kind.{row.kind}"), name=row.folder.name))
+        st.markdown(f"**{t('runs.title', kind=t(f'run.kind.{row.kind}'), name=row.folder.name)}**")
         code = row.status.exit_code
         exit_text = "" if code is None else t("run.exit_code", code=code)
         STATE_STYLE[row.state](t("run.state", state=t(f"run.state.{row.state}"), exit=exit_text))

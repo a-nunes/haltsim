@@ -1,23 +1,30 @@
 """Form fields drawn from the artifact schema (``FieldSpec``); no label is written by hand.
 
-A field shows its name first, then its id. The help tooltip holds the help text, the type
-of the field, its v1.0 section and the fuel scenario example. A decision field also asks
-for its justification. A field that a person does not fill (automatic, or derived and not
+A field shows its name in bold, with a help tooltip (?) that holds the help text, the
+item id, the type of the field, its v1.0 section and the fuel scenario example. The
+control under the name has no visible label of its own. A decision field also asks for
+its justification. A field that a person does not fill (automatic, or derived and not
 overridable) is read-only. A coded value (a method, a role, a compatibility, a boolean)
-shows by its name. The functions return the values on screen; the screen saves them, and
-the core validates them.
+shows by its name. The fields of one sub-step sit in one bordered card, with a thin line
+between them. The functions return the values on screen; the screen saves them, and the
+core validates them.
 """
 
 from collections.abc import Mapping
 from typing import Any
 
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 from sandbox_aero.study.protocol_registry import JUSTIFICATIONS
 from sandbox_aero.study.protocol_schema import FieldSpec, FieldType, ItemClass, Part
 from sandbox_aero.study_app.i18n import known, schema_text, t
 
 BOOLEANS = (True, False)
+FIELD_PREFIX = "hs-field-"  # key prefix of the block of one field; the style draws its divider
+FORM_CARD = "hs-form"  # key of the bordered card that holds the fields of a sub-step
+NUMBERS_PER_ROW = 3  # number parts of a mapping sit side by side, up to this many per row
+NUMBER_TYPES = (FieldType.NUMBER, FieldType.INTEGER)
 LIST_SEPARATOR = ";"
 # Text parts that hold a short name or code, not prose: one line instead of a text area.
 SINGLE_LINE_PARTS = frozenset({"label", "name", "date", "protocol_version", "cost_unit"})
@@ -48,13 +55,24 @@ def section_input(
     return result
 
 
+def specs_of(specs: tuple[FieldSpec, ...], parts: tuple[str, ...]) -> tuple[FieldSpec, ...]:
+    """The fields whose ids are in ``parts``, in the order of ``parts``."""
+    by_id = {spec.id: spec for spec in specs}
+    return tuple(by_id[part] for part in parts if part in by_id)
+
+
+def form_card() -> DeltaGenerator:
+    """The bordered card that holds the fields of one sub-step."""
+    return st.container(border=True, key=FORM_CARD)
+
+
 def field_input(spec: FieldSpec, value: Any, justification: Any, *, key: str) -> tuple[Any, Any]:
     """Draw one field; return its value and its justification (None without one)."""
     disabled = not spec.editable
-    with st.container(border=True):
-        label, help = field_title(spec), field_help(spec)
+    label = field_label(spec)
+    with st.container(key=FIELD_PREFIX + key):
+        st.markdown(f"**{label}**", help=field_help(spec))
         if spec.parts and spec.field_type is FieldType.MAPPING:
-            st.markdown(f"**{label}**", help=help)
             value = parts_input(spec.parts, value, disabled=disabled, key=key, owner=spec.id)
         else:
             value = _control(
@@ -65,21 +83,15 @@ def field_input(spec: FieldSpec, value: Any, justification: Any, *, key: str) ->
                 item_type=spec.item_type,
                 parts=spec.parts,
                 owner=spec.id,
-                help=help,
+                help=None,
                 disabled=disabled,
                 key=key,
+                label_visibility="collapsed",
             )
         if not spec.requires_justification:
             return value, None
-        text = st.text_area(
-            t("form.justification", label=label), justification or "", key=f"{key}.why"
-        )
+        text = st.text_area(t("form.justification"), justification or "", key=f"{key}.why")
         return value, text or None
-
-
-def field_title(spec: FieldSpec) -> str:
-    """The name of the field in the session language, then its id."""
-    return f"{field_label(spec)} ({spec.id})"
 
 
 def field_label(spec: FieldSpec) -> str:
@@ -87,29 +99,32 @@ def field_label(spec: FieldSpec) -> str:
 
 
 def field_help(spec: FieldSpec) -> str:
-    """Tooltip text: the help, the type and section of the field, and the fuel example."""
+    """Tooltip text: the help, the item id, type and section, and the fuel example."""
     help = schema_text(f"field.{spec.id}.help", spec.help)
     kind = t(f"type.{ItemClass(spec.item_class).name}")
     return "\n\n".join(
         (
             help,
-            t("form.type", kind=kind, section=spec.section),
+            t("form.type", id=spec.id, kind=kind, section=spec.section),
             t("form.example", example=_example_text(spec)),
         )
     )
 
 
 def part_label(part: Part, *, owner: str | None = None) -> str:
-    """Name of a part: the schema label of field ``owner``, or the configuration key.
-
-    A configuration key with a name in the catalogs shows as "name (key)", because the
-    exported a3-config.json uses the key.
-    """
+    """Name of a part: the schema label of field ``owner``, or the name of the key."""
     if part.label != part.key:
         return schema_text(f"field.{owner}.part.{part.key}", part.label)
     if known(f"config.{part.key}"):
-        return f"{t(f'config.{part.key}')} ({part.key})"
+        return t(f"config.{part.key}")
     return part.label
+
+
+def part_help(part: Part) -> str | None:
+    """Tooltip of a configuration key with a name: the key of the exported a3-config.json."""
+    if part.label == part.key and known(f"config.{part.key}"):
+        return t("form.config_key", name=part.key)
+    return None
 
 
 def option_label(value: Any) -> str:
@@ -137,8 +152,8 @@ def grid_input(
     """
     original = value if isinstance(value, dict) else {}
     result = dict(original)
-    with st.container(border=True):
-        st.markdown(f"**{field_title(spec)}**", help=field_help(spec))
+    with st.container(key=FIELD_PREFIX + key):
+        st.markdown(f"**{field_label(spec)}**", help=field_help(spec))
         for column, name in zip(st.columns(len(columns) + 1), ("", *columns)):
             column.markdown(f"**{name}**")
         for row in rows:
@@ -172,10 +187,14 @@ def parts_input(
     ``owner`` is the id of the field that holds the parts; it names them in English.
     """
     original = value if isinstance(value, dict) else {}
-    shown = {
-        part.key: _part_control(part, original, key=key, disabled=disabled, owner=owner)
-        for part in parts
-    }
+    shown: dict[str, Any] = {}
+    for row in _rows(parts):
+        places = st.columns(NUMBERS_PER_ROW) if len(row) > 1 else (st.container(),)
+        for place, part in zip(places, row):
+            with place:
+                shown[part.key] = _part_control(
+                    part, original, key=key, disabled=disabled, owner=owner
+                )
     if not isinstance(value, dict) and all(item is None for item in shown.values()):
         return value  # an absent or malformed value stays as it is until a part is filled
     result = dict(original)  # keeps keys outside the parts; Gate checks report them
@@ -184,12 +203,28 @@ def parts_input(
     return result
 
 
+def _rows(parts: tuple[Part, ...]) -> list[tuple[Part, ...]]:
+    """Parts in rows: consecutive number parts share a row; any other part has its own."""
+    rows: list[tuple[Part, ...]] = []
+    for part in parts:
+        numeric = part.field_type in NUMBER_TYPES
+        if numeric and rows and rows[-1][-1].field_type in NUMBER_TYPES:
+            if len(rows[-1]) < NUMBERS_PER_ROW:
+                rows[-1] = (*rows[-1], part)
+                continue
+        rows.append((part,))
+    return rows
+
+
 def _part_control(
     part: Part, values: Mapping[str, Any], *, key: str, disabled: bool, owner: str | None
 ) -> Any:
     label, value = part_label(part, owner=owner), values.get(part.key)
+    help = part_help(part)
     if part.field_type is FieldType.TEXT and part.key in SINGLE_LINE_PARTS:
-        text = st.text_input(label, value or "", disabled=disabled, key=f"{key}.{part.key}")
+        text = st.text_input(
+            label, value or "", help=help, disabled=disabled, key=f"{key}.{part.key}"
+        )
         return text or None
     return _control(
         label,
@@ -197,7 +232,7 @@ def _part_control(
         value,
         choices=part.choices,
         item_type=part.item_type,
-        help=None,
+        help=help,
         disabled=disabled,
         key=f"{key}.{part.key}",
     )
@@ -215,8 +250,9 @@ def _control(
     help: str | None,
     disabled: bool,
     key: str,
+    label_visibility: str = "visible",
 ) -> Any:
-    common = {"help": help, "disabled": disabled, "key": key}
+    common = {"help": help, "disabled": disabled, "key": key, "label_visibility": label_visibility}
     match field_type:
         case FieldType.TEXT:
             return st.text_area(label, value or "", **common) or None
@@ -248,21 +284,31 @@ def _control(
         case FieldType.MAPPING:
             # A free mapping is edited through parts that the screen gets from the core
             # (for example, the parameters of the method); without parts it is read-only.
-            st.markdown(f"**{label}**", help=help)
+            if label_visibility == "visible":
+                st.markdown(f"**{label}**", help=help)
             st.json(value or {})
             return value
     raise NotImplementedError(f"No form control for {field_type.value} without parts: {label}")
 
 
 def _numbers_input(
-    label: str, value: Any, item_type: FieldType, *, help: str | None, disabled: bool, key: str
+    label: str,
+    value: Any,
+    item_type: FieldType,
+    *,
+    help: str | None,
+    disabled: bool,
+    key: str,
+    label_visibility: str,
 ) -> list[Any] | None:
     """A list of numbers as one text. An item that is not a number stays as text, so the
     check reports it; a blank text is an empty list (or stays absent)."""
     text = f"{LIST_SEPARATOR} ".join(map(str, value)) if isinstance(value, list) else ""
     note = t("form.list_note", separator=LIST_SEPARATOR)
     help = f"{help} {note}" if help else note
-    shown = st.text_input(label, text, help=help, disabled=disabled, key=key)
+    shown = st.text_input(
+        label, text, help=help, disabled=disabled, key=key, label_visibility=label_visibility
+    )
     if not shown.strip():
         return None if value is None else []
     return [_number(item.strip(), item_type) for item in shown.split(LIST_SEPARATOR)]
@@ -284,12 +330,14 @@ def _mappings_input(
     help: str | None,
     disabled: bool,
     key: str,
+    label_visibility: str,
 ) -> list[Any] | None:
     """A list of mappings: the parts of each item, plus an empty item to add one.
 
     The list only grows: an item, once saved, stays (for example, the U27 amendments).
     """
-    st.markdown(f"**{label}**", help=help)
+    if label_visibility == "visible":
+        st.markdown(f"**{label}**", help=help)
     items = value if isinstance(value, list) else []
     shown = []
     for number, item in enumerate([*items, {}], start=1):

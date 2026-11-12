@@ -5,18 +5,15 @@ MESSAGES = {
     "app.subtitle": "ambiente sintético de avaliação",
     "app.local_only": "Protótipo local. Ele roda só nesta máquina.",
     "app.version": "Versão do protótipo: {version}",
-    "nav.label": "Telas",
     "nav.language": "Idioma",
     "nav.open_study": "Estudo aberto: {name}",
-    "nav.unreadable": "O estudo aberto não pode ser lido. A tela Estudo mostra o erro.",
-    "nav.back": "Voltar: {title}",
-    "nav.forward": "Seguir: {title}",
+    "nav.unreadable": "O estudo aberto não pode ser lido. O item Estudo mostra o erro.",
+    "nav.back": "Voltar",
     "nav.unsaved": (
-        "Esta tela tem mudanças não salvas. Salve antes de trocar de tela. A troca de tela "
-        "descarta as mudanças."
+        "Este passo tem mudanças não salvas. Salve antes de trocar de passo. A troca de passo"
+        " descarta as mudanças."
     ),
     "nav.progress": "Progresso do estudo",
-    "nav.before_stages": "Antes das etapas",
     "stage.short": "Etapa {number}",
     "stage.1": "Caracterizar a campanha",
     "stage.2": "Classificar os métodos",
@@ -34,15 +31,15 @@ MESSAGES = {
     "state.done": "concluída",
     "state.pending": "pendente",
     "state.attention": "precisa de revisão",
-    "progress.step": "Tela",
     "progress.stage": "Etapa",
-    "progress.state": "Situação",
     "progress.next": "Próximo passo: {title} ({stage}).",
     "progress.go": "Ir para {title}",
     "progress.complete": (
-        "Todas as etapas estão concluídas. A declaração de adequação está na tela {title}."
+        "Todas as etapas estão concluídas. A declaração de adequação está no passo {title}."
     ),
-    "session.no_study": "Nenhum estudo aberto. Abra ou copie um estudo na tela {title}.",
+    "session.no_study": (
+        "Nenhum estudo aberto. Abra ou copie um estudo em {title}, no topo da barra lateral."
+    ),
     "study.intro": (
         "O HaltSim é um ambiente sintético de avaliação. Ele aplica a metodologia para "
         "escolher critérios de parada de campanhas Monte Carlo."
@@ -114,7 +111,7 @@ MESSAGES = {
     "freeze.header": "Congelar",
     "freeze.already": (
         "A versão {version} já está congelada. Para congelar uma versão nova, mude a versão "
-        "congelada do contrato (U25) na tela {title}."
+        "congelada do contrato (U25) no passo {title}."
     ),
     "freeze.new_version": (
         "Este estudo já tem uma versão congelada. Uma versão nova exige uma entrada nova nas "
@@ -141,11 +138,9 @@ MESSAGES = {
         "(v1.0, Etapa 4, campanha principal)."
     ),
     "campaign.summary": (
-        "**Confira o que você roda.**\n\n"
-        "- {campaigns} campanhas por condição × {methods} método(s) × {conditions} condição(ões) "
-        "(U14).\n"
-        "- Contrato de evidência congelado: versão **{version}**.\n"
-        "- A rodada grava a pasta nova rodadas/{folder}/. Nada é sobrescrito."
+        "{campaigns} campanhas por condição × {methods} método(s) × {conditions} "
+        "condição(ões) (U14), sobre o contrato congelado {version}. A rodada grava a pasta "
+        "nova rodadas/{folder}/. Nada é sobrescrito."
     ),
     "campaign.completed": "Este estudo já tem uma campanha principal concluída: {runs}.",
     "campaign.another": "Rodar outra campanha principal",
@@ -187,8 +182,8 @@ MESSAGES = {
         "configuração de execução."
     ),
     "freeze.no_version": (
-        "Falta a versão congelada do contrato (protocol_version, U25). Preencha a versão na "
-        "tela {title}."
+        "Falta a versão congelada do contrato (protocol_version, U25). Preencha a versão no "
+        "passo {title}."
     ),
     "freeze.version_option": "Versão {version} ({folder})",
     "freeze.manifest": "Versão {version}: {folder}",
@@ -204,7 +199,7 @@ MESSAGES = {
     "freeze.markdown": "Perfil (A1), fichas (A2) e contrato (A3) em Markdown, na pasta {folder}:",
     "frozen.none": (
         "Não há contrato congelado. A Etapa 4 roda só sobre um contrato congelado. Congele o "
-        "contrato na tela {title}."
+        "contrato no passo {title}."
     ),
     "frozen.in_use": "Contrato congelado em uso",
     "frozen.blocked": "A Etapa 4 está bloqueada. {error}",
@@ -227,7 +222,7 @@ MESSAGES = {
         "Antes de rodar: a rodada piloto grava o propósito de semente novo nas sementes "
         "(U08, used_seed_purposes). Isso muda o contrato, e a aprovação do Gate 3 perde a "
         "validade. Depois do piloto, a campanha principal fica bloqueada. Para liberar, "
-        "registre a mudança nas emendas (U27) e congele uma versão nova na tela {title}."
+        "registre a mudança nas emendas (U27) e congele uma versão nova no passo {title}."
     ),
     "pilot.name": "Nome da rodada piloto (a pasta começa com {prefix})",
     "pilot.count": "Campanhas da rodada piloto",
@@ -314,7 +309,7 @@ MESSAGES = {
     "results.evaluate.header": "Avaliar a campanha principal (início da Etapa 5)",
     "results.evaluate.none": (
         "Nenhuma campanha principal concluída. A avaliação usa só a campanha principal, "
-        "porque os dados do piloto não entram na avaliação final. Rode a campanha na tela "
+        "porque os dados do piloto não entram na avaliação final. Rode a campanha no passo "
         "{title}."
     ),
     "results.evaluate.run": "Campanha principal a avaliar",
@@ -327,7 +322,9 @@ MESSAGES = {
     "results.evaluate.started": "Avaliação {name} iniciada.",
     "results.evaluations": "Avaliações",
     "results.record.header": "Declaração de adequação (A5)",
-    "results.record.none": "Não há avaliação concluída. Avalie a campanha principal acima.",
+    "results.record.none": (
+        "Não há avaliação concluída. Avalie a campanha principal no passo {title}."
+    ),
     "results.record.evaluation": "Avaliação concluída",
     "results.record.frozen": "Contrato congelado da rodada",
     "results.record.folder": "Os quatro arquivos ficam na pasta nova {folder}.",
@@ -347,7 +344,7 @@ MESSAGES = {
     ),
     "reference.all": "Todas as condições têm r.",
     "reference.conditions": "Condições",
-    "reference.no_conditions": "O estudo não tem condições. Inclua as condições na tela {title}.",
+    "reference.no_conditions": "O estudo não tem condições. Inclua as condições no passo {title}.",
     "reference.condition": "Condição",
     "reference.no_r": "sem r",
     "reference.source": "Fonte de r",
@@ -377,7 +374,7 @@ MESSAGES = {
     "contract.intro": (
         "Preencha o contrato de evidência (A3; metodologia v1.0, §7.3): a configuração de "
         "execução e os itens do contrato. Salve e faça a conferência prévia. A referência r "
-        "e o Gate 3 ficam na tela {title}."
+        "e o Gate 3 ficam no passo {title}."
     ),
     "contract.unsaved": (
         "Há mudanças não salvas. Os valores derivados, os itens do contrato e a conferência "
@@ -387,18 +384,16 @@ MESSAGES = {
     "precheck.header": "Conferência prévia",
     "precheck.help": (
         "A conferência prévia mostra as pendências do Gate 3 sem as da referência r. Ela "
-        "orienta o preenchimento. A conferência e a aprovação do Gate 3 ficam na tela "
+        "orienta o preenchimento. A conferência e a aprovação do Gate 3 ficam no passo "
         "{title}."
     ),
     "precheck.button": "Conferir antes da referência",
     "precheck.subject": "A conferência prévia",
-    "contract.no_conditions": (
-        "O estudo não tem condições. Inclua a primeira condição abaixo do botão Salvar."
-    ),
+    "contract.no_conditions": "O estudo não tem condições. Inclua a primeira condição abaixo.",
     "contract.references": (
-        "O valor de r de cada condição vem da referência, na tela {title}. Aqui ele só aparece."
+        "O valor de r de cada condição vem da referência, no passo {title}. Aqui ele só aparece."
     ),
-    "contract.r_missing": "falta: rode na tela {title}",
+    "contract.r_missing": "falta: rode no passo {title}",
     "contract.condition_invalid": (
         "A condição {number} não é um objeto: {value}. Remova a condição."
     ),
@@ -501,8 +496,8 @@ MESSAGES = {
     "session.no_registry": "A pasta {folder} não tem o arquivo {file}.",
     "session.unreadable": "Não foi possível ler o estudo em {folder}: {error}",
     "session.not_saved": "O registro não foi salvo: {error}",
-    "form.justification": "Justificativa: {label}",
-    "form.type": "Tipo: {kind} · metodologia v1.0, {section}",
+    "form.justification": "Justificativa",
+    "form.type": "Item {id} · Tipo: {kind} · metodologia v1.0, {section}",
     "form.example": "Exemplo do consumo de combustível: {example}",
     "form.choose": "Escolha",
     "form.list_note": "Separe os itens com '{separator}'.",
@@ -615,5 +610,125 @@ MESSAGES = {
     "method.fixed_budget.name": "Orçamento fixo",
     "method.fixed_budget.description": (
         "roda sempre até o orçamento n_max da condição; não usa intervalo"
+    ),
+    "nav.step_line": "Etapa {stage} · Passo {place} de {size}",
+    "nav.next": "Seguir",
+    "nav.save_and_next": "Salvar e seguir",
+    "nav.opens": "Abre o passo {title}.",
+    "nav.current": "Passo aberto",
+    "nav.stage_state": "Situação da etapa: {state}.",
+    "progress.done": "Passos concluídos",
+    "progress.count": "{done} de {size}",
+    "form.config_key": "Chave na configuração exportada (a3-config.json): {name}",
+    "summary.title": "Resumo: {what}",
+    "summary.earlier": "Resumo: {owner}, passos {steps}",
+    "summary.sheet": "ficha {name}",
+    "summary.empty": "não preenchido",
+    "summary.frozen": "Versões congeladas do contrato",
+    "summary.main_runs": "Campanhas principais concluídas",
+    "summary.evaluations": "Avaliações concluídas",
+    "summary.campaign": "campanha principal",
+    "gate.confirm": "Confirmo a aprovação do Gate {gate} · {name}",
+    "gate.confirm_help": (
+        "A aprovação assina a seção {section} salva (SHA-256 {hash}…). Ela grava o seu nome e"
+        " a data. Uma mudança na seção invalida a aprovação."
+    ),
+    "gate.confirm_missing": "Marque a confirmação. Depois, clique em Aprovar Gate {gate}.",
+    "pendings.other": "Outras pendências",
+    "pendings.open": "Abrir o passo {number}",
+    "freeze.what": "O que o congelamento grava",
+    "freeze.confirm_help": (
+        "O congelamento grava a pasta nova congelado/{folder}/. Nada é sobrescrito."
+    ),
+    "campaign.confirm": "Confirmo a campanha principal sobre o contrato congelado",
+    "cards.none_here": "O estudo não tem fichas. Inclua a primeira ficha no passo {title}.",
+    "substep.profile.decision": "Decisão apoiada, estimando e unidade amostral",
+    "substep.profile.condition": "Condição da campanha",
+    "substep.profile.quality": "Meta de qualidade e consequências da parada",
+    "substep.profile.budget": "Orçamento, teto e limites de domínio",
+    "substep.profile.gate": "Gate 1 · perfil suficiente",
+    "substep.cards.list": "Fichas dos métodos",
+    "substep.cards.identity": "Identificação, papel e objetivo",
+    "substep.cards.parameters": "Parâmetros, compatibilidade e elegibilidade",
+    "substep.cards.family": "Família, pressupostos, garantia e riscos",
+    "substep.cards.gate": "Conjunto de comparação e Gate 2",
+    "substep.contract.items": "Itens do contrato fora da configuração",
+    "substep.reference.r": "Referência r",
+    "substep.reference.gate": "Gate 3 · contrato congelável",
+    "substep.campaign.pilot": "Piloto (opcional)",
+    "substep.campaign.main": "Campanha principal",
+    "substep.results.evaluate": "Avaliar a campanha principal",
+    "substep.profile.decision.intro": (
+        "Diga qual decisão a campanha apoia, o que ela estima e o que é uma amostra."
+    ),
+    "substep.profile.condition.intro": (
+        "Descreva a condição da campanha e escolha o modo de avaliação."
+    ),
+    "substep.profile.quality.intro": (
+        "Defina a meta de qualidade e o que acontece quando a campanha para."
+    ),
+    "substep.profile.budget.intro": (
+        "Defina o orçamento, o teto e os limites de domínio da campanha."
+    ),
+    "substep.profile.gate.intro": (
+        "Confira as pendências do Gate 1 e peça a aprovação de uma pessoa."
+    ),
+    "substep.cards.list.intro": (
+        "Inclua uma ficha por método e escolha a ficha que você vai editar."
+    ),
+    "substep.cards.identity.intro": (
+        "Identifique o método da ficha, o papel dele e o objetivo terminal."
+    ),
+    "substep.cards.parameters.intro": (
+        "Informe os parâmetros, a compatibilidade preliminar e a elegibilidade para a "
+        "declaração de adequação."
+    ),
+    "substep.cards.family.intro": (
+        "Registre a família, os pressupostos, a garantia declarada e os riscos conhecidos."
+    ),
+    "substep.cards.gate.intro": (
+        "Confira o conjunto de comparação e as pendências do Gate 2. Depois, peça a aprovação"
+        " de uma pessoa."
+    ),
+    "substep.contract.scenario.intro": "Defina o cenário sintético e o método de amostragem.",
+    "substep.contract.reference_plan.intro": (
+        "Defina como o HaltSim roda a referência r de cada condição."
+    ),
+    "substep.contract.conditions.intro": (
+        "Defina as condições que a campanha avalia, com o teto de cada uma."
+    ),
+    "substep.contract.requirements.intro": (
+        "Defina a meta m e a tolerância t de cada requisito de adequação."
+    ),
+    "substep.contract.campaigns.intro": (
+        "Defina a versão do contrato, as sementes e o número de campanhas."
+    ),
+    "substep.contract.items.intro": (
+        "Preencha os itens do contrato que a configuração de execução não guarda."
+    ),
+    "substep.contract.precheck.intro": (
+        "Confira os valores derivados, os itens do contrato e as pendências antes da referência r."
+    ),
+    "substep.reference.r.intro": (
+        "Rode a referência r das condições sem r. Use o r do último estágio que atingiu a "
+        "meta de precisão."
+    ),
+    "substep.reference.gate.intro": (
+        "Confira as pendências do Gate 3 e peça a aprovação de uma pessoa."
+    ),
+    "substep.freeze.intro": (
+        "Congele o contrato de evidência numa pasta nova, antes da campanha principal."
+    ),
+    "substep.campaign.pilot.intro": (
+        "Se quiser, rode uma rodada piloto exploratória sobre o contrato congelado."
+    ),
+    "substep.campaign.main.intro": (
+        "Rode a campanha principal sobre o contrato congelado e acompanhe as rodadas."
+    ),
+    "substep.results.evaluate.intro": (
+        "Avalie a campanha principal concluída contra o contrato congelado."
+    ),
+    "substep.results.declaration.intro": (
+        "Gere o registro de resultados (A4) e a declaração de adequação (A5) da avaliação."
     ),
 }

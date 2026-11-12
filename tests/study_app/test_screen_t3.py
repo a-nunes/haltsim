@@ -22,9 +22,9 @@ def demo(tmp_path):
     return folder
 
 
-def t3(folder):
+def t3(folder, substep):
     app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["screen"] = "contract"
+    app.session_state["substep"] = substep
     app.session_state["study_dir"] = str(folder)
     return app.run()
 
@@ -38,7 +38,7 @@ def saved(folder):
 
 
 def test_t3_shows_the_prior_expectations_as_a_grid_of_eligible_methods_by_condition(demo):
-    app = t3(demo)
+    app = t3(demo, "contract.items")
     assert not app.exception
     assert not app.main.warning  # an unchanged contract has no unsaved change
     cells = {area.label: area.value for area in app.text_area if " · " in area.label}
@@ -50,19 +50,21 @@ def test_t3_shows_the_prior_expectations_as_a_grid_of_eligible_methods_by_condit
 
 
 def test_t3_campaign_count_below_the_minimum_gives_u14_with_the_minimum(demo):
-    app = t3(demo)
-    by_label(app.number_input, "Número de campanhas (count)").set_value(100)
-    by_label(app.button, "Salvar").click().run()
+    app = t3(demo, "contract.campaigns")
+    by_label(app.number_input, "Número de campanhas").set_value(100)
+    by_label(app.button, "Salvar e seguir").click().run()
     assert saved(demo)["execucao"]["campaigns"]["count"] == 100
-    by_label(app.button, "Conferir antes da referência").click().run()
+    app.session_state["substep"] = "contract.precheck"
+    app.run()
     assert not app.exception
     (pendings,) = [m.value for m in app.markdown if m.value.startswith("- **")]
+    assert "**3.5 Campanhas e sementes**" in [m.value for m in app.markdown]
     assert "**U14**" in pendings and "100 campanhas" in pendings and "195" in pendings
     assert "falta a referência r" not in pendings  # T4 runs the reference
 
 
 def test_t3_u_view_has_28_items_with_their_sources_and_derived_values_wait_for_r(demo):
-    app = t3(demo)
+    app = t3(demo, "contract.precheck")
     derived, view = (table.value for table in app.table[-2:])
     assert view["Item"].tolist() == [f"U{number:02d}" for number in range(1, 29) if number != 12]
     assert all(view["Fonte"].str.len() > 0)
@@ -74,16 +76,17 @@ def test_t3_u_view_has_28_items_with_their_sources_and_derived_values_wait_for_r
 def test_t3_new_study_saves_a_heavy_tail_condition_with_the_keys_of_its_kind(tmp_path):
     folder = tmp_path / "novo"
     create_study(new_registry(), folder)
-    app = t3(folder)
+    app = t3(folder, "contract.precheck")
     assert not app.exception
     assert any("configuração de execução válida" in error.value for error in app.error)
+    app = t3(folder, "contract.conditions")
     by_label(app.button, "Incluir condição").click().run()
-    by_label(app.text_input, "Nome da condição (name)").set_value("heavy_tail")
-    by_label(app.number_input, "Teto (n_max)").set_value(800)
-    by_label(app.selectbox, "Tipo de condição (kind)").set_value("day_factor").run()
-    by_label(app.selectbox, "Tipo de condição (kind)").set_value("heavy_tail").run()
-    by_label(app.number_input, "Probabilidade do evento (event_probability)").set_value(0.05)
-    by_label(app.button, "Salvar").click().run()
+    by_label(app.text_input, "Nome da condição").set_value("heavy_tail")
+    by_label(app.number_input, "Teto").set_value(800)
+    by_label(app.selectbox, "Tipo de condição").set_value("day_factor").run()
+    by_label(app.selectbox, "Tipo de condição").set_value("heavy_tail").run()
+    by_label(app.number_input, "Probabilidade do evento").set_value(0.05)
+    by_label(app.button, "Salvar e seguir").click().run()
     assert not app.exception
     (condition,) = saved(folder)["execucao"]["conditions"]
     assert condition["name"] == "heavy_tail" and condition["n_max"] == 800

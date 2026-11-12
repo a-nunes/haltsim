@@ -17,22 +17,23 @@ def draw_ceiling_as(item_class):
 def test_an_automatic_field_is_read_only_and_has_no_justification():
     app = AppTest.from_function(draw_ceiling_as, args=("automático",)).run()
     assert not app.exception
+    (name,) = app.markdown
     (value,) = app.text_area
-    assert value.label == "Teto (A1.08)"  # the name first, then the id
+    assert name.value == "**Teto**" and value.label == "Teto"  # the name, without the code
     assert value.value == "Avaliar no teto."
     assert value.disabled
-    assert "Tipo: automático · metodologia v1.0, §7.1" in value.help
-    assert not app.caption  # type, section and example stay in the help tooltip
+    # The code, the type, the section and the example sit in the help tooltip.
+    assert "Item A1.08 · Tipo: automático · metodologia v1.0, §7.1" in name.proto.help
+    assert not app.caption
 
 
 def test_a_decision_field_is_editable_and_asks_for_its_justification():
     app = AppTest.from_function(draw_ceiling_as, args=("decisão",)).run()
     assert not app.exception
     value, justification = app.text_area
-    assert not value.disabled
-    assert justification.label == "Justificativa: Teto (A1.08)"
-    assert not justification.disabled
-    assert value.help.endswith(
+    assert justification.label == "Justificativa"
+    assert not value.disabled and not justification.disabled
+    assert app.markdown[0].proto.help.endswith(
         "Exemplo do consumo de combustível: Avaliar o critério antes do teto, inclusive em "
         "300. Sem atendimento, registrar n_max_reached e preservar a estimativa e o "
         "intervalo observado."
@@ -75,7 +76,7 @@ def test_a_list_of_integers_is_one_text_and_an_item_that_is_not_a_number_stays_f
     assert not app.exception
     (text,) = app.text_input
     assert (text.label, text.value) == (
-        "Sementes: propósitos de semente já usados (U08)",
+        "Sementes: propósitos de semente já usados",
         "0; 1; 4",
     )
     assert app.markdown[-1].value == "[0, 1, 4]"

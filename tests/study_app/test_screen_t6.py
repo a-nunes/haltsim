@@ -21,7 +21,8 @@ from sandbox_aero.study_app.jobs import job_status, start_job
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
-T6 = "campaign"
+T6, PILOT = "campaign.main", "campaign.pilot"
+CONFIRM = "Confirmo a campanha principal sobre o contrato congelado"
 
 
 @pytest.fixture
@@ -74,9 +75,9 @@ def write_manifest(run_dir, *, status, completed):
     (run_dir / "manifest.json").write_text(json.dumps(manifest))
 
 
-def app_at(folder, screen=T6):
+def app_at(folder, substep=T6):
     app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["screen"] = screen
+    app.session_state["substep"] = substep
     app.session_state["study_dir"] = str(folder)
     return app.run()
 
@@ -105,13 +106,15 @@ def test_t6_without_a_frozen_a3_shows_the_notice_and_no_run_button(demo):
     app = app_at(demo)
     assert not app.exception
     assert any("Não há contrato congelado" in text for text in texts(app.warning))
-    assert not [button for button in app.button if not button.key.startswith("go.")]
+    assert not [button for button in app.main.button if not button.key.startswith("nav.")]
 
 
 def test_t6_main_campaign_runs_study_campaign_on_the_frozen_config(demo, started):
     config = freeze_demo(demo)
     app = app_at(demo)
     assert any(a3_hash(load_registry(demo / REGISTRY_FILE)) in text for text in texts(app.markdown))
+    assert by_label(app.button, "Rodar campanha principal").disabled
+    by_label(app.checkbox, CONFIRM).check().run()
     by_label(app.button, "Rodar campanha principal").click().run()
     assert not app.exception
     args = started[-1]
@@ -126,8 +129,8 @@ def test_t6_a_second_main_campaign_needs_the_confirmation(demo, started):
     write_manifest(demo / "rodadas" / "campanha-1", status="completed", completed=200)
     app = app_at(demo)
     summary = "200 campanhas por condição × 4 método(s) × 1 condição(ões)"
-    assert any(summary in text and "demonstracao-v1" in text for text in texts(app.markdown))
-    assert any("campanha principal concluída: campanha-1" in text for text in texts(app.markdown))
+    assert any(summary in text and "demonstracao-v1" in text for text in texts(app.caption))
+    assert any("campanha principal concluída: campanha-1" in text for text in texts(app.caption))
     assert by_label(app.button, "Rodar campanha principal").disabled
     by_label(app.text_input, "Nome da rodada da campanha principal").set_value("campanha-2")
     by_label(app.checkbox, "Rodar outra campanha principal").check().run()
@@ -139,8 +142,8 @@ def test_t6_a_second_main_campaign_needs_the_confirmation(demo, started):
 def test_t6_pilot_records_its_seed_purpose_and_then_blocks_the_main_campaign(demo, started):
     freeze_demo(demo)
     used = load_registry(demo / REGISTRY_FILE)["a3"]["protocolo"]["used_seed_purposes"]
-    app = app_at(demo)
-    assert any("U08" in text and "U27" in text for text in texts(app.markdown))
+    app = app_at(demo, PILOT)
+    assert any("U08" in text and "U27" in text for text in texts(app.caption))
     assert by_label(app.button, "Rodar rodada piloto").disabled
     app.checkbox[0].check().run()
     by_label(app.button, "Rodar rodada piloto").click().run()
@@ -154,6 +157,7 @@ def test_t6_pilot_records_its_seed_purpose_and_then_blocks_the_main_campaign(dem
         *used,
         pilot["campaigns"]["purpose"],
     ]
+    app = app_at(demo)
     assert any("campanha principal está bloqueada" in text for text in texts(app.error))
     assert all(button.label != "Rodar campanha principal" for button in app.button)
 
@@ -223,7 +227,7 @@ def test_results_screen_evaluates_a_completed_main_campaign_with_the_frozen_camp
         start_job([sys.executable, "-c", "pass"], jobs_dir=demo / "logs", name="rodada-" + name)
         wait(demo / "logs", "rodada-" + name)
         write_manifest(demo / "rodadas" / name, status="completed", completed=200)
-    app = app_at(demo, "results")
+    app = app_at(demo, "results.evaluate")
     selector = by_label(app.selectbox, "Campanha principal a avaliar")
     assert selector.options == ["campanha-1"]  # the pilot data stay out of the evaluation
     by_label(app.button, "Rodar avaliação").click().run()
@@ -233,4 +237,4 @@ def test_results_screen_evaluates_a_completed_main_campaign_with_the_frozen_camp
     assert value(args, "--run-dir") == str(demo / "rodadas" / "campanha-1")
     assert value(args, "--output-dir") == str(demo / "avaliacoes" / "avaliacao-1")
     assert value(args, "--campaigns") == "200"
-    assert any(text == "Avaliação: avaliacao-1" for text in texts(app.subheader))
+    assert "**Avaliação: avaliacao-1**" in texts(app.markdown)

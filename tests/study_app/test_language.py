@@ -97,22 +97,29 @@ def test_every_schema_text_and_every_stopping_method_has_its_names_in_both_langu
 def test_english_shows_the_profile_form_with_translated_names_and_help(tmp_path):
     folder = tmp_path / "demo"
     create_study(load_registry(DEMO), folder)
-    app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["language"] = "en"
-    app.session_state["screen"] = "profile"
-    app.session_state["study_dir"] = str(folder)
-    app.run()
+
+    def app_at(substep):
+        app = AppTest.from_file(str(MAIN), default_timeout=30)
+        app.session_state["language"] = "en"
+        app.session_state["substep"] = substep
+        app.session_state["study_dir"] = str(folder)
+        return app.run()
+
+    app = app_at("profile.decision")
     assert not app.exception
     labels = [area.label for area in app.text_area]
-    assert labels[:2] == ["Supported decision (A1.01)", "Estimand (A1.02)"]
-    assert "Justification: Estimand (A1.02)" in labels
-    assert app.text_area[0].help.startswith("State the external decision")
-    assert "Type: free text · methodology v1.0, §7.1" in app.text_area[0].help
-    assert [button.label for button in app.button][:2] == ["Save", "Check Gate 1"]
-    assert app.main.header[0].value == "Gate 1 · sufficient profile"
-    assert any("Gate 1 approval: absent" in info.value for info in app.info)
+    assert labels[:2] == ["Supported decision", "Estimand"]
+    assert "Justification" in labels
+    name = next(m for m in app.main.markdown if m.value == "**Supported decision**")
+    assert name.proto.help.startswith("State the external decision")
+    assert "Item A1.01 · Type: free text · methodology v1.0, §7.1" in name.proto.help
+    assert [button.label for button in app.main.button] == ["Back", "Save and continue"]
+    app = app_at("profile.condition")
     mode = next(box for box in app.selectbox if box.label == "Mode")
     assert mode.options == ["operational stop", "replay"]  # names, not codes
+    app = app_at("profile.gate")
+    assert app.main.title[0].value == "Gate 1 · sufficient profile"
+    assert any("Gate 1 approval: absent" in info.value for info in app.info)
 
 
 def show_method_choice():

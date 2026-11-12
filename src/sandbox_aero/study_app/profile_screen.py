@@ -1,28 +1,37 @@
-"""Campaign profile screen: the campaign profile (A1) and Gate 1."""
+"""Campaign profile screen: the fields of the campaign profile (A1) and Gate 1.
 
-import streamlit as st
+A sub-step lists the A1 field ids it shows, or the ``gate1`` panel. Saving merges the
+fields of the sub-step into the saved A1; the other fields stay as they are.
+"""
 
-from sandbox_aero.study.protocol_schema import A1_FIELDS
-from sandbox_aero.study_app import forms, gate_panel, navigation, study_session
+from sandbox_aero.study.protocol_schema import A1_FIELDS, FieldSpec
+from sandbox_aero.study_app import forms, gate_panel, study_session
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.navigation import Draft
+from sandbox_aero.study_app.substeps import SubStep
 
 KEY = "profile"
 SECTION = "a1"
 GATE = 1
+GATE_PANEL = "gate1"
 
 
-def render() -> None:
-    st.title(navigation.title(KEY))
-    study_session.show_flash()
-    study = study_session.open_study()
-    if study is None:
-        return
-    st.write(t("profile.intro"))
+def render(step: SubStep, study: study_session.Study) -> Draft | None:
+    specs = forms.specs_of(A1_FIELDS, step.parts)
+    draft = _fields(study, specs) if specs else None
+    if GATE_PANEL in step.parts:
+        gate_panel.render_gate(study, GATE, unsaved=bool(draft and draft.unsaved))
+    return draft
+
+
+def _fields(study: study_session.Study, specs: tuple[FieldSpec, ...]) -> Draft:
     saved = study.registry.get(SECTION) or {}
-    shown = forms.section_input(A1_FIELDS, saved, key=SECTION)
-    if st.button(t("common.save"), type="primary") and study_session.save_section(
-        study, SECTION, shown
-    ):
-        study_session.flash(t("profile.saved", file=study.registry_path.name))
-    navigation.report_unsaved(shown != saved)
-    gate_panel.render_gate(study, GATE, unsaved=shown != saved)
+    with forms.form_card():
+        shown = forms.section_input(specs, saved, key=SECTION)
+
+    def save() -> str | None:
+        if study_session.save_section(study, SECTION, shown):
+            return t("profile.saved", file=study.registry_path.name)
+        return None
+
+    return Draft(shown != saved, save)

@@ -1,4 +1,4 @@
-"""T4 reference screen: reference r of each condition and Gate 3.
+"""Reference screen: reference r of each condition (``reference_r``) and Gate 3 (``gate3``).
 
 The core builds the ``study-reference`` command, reads the completed stages and fills
 ``r``; the process adapter runs the command. The run state comes from the files (job
@@ -18,16 +18,10 @@ from sandbox_aero.study.protocol_runs import (
     reference_in_use,
     reference_stages,
 )
-from sandbox_aero.study_app import (
-    contract_screen,
-    execution_screen,
-    gate_panel,
-    jobs,
-    navigation,
-    study_session,
-)
+from sandbox_aero.study_app import execution_screen, gate_panel, jobs, navigation, study_session
 from sandbox_aero.study_app.formatting import number, percent, study_path
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.substeps import SubStep
 
 KEY = "reference"
 GATE = 3
@@ -38,13 +32,17 @@ EXTENSION = "extension-"  # prefix of an extension stage of the reference
 STAGES = ("preliminary", "final")
 
 
-def render() -> None:
-    st.title(navigation.title(KEY))
-    study_session.show_flash()
-    study = study_session.open_study()
-    if study is None:
-        return
-    st.write(t("reference.intro"))
+REFERENCE_PANEL, GATE_PANEL = "reference_r", "gate3"
+
+
+def render(step: SubStep, study: study_session.Study) -> None:
+    if REFERENCE_PANEL in step.parts:
+        _reference(study)
+    if GATE_PANEL in step.parts:
+        gate_panel.render_gate(study, GATE)
+
+
+def _reference(study: study_session.Study) -> None:
     folders = StudyFolders(study.folder.absolute())
     conditions = _conditions(study.registry)
     _show_conditions(conditions)
@@ -58,7 +56,6 @@ def render() -> None:
         running = any(jobs.job_status(folders.logs, JOB_PREFIX + name).running for name in runs)
         # The fragment reads the files again while a run is going; the page stays usable.
         st.fragment(_show_runs, run_every=POLL_SECONDS if running else None)(folders, runs)
-    gate_panel.render_gate(study, GATE, unsaved=False)
 
 
 def _conditions(registry: dict[str, Any]) -> list[dict[str, Any]]:
@@ -67,9 +64,9 @@ def _conditions(registry: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _show_conditions(conditions: list[dict[str, Any]]) -> None:
-    st.header(t("reference.conditions"))
+    st.subheader(t("reference.conditions"))
     if not conditions:
-        st.info(t("reference.no_conditions", title=navigation.title(contract_screen.KEY)))
+        st.info(t("reference.no_conditions", title=navigation.label_of("contract", "conditions")))
         return
     rows = []
     for condition in conditions:
@@ -88,7 +85,7 @@ def _show_conditions(conditions: list[dict[str, Any]]) -> None:
 def _start_run(
     study: study_session.Study, folders: StudyFolders, missing: list[str], *, position: int
 ) -> None:
-    st.header(t("reference.run.header"))
+    st.subheader(t("reference.run.header"))
     st.write(t("reference.missing", conditions=", ".join(missing)))
     name = st.text_input(t("reference.run.name"), f"ref-{position}")
     if not st.button(t("reference.run.button"), type="primary"):
@@ -118,10 +115,10 @@ def _show_runs(folders: StudyFolders, runs: tuple[str, ...]) -> None:
     study = study_session.open_study()  # a fragment rerun reads the registry again
     if study is None:
         return
-    st.header(t("reference.runs"))
+    st.subheader(t("reference.runs"))
     for name in reversed(runs):
         with st.container(border=True):
-            st.subheader(t("reference.run.title", name=name))
+            st.markdown(f"**{t('reference.run.title', name=name)}**")
             _show_job(jobs.job_status(folders.logs, JOB_PREFIX + name))
             for condition in _conditions(study.registry):
                 _show_stages(study, folders.reference(name), str(condition.get("name")), name)

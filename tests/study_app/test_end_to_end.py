@@ -8,12 +8,13 @@ from streamlit.testing.v1 import AppTest
 
 from sandbox_aero.study import protocol_freeze
 from sandbox_aero.study.adequacy import RECOMMENDED_ACTION
-from sandbox_aero.study_app import study_screen
+from sandbox_aero.study_app import navigation, study_screen
 from sandbox_aero.study_app.formatting import demoted_headings
 from sandbox_aero.study_app.jobs import job_status
 
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
+SUBSTEP_STAGES = {step.key: navigation.stage_of(step.key) for step in navigation.all_substeps()}
 
 
 def by_label(widgets, label):
@@ -24,15 +25,23 @@ def texts(elements):
     return [element.value for element in elements]
 
 
-def go(app, screen):
-    app.sidebar.radio[0].set_value(screen).run()
+def go(app, substep):
+    """Open a sub-step from the sidebar tree: its row, or the heading of its closed stage."""
+    rows = {button.key: button for button in app.sidebar.button}
+    row = rows.get("nav-" + substep.replace(".", "-"))
+    if row is None:
+        stage = SUBSTEP_STAGES[substep]
+        rows[f"nav-stage-{stage}"].click().run()
+        rows = {button.key: button for button in app.sidebar.button}
+        row = rows["nav-" + substep.replace(".", "-")]
+    row.click().run()
     assert not app.exception
-    assert app.session_state["screen"] == screen
+    assert app.session_state["substep"] == substep
 
 
 def approve(app, gate):
-    by_label(app.button, f"Conferir Gate {gate}").click().run()
     assert any(f"O Gate {gate} tem 0 pendências" in text for text in texts(app.success))
+    next(box for box in app.checkbox if box.label.startswith("Confirmo a aprovação")).check()
     by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
     by_label(app.button, f"Aprovar Gate {gate}").click().run()
     assert not app.exception
@@ -80,35 +89,37 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
     assert app.session_state["study_dir"] == str(folder)
 
     # 2. Gates 1 and 2: check and approve.
-    go(app, "profile")
+    go(app, "profile.gate")
     approve(app, 1)
-    go(app, "cards")
+    go(app, "cards.gate")
     approve(app, 2)
-    go(app, "contract")
 
-    # 3. T4: run the reference and use r; 4. approve Gate 3.
-    go(app, "reference")
+    # 3. Stage 4: run the reference and use r; approve Gate 3.
+    go(app, "reference.r")
     by_label(app.button, "Rodar referência").click().run()
     finish(app, logs, "referencia-ref-1")
     by_label(app.button, "Usar este r").click().run()
     assert any("Todas as condições têm r" in text for text in texts(app.success))
+    go(app, "reference.gate")
     approve(app, 3)
 
-    # 5. T5: freeze the A3.
+    # 4. Freeze the A3.
     go(app, "freeze")
     app.checkbox[0].check().run()
     by_label(app.button, "Congelar").click().run()
     assert any("congelado em" in text for text in texts(app.success))
 
-    # 6. Main campaign.
-    go(app, "campaign")
+    # 5. Main campaign.
+    go(app, "campaign.main")
+    app.checkbox[0].check().run()
     by_label(app.button, "Rodar campanha principal").click().run()
     finish(app, logs, "rodada-campanha-1")
 
-    # 7. Results: evaluate the main campaign, then generate and read the A5.
-    go(app, "results")
+    # 6. Stage 5: evaluate the main campaign, then generate and read the A5.
+    go(app, "results.evaluate")
     by_label(app.button, "Rodar avaliação").click().run()
     finish(app, logs, "avaliacao-avaliacao-1")
+    go(app, "results.declaration")
     by_label(app.button, "Gerar registro (A4) e declaração (A5)").click().run()
     assert not app.exception
     a5 = (folder / "relatorios" / "avaliacao-1" / "a5.md").read_text(encoding="utf-8")

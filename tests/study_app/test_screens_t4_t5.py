@@ -28,7 +28,7 @@ from sandbox_aero.study_app.reference_screen import JOB_PREFIX
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
-T4, T5 = "reference", "freeze"
+T4, GATE3, T5 = "reference.r", "reference.gate", "freeze"
 
 
 @pytest.fixture
@@ -38,9 +38,9 @@ def demo(tmp_path):
     return folder
 
 
-def app_at(screen, folder):
+def app_at(substep, folder):
     app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["screen"] = screen
+    app.session_state["substep"] = substep
     app.session_state["study_dir"] = str(folder)
     return app.run()
 
@@ -101,14 +101,15 @@ def test_t4_use_r_fills_the_registry_and_gate_3_has_no_pending(demo):
     assert app.table[0].value.set_index("Condição").loc["nominal", "r"] == "1.114"  # pt-BR
     assert all(button.label != "Usar este r" for button in app.button)  # r is in use
     assert all(button.label != "Rodar referência" for button in app.button)
-    by_label(app.button, "Conferir Gate 3").click().run()
+    app = app_at(GATE3, demo)
     assert any("O Gate 3 tem 0 pendências" in text for text in texts(app.success))
 
 
 def test_t4_approval_of_gate_3_without_gate_2_shows_the_core_refusal(demo):
     registry = load_registry(demo / REGISTRY_FILE)
     save_approvals(approve(registry, {}, 1, approver="Teste"), demo / APPROVALS_FILE)
-    app = app_at(T4, demo)
+    app = app_at(GATE3, demo)
+    by_label(app.checkbox, "Confirmo a aprovação do Gate 3 · contrato congelável").check()
     by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
     by_label(app.button, "Aprovar Gate 3").click().run()
     assert not app.exception

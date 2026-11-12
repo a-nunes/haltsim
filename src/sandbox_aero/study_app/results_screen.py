@@ -49,6 +49,7 @@ from sandbox_aero.study_app import (
 )
 from sandbox_aero.study_app.formatting import demoted_headings, joined, number, study_path
 from sandbox_aero.study_app.i18n import PT_BR, language, t
+from sandbox_aero.study_app.substeps import SubStep
 
 KEY = "results"
 TABS = {
@@ -76,18 +77,18 @@ OTHER_CHIP = ("gray", "remove")
 REPORT_HEADING_SHIFT = 2  # the report h1 sits under the h2 of the declaration: it becomes h3
 
 
-def render() -> None:
-    st.title(navigation.title(KEY))
-    study_session.show_flash()
-    study = study_session.open_study()
-    if study is None:
-        return
-    st.write(t("results.intro"))
+EVALUATE_PANEL, DECLARATION_PANEL = "evaluate", "declaration"
+
+
+def render(step: SubStep, study: study_session.Study) -> None:
     folders = StudyFolders(study.folder.absolute())
-    declared = bool(completed_evaluations(folders))
-    if declared:
-        _record(study, folders)  # the verdict comes first once an evaluation exists
-    st.header(t("results.evaluate.header"))
+    if DECLARATION_PANEL in step.parts:
+        _record(study, folders)  # the verdict comes first
+    if EVALUATE_PANEL in step.parts:
+        _evaluation(folders)
+
+
+def _evaluation(folders: StudyFolders) -> None:
     frozen = execution_screen.select_frozen(folders)
     if frozen is None:
         return
@@ -101,8 +102,6 @@ def render() -> None:
         st.fragment(
             _show_evaluations, run_every=execution_screen.POLL_SECONDS if running else None
         )(folders, was_running=running)
-    if not declared:
-        _record(study, folders)
 
 
 def _evaluate(
@@ -118,7 +117,9 @@ def _evaluate(
         if row.state == execution_screen.DONE and row.run and row.run.evaluable
     ]
     if not done:
-        st.caption(t("results.evaluate.none", title=navigation.title(execution_screen.KEY)))
+        st.caption(
+            t("results.evaluate.none", title=navigation.label_of("campaign", "main_campaign"))
+        )
         return
     run = st.selectbox(t("results.evaluate.run"), done)
     name = st.text_input(t("results.evaluate.name"), f"avaliacao-{position}")
@@ -149,7 +150,7 @@ def _show_evaluations(folders: StudyFolders, *, was_running: bool) -> None:
     rows = execution_screen.evaluation_rows(folders, jobs.job_names(folders.logs))
     if was_running and not any(row.status.running for row in rows):
         st.rerun()  # an evaluation ended: the record section below needs the whole page
-    st.header(t("results.evaluations"))
+    st.subheader(t("results.evaluations"))
     for row in reversed(rows):
         execution_screen.show_row(row, study=folders.root)
 
@@ -159,10 +160,10 @@ def _evaluation_count(names: Sequence[str]) -> int:
 
 
 def _record(study: study_session.Study, folders: StudyFolders) -> None:
-    st.header(t("results.record.header"))
     evaluations = completed_evaluations(folders)
     if not evaluations:
-        st.caption(t("results.record.none"))
+        title = navigation.label_of(KEY, EVALUATE_PANEL)
+        st.info(t("results.record.none", title=title))
         return
     evaluation = st.selectbox(
         t("results.record.evaluation"),

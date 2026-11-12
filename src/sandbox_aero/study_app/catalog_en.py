@@ -9,18 +9,15 @@ MESSAGES = {
     "app.subtitle": "synthetic evaluation environment",
     "app.local_only": "Local prototype. It runs only on this machine.",
     "app.version": "Prototype version: {version}",
-    "nav.label": "Screens",
     "nav.language": "Language",
     "nav.open_study": "Open study: {name}",
-    "nav.unreadable": "The open study cannot be read. The Study screen shows the error.",
-    "nav.back": "Back: {title}",
-    "nav.forward": "Next: {title}",
+    "nav.unreadable": "The open study cannot be read. The Study item shows the error.",
+    "nav.back": "Back",
     "nav.unsaved": (
-        "This screen has unsaved changes. Save them before you change screens. A screen "
-        "change loses them."
+        "This step has unsaved changes. Save them before you change steps. A step change "
+        "loses them."
     ),
     "nav.progress": "Study progress",
-    "nav.before_stages": "Before the stages",
     "stage.short": "Stage {number}",
     "stage.1": "Characterize the campaign",
     "stage.2": "Classify the methods",
@@ -38,13 +35,13 @@ MESSAGES = {
     "state.done": "done",
     "state.pending": "pending",
     "state.attention": "needs review",
-    "progress.step": "Screen",
     "progress.stage": "Stage",
-    "progress.state": "Status",
     "progress.next": "Next step: {title} ({stage}).",
     "progress.go": "Go to {title}",
-    "progress.complete": "Every stage is done. The adequacy declaration is on the {title} screen.",
-    "session.no_study": "No study is open. Open or copy a study on the {title} screen.",
+    "progress.complete": "Every stage is done. The adequacy declaration is in step {title}.",
+    "session.no_study": (
+        "No study is open. Open or copy a study in {title}, at the top of the sidebar."
+    ),
     "study.intro": (
         "HaltSim is a synthetic evaluation environment. It applies the methodology to "
         "choose stopping criteria for Monte Carlo campaigns."
@@ -118,7 +115,7 @@ MESSAGES = {
     "freeze.header": "Freeze",
     "freeze.already": (
         "Version {version} is already frozen. To freeze a new version, change the frozen "
-        "contract version (U25) on the {title} screen."
+        "contract version (U25) in step {title}."
     ),
     "freeze.new_version": (
         "This study already has a frozen version. A new version needs a new entry in the "
@@ -145,11 +142,9 @@ MESSAGES = {
         "(v1.0, Stage 4, main campaign)."
     ),
     "campaign.summary": (
-        "**Check what you run.**\n\n"
-        "- {campaigns} campaigns per condition × {methods} method(s) × {conditions} condition(s) "
-        "(U14).\n"
-        "- Frozen evidence contract: version **{version}**.\n"
-        "- The run writes the new folder rodadas/{folder}/. Nothing is overwritten."
+        "{campaigns} campaigns per condition × {methods} method(s) × {conditions} "
+        "condition(s) (U14), on the frozen contract {version}. The run records the new folder"
+        " rodadas/{folder}/. Nothing is overwritten."
     ),
     "campaign.completed": "This study already has a completed main campaign: {runs}.",
     "campaign.another": "Run another main campaign",
@@ -192,7 +187,7 @@ MESSAGES = {
     ),
     "freeze.no_version": (
         "The frozen contract version (protocol_version, U25) is missing. Fill in the version "
-        "on the {title} screen."
+        "in step {title}."
     ),
     "freeze.version_option": "Version {version} ({folder})",
     "freeze.manifest": "Version {version}: {folder}",
@@ -210,7 +205,7 @@ MESSAGES = {
     ),
     "frozen.none": (
         "There is no frozen contract. Stage 4 runs only on a frozen contract. Freeze the "
-        "contract on the {title} screen."
+        "contract in step {title}."
     ),
     "frozen.in_use": "Frozen contract in use",
     "frozen.blocked": "Stage 4 is blocked. {error}",
@@ -233,7 +228,7 @@ MESSAGES = {
         "Before you run it: the pilot run records its new seed purpose in the seeds (U08, "
         "used_seed_purposes). This changes the contract, and the Gate 3 approval becomes "
         "invalid. After the pilot, the main campaign is blocked. To unblock it, record the "
-        "change in the amendments (U27) and freeze a new version on the {title} screen."
+        "change in the amendments (U27) and freeze a new version in step {title}."
     ),
     "pilot.name": "Pilot run name (the folder starts with {prefix})",
     "pilot.count": "Campaigns of the pilot run",
@@ -320,8 +315,8 @@ MESSAGES = {
     "results.evaluate.header": "Evaluate the main campaign (start of Stage 5)",
     "results.evaluate.none": (
         "No main campaign is complete. The evaluation uses only the main campaign, because "
-        "the pilot data do not enter the final evaluation. Run the campaign on the {title} "
-        "screen."
+        "the pilot data do not enter the final evaluation. Run the campaign in step "
+        "{title}."
     ),
     "results.evaluate.run": "Main campaign to evaluate",
     "results.evaluate.name": "Evaluation name",
@@ -333,7 +328,9 @@ MESSAGES = {
     "results.evaluate.started": "Evaluation {name} started.",
     "results.evaluations": "Evaluations",
     "results.record.header": "Adequacy declaration (A5)",
-    "results.record.none": "There is no completed evaluation. Evaluate the main campaign above.",
+    "results.record.none": (
+        "There is no completed evaluation. Evaluate the main campaign in step {title}."
+    ),
     "results.record.evaluation": "Completed evaluation",
     "results.record.frozen": "Frozen contract of the run",
     "results.record.folder": "The four files go into the new folder {folder}.",
@@ -355,7 +352,7 @@ MESSAGES = {
     ),
     "reference.all": "Every condition has r.",
     "reference.conditions": "Conditions",
-    "reference.no_conditions": "The study has no conditions. Add them on the {title} screen.",
+    "reference.no_conditions": "The study has no conditions. Add them in step {title}.",
     "reference.condition": "Condition",
     "reference.no_r": "no r",
     "reference.source": "Source of r",
@@ -385,7 +382,7 @@ MESSAGES = {
     "contract.intro": (
         "Fill in the evidence contract (A3; methodology v1.0, §7.3): the execution "
         "configuration and the contract items. Save and run the pre-check. The reference r "
-        "and Gate 3 are on the {title} screen."
+        "and Gate 3 are in step {title}."
     ),
     "contract.unsaved": (
         "There are unsaved changes. The derived values, the contract items and the pre-check "
@@ -395,18 +392,15 @@ MESSAGES = {
     "precheck.header": "Pre-check",
     "precheck.help": (
         "The pre-check shows the Gate 3 pending items without those of the reference r. It "
-        "guides the filling. The check and the approval of Gate 3 are on the {title} screen."
+        "guides the filling. The check and the approval of Gate 3 are in step {title}."
     ),
     "precheck.button": "Check before the reference",
     "precheck.subject": "The pre-check",
-    "contract.no_conditions": (
-        "The study has no conditions. Add the first one below the Save button."
-    ),
+    "contract.no_conditions": "The study has no conditions. Add the first one below.",
     "contract.references": (
-        "The r of each condition comes from the reference, on the {title} screen. It only "
-        "shows here."
+        "The r of each condition comes from the reference, in step {title}. It only shows here."
     ),
-    "contract.r_missing": "missing: run it on the {title} screen",
+    "contract.r_missing": "missing: run it in step {title}",
     "contract.condition_invalid": (
         "Condition {number} is not an object: {value}. Remove the condition."
     ),
@@ -507,8 +501,8 @@ MESSAGES = {
     "session.no_registry": "The folder {folder} has no {file} file.",
     "session.unreadable": "The study in {folder} cannot be read: {error}",
     "session.not_saved": "The registry was not saved: {error}",
-    "form.justification": "Justification: {label}",
-    "form.type": "Type: {kind} · methodology v1.0, {section}",
+    "form.justification": "Justification",
+    "form.type": "Item {id} · Type: {kind} · methodology v1.0, {section}",
     "form.example": "Fuel consumption example: {example}",
     "form.choose": "Choose",
     "form.list_note": "Separate the items with '{separator}'.",
@@ -622,5 +616,118 @@ MESSAGES = {
     "method.fixed_budget.name": "Fixed budget",
     "method.fixed_budget.description": (
         "always runs up to the budget n_max of the condition; uses no interval"
+    ),
+    "nav.step_line": "Stage {stage} · Step {place} of {size}",
+    "nav.next": "Next",
+    "nav.save_and_next": "Save and continue",
+    "nav.opens": "Opens step {title}.",
+    "nav.current": "Open step",
+    "nav.stage_state": "Stage state: {state}.",
+    "progress.done": "Steps done",
+    "progress.count": "{done} of {size}",
+    "form.config_key": "Key in the exported configuration (a3-config.json): {name}",
+    "summary.title": "Summary: {what}",
+    "summary.earlier": "Summary: {owner}, steps {steps}",
+    "summary.sheet": "sheet {name}",
+    "summary.empty": "not filled in",
+    "summary.frozen": "Frozen contract versions",
+    "summary.main_runs": "Completed main campaigns",
+    "summary.evaluations": "Completed evaluations",
+    "summary.campaign": "main campaign",
+    "gate.confirm": "I confirm the approval of Gate {gate} · {name}",
+    "gate.confirm_help": (
+        "The approval signs the saved {section} section (SHA-256 {hash}…). It records your "
+        "name and the date. A change in the section makes the approval invalid."
+    ),
+    "gate.confirm_missing": "Tick the confirmation. Then click Approve Gate {gate}.",
+    "pendings.other": "Other pending items",
+    "pendings.open": "Open step {number}",
+    "freeze.what": "What the freeze records",
+    "freeze.confirm_help": (
+        "The freeze records the new folder congelado/{folder}/. Nothing is overwritten."
+    ),
+    "campaign.confirm": "I confirm the main campaign on the frozen contract",
+    "cards.none_here": "The study has no sheets. Add the first sheet in step {title}.",
+    "substep.profile.decision": "Supported decision, estimand and sampling unit",
+    "substep.profile.condition": "Campaign condition",
+    "substep.profile.quality": "Quality target and stopping consequences",
+    "substep.profile.budget": "Budget, cap and domain limits",
+    "substep.profile.gate": "Gate 1 · sufficient profile",
+    "substep.cards.list": "Method sheets",
+    "substep.cards.identity": "Identification, role and objective",
+    "substep.cards.parameters": "Parameters, compatibility and eligibility",
+    "substep.cards.family": "Family, assumptions, guarantee and risks",
+    "substep.cards.gate": "Comparison set and Gate 2",
+    "substep.contract.items": "Contract items outside the configuration",
+    "substep.reference.r": "Reference r",
+    "substep.reference.gate": "Gate 3 · contract ready to freeze",
+    "substep.campaign.pilot": "Pilot (optional)",
+    "substep.campaign.main": "Main campaign",
+    "substep.results.evaluate": "Evaluate the main campaign",
+    "substep.profile.decision.intro": (
+        "State the decision that the campaign supports, what it estimates and what one sample is."
+    ),
+    "substep.profile.condition.intro": (
+        "Describe the campaign condition and choose the evaluation mode."
+    ),
+    "substep.profile.quality.intro": (
+        "Set the quality target and state what happens when the campaign stops."
+    ),
+    "substep.profile.budget.intro": (
+        "Set the budget, the cap and the domain limits of the campaign."
+    ),
+    "substep.profile.gate.intro": "Check the Gate 1 pending items and ask a person to approve.",
+    "substep.cards.list.intro": "Add one sheet per method and choose the sheet that you edit.",
+    "substep.cards.identity.intro": (
+        "Identify the method of the sheet, its role and its terminal objective."
+    ),
+    "substep.cards.parameters.intro": (
+        "Give the parameters, the preliminary compatibility and the eligibility for the "
+        "adequacy declaration."
+    ),
+    "substep.cards.family.intro": (
+        "Record the family, the assumptions, the declared guarantee and the known risks."
+    ),
+    "substep.cards.gate.intro": (
+        "Check the comparison set and the Gate 2 pending items. Then ask a person to approve."
+    ),
+    "substep.contract.scenario.intro": "Set the synthetic scenario and the sampling method.",
+    "substep.contract.reference_plan.intro": (
+        "Set how HaltSim runs the reference r of each condition."
+    ),
+    "substep.contract.conditions.intro": (
+        "Set the conditions that the campaign evaluates, each with its cap."
+    ),
+    "substep.contract.requirements.intro": (
+        "Set the target m and the tolerance t of each adequacy requirement."
+    ),
+    "substep.contract.campaigns.intro": (
+        "Set the contract version, the seeds and the number of campaigns."
+    ),
+    "substep.contract.items.intro": (
+        "Fill in the contract items that the execution configuration does not keep."
+    ),
+    "substep.contract.precheck.intro": (
+        "Check the derived values, the contract items and the pending items before the reference r."
+    ),
+    "substep.reference.r.intro": (
+        "Run the reference r of the conditions without r. Use the r of the last stage that "
+        "met the precision target."
+    ),
+    "substep.reference.gate.intro": "Check the Gate 3 pending items and ask a person to approve.",
+    "substep.freeze.intro": (
+        "Freeze the evidence contract in a new folder, before the main campaign."
+    ),
+    "substep.campaign.pilot.intro": (
+        "If you want, run an exploratory pilot run on the frozen contract."
+    ),
+    "substep.campaign.main.intro": (
+        "Run the main campaign on the frozen contract and follow the runs."
+    ),
+    "substep.results.evaluate.intro": (
+        "Evaluate the completed main campaign against the frozen contract."
+    ),
+    "substep.results.declaration.intro": (
+        "Generate the results record (A4) and the adequacy declaration (A5) of the evaluation."
     ),
 }

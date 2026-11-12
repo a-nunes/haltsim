@@ -79,13 +79,13 @@ def show_u_items(registry: Mapping[str, Any]) -> None:
 
 def _current(item: UItem, values: dict[str, Any]) -> str:
     if values:
-        return " | ".join(f"{where} = {_readable(value, where)}" for where, value in values.items())
+        return " | ".join(f"{where} = {readable(value, where)}" for where, value in values.items())
     if all(source.kind in FIXED_SOURCES for source in item.sources):
         return " | ".join(_source(source.kind) for source in item.sources)
     return t("items.to_fill")
 
 
-def _readable(value: Any, key: str = "") -> str:
+def readable(value: Any, key: str = "") -> str:
     """A registry value as words and numbers, not JSON.
 
     A mapping shows "key: value" pairs, a list goes in brackets, and a semicolon separates
@@ -112,7 +112,7 @@ def _readable(value: Any, key: str = "") -> str:
 def _nested(value: Any, key: str) -> str:
     """A value inside another one; a mapping goes in parentheses."""
     return (
-        f"({_readable(value, key)})" if isinstance(value, dict) and value else _readable(value, key)
+        f"({readable(value, key)})" if isinstance(value, dict) and value else readable(value, key)
     )
 
 

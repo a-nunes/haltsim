@@ -21,7 +21,7 @@ from sandbox_aero.study.run_outputs import artifact_hashes, write_new_json
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
-T7 = "results"
+T7, EVALUATE = "results.declaration", "results.evaluate"
 CANDIDATES = ("C03", "Naive", "AsaPy-inspired")  # the eligible cards of the demonstration
 GENERATE = "Gerar registro (A4) e declaração (A5)"
 
@@ -79,9 +79,9 @@ def study(tmp_path, campaign):
     return folder
 
 
-def app_at(folder):
+def app_at(folder, substep=T7):
     app = AppTest.from_file(str(MAIN), default_timeout=30)
-    app.session_state["screen"] = T7
+    app.session_state["substep"] = substep
     app.session_state["study_dir"] = str(folder)
     return app.run()
 
@@ -104,10 +104,12 @@ def generated(folder):
 def test_results_without_a_frozen_contract_shows_the_notice_and_no_action_button(tmp_path):
     folder = tmp_path / "demo"
     create_study(load_registry(DEMO), folder)
-    app = app_at(folder)
+    app = app_at(folder, EVALUATE)
     assert not app.exception
     assert any("Não há contrato congelado" in text for text in texts(app.warning))
-    assert not [button for button in app.button if not button.key.startswith("go.")]
+    assert not [button for button in app.main.button if not button.key.startswith("nav.")]
+    app = app_at(folder)
+    assert any("Avalie a campanha principal no passo 5.1" in text for text in texts(app.info))
 
 
 def test_t7_generates_the_four_files_in_a_new_folder_and_shows_the_a5_summary(study):
@@ -189,10 +191,6 @@ def test_t7_the_verdict_comes_first_with_the_adequate_candidates_and_word_chips(
     with_demo_verdict(study / "avaliacoes" / "avaliacao-1")
     app = app_at(study)
     assert not app.exception
-    headers = texts(app.header)
-    assert headers.index("Declaração de adequação (A5)") < headers.index(
-        "Avaliar a campanha principal (início da Etapa 5)"
-    )
     assert texts(app.success)[0] == (
         "Seleção condicional: C03. Candidatos adequados nesta condição: C03 e Naive."
     )

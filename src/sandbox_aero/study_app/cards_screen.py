@@ -1,8 +1,10 @@
 """Method sheets screen: the sheets of the methods (A2) and Gate 2.
 
-The screen lists, includes, edits, reorders and removes cards, and shows the comparison
-set of the export. The method parameters, the card pendings, the export and the Gate 2
-rules come from the core.
+The ``sheet_list`` panel lists the sheets, chooses the sheet in edition, reorders,
+removes and includes sheets. A sub-step with A2 field ids shows those fields of the
+sheet in edition; saving merges them into that sheet. The ``comparison_set`` panel shows
+the comparison set of the export, and ``gate2`` the Gate. The method parameters, the
+sheet pendings, the export and the Gate 2 rules come from the core.
 """
 
 from dataclasses import replace
@@ -16,38 +18,43 @@ from sandbox_aero.study.protocol_registry import card_label, export_a3_config, n
 from sandbox_aero.study.protocol_schema import CARD_FIELDS, parameter_parts
 from sandbox_aero.study_app import forms, gate_panel, navigation, study_session
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.navigation import Draft
+from sandbox_aero.study_app.substeps import SubStep
+from sandbox_aero.study_app.summaries import SELECTED_SHEET, selected_sheet
 
 KEY = "cards"
 SECTION = "a2"
 GATE = 2
 CARDS = "metodos"
 IDENTIFIER, PARAMETERS = "identifier", "parameters"
-# Screen state: the card in edition, and a revision that each write bumps, so the card
+SHEET_LIST, COMPARISON_SET, GATE_PANEL = "sheet_list", "comparison_set", "gate2"
+# Screen state: the sheet in edition, and a revision that each write bumps, so the sheet
 # widgets start again from the registry on disk.
-SELECTED, REVISION = "a2.selected", "a2.revision"
+SELECTED, REVISION = SELECTED_SHEET, "a2.revision"
 _SPECS = {spec.key: spec for spec in CARD_FIELDS}
 _PARTS = {part.key: part for part in _SPECS[IDENTIFIER].parts}
 
 
-def render() -> None:
-    st.title(navigation.title(KEY))
-    study_session.show_flash()
-    study = study_session.open_study()
-    if study is None:
-        return
-    st.write(t("cards.intro"))
-    st.caption(t("cards.markdown_help"))
+def render(step: SubStep, study: study_session.Study) -> Draft | None:
     cards = study.registry[SECTION][CARDS]
-    _show_cards(cards)
-    unsaved = _edit_card(study, cards) if cards else False
-    navigation.report_unsaved(unsaved)
-    _add_card(study, cards, disabled=unsaved)
-    _show_comparison_set(study.registry)
-    gate_panel.render_gate(study, GATE, unsaved=unsaved)
+    draft = None
+    if SHEET_LIST in step.parts:
+        st.caption(t("cards.markdown_help"))
+        _show_cards(cards)
+        if cards:
+            _sheet_actions(study, cards)
+        _add_card(study, cards)
+    specs = forms.specs_of(CARD_FIELDS, step.parts)
+    if specs:
+        draft = _edit_card(study, cards, specs)
+    if COMPARISON_SET in step.parts:
+        _show_comparison_set(study.registry)
+    if GATE_PANEL in step.parts:
+        gate_panel.render_gate(study, GATE)
+    return draft
 
 
 def _show_cards(cards: list[dict[str, Any]]) -> None:
-    st.header(t("cards.list"))
     if not cards:
         st.info(t("cards.none"))
         return
@@ -68,65 +75,93 @@ def _show_cards(cards: list[dict[str, Any]]) -> None:
     st.table(rows)
 
 
-def _edit_card(study: study_session.Study, cards: list[dict[str, Any]]) -> bool:
-    """Draw the chosen card and its actions; return True when it has unsaved changes."""
-    st.header(t("cards.editing"))
-    revision = st.session_state.get(REVISION, 0)
-    index = st.selectbox(
+def _choose_sheet(cards: list[dict[str, Any]]) -> int:
+    """Selector of the sheet in edition; a change reaches the summary of the same run."""
+    widget = f"{SECTION}.card.{st.session_state.get(REVISION, 0)}"
+
+    def chosen() -> None:
+        st.session_state[SELECTED] = st.session_state[widget]
+
+    return st.selectbox(
         t("cards.card"),
         range(len(cards)),
-        index=min(st.session_state.get(SELECTED, 0), len(cards) - 1),
+        index=selected_sheet(cards),
         format_func=lambda i: f"{i + 1}. {card_label(cards[i], i + 1)}",
-        key=f"{SECTION}.card.{revision}",
+        key=widget,
+        on_change=chosen,
     )
-    card, name = cards[index], card_label(cards[index], index + 1)
-    key = f"{SECTION}.{revision}.{index}"
-    shown = _card_input(card, key=key)
-    unsaved = shown != card
-    save, up, down, remove = st.columns(4)
-    if save.button(t("common.save"), type="primary"):
-        changed = [*cards[:index], shown, *cards[index + 1 :]]
-        _write(study, changed, index, t("cards.saved", name=name, file=study.registry_path.name))
+
+
+def _sheet_actions(study: study_session.Study, cards: list[dict[str, Any]]) -> None:
+    """Choose the sheet in edition; move it up or down, or remove it."""
+    st.subheader(t("cards.editing"))
+    index = _choose_sheet(cards)
+    name = card_label(cards[index], index + 1)
+    up, down, remove = st.columns(3, vertical_alignment="bottom")
     for column, label, step in ((up, t("cards.up"), -1), (down, t("cards.down"), 1)):
         target = index + step
-        if column.button(label, disabled=unsaved or not 0 <= target < len(cards)):
+        if column.button(label, disabled=not 0 <= target < len(cards)):
             order = cards.copy()
             order[index], order[target] = order[target], order[index]
             _write(study, order, target, t("cards.moved", name=name, position=target + 1))
-    confirmed = remove.checkbox(t("cards.confirm_remove", name=name), key=f"{key}.remove")
+    revision = st.session_state.get(REVISION, 0)
+    confirmed = remove.checkbox(
+        t("cards.confirm_remove", name=name), key=f"{SECTION}.{revision}.{index}.remove"
+    )
     if remove.button(t("cards.remove"), disabled=not confirmed):
         kept = [*cards[:index], *cards[index + 1 :]]
         _write(study, kept, max(index - 1, 0), t("cards.removed", name=name))
-    return unsaved
 
 
-def _card_input(card: dict[str, Any], *, key: str) -> dict[str, Any]:
-    """Draw the 10 fields; the method shown in A2.01 gives the parameters of A2.04."""
-    shown = forms.section_input((_SPECS[IDENTIFIER],), card, key=key)
-    identifier = shown.get(IDENTIFIER)
-    method = identifier.get("name") if isinstance(identifier, dict) else None
-    known = method in PROCEDURES
-    parts = parameter_parts(method) if known else ()
-    rest = tuple(
-        replace(spec, parts=parts) if spec.key == PARAMETERS else spec
-        for spec in CARD_FIELDS
-        if spec.key != IDENTIFIER
-    )
-    shown = forms.section_input(rest, shown, key=key)
-    parameters = shown.get(PARAMETERS)
-    if not known or not isinstance(parameters, dict):
-        return shown
-    names = {part.key for part in parts}
-    # A key of another method (A2.01 changed) or a derived one cannot be edited here.
-    if extra := sorted(set(parameters) - names):
-        st.warning(t("cards.extra_parameters", keys=", ".join(extra), method=method))
-    return {**shown, PARAMETERS: {k: v for k, v in parameters.items() if k in names}}
+def _edit_card(
+    study: study_session.Study, cards: list[dict[str, Any]], specs: tuple[Any, ...]
+) -> Draft | None:
+    """Draw the fields ``specs`` of the sheet in edition; return its edits."""
+    if not cards:
+        st.info(t("cards.none_here", title=navigation.label_of(KEY, SHEET_LIST)))
+        return None
+    index = _choose_sheet(cards)
+    card, name = cards[index], card_label(cards[index], index + 1)
+    key = f"{SECTION}.{st.session_state.get(REVISION, 0)}.{index}"
+    with forms.form_card():
+        shown = _card_input(card, specs, key=key)
+
+    def save() -> str | None:
+        changed = [*cards[:index], shown, *cards[index + 1 :]]
+        if not _save(study, changed, index):
+            return None
+        return t("cards.saved", name=name, file=study.registry_path.name)
+
+    return Draft(shown != card, save)
 
 
-def _add_card(study: study_session.Study, cards: list[dict[str, Any]], *, disabled: bool) -> None:
-    st.header(t("cards.add_header"))
+def _card_input(card: dict[str, Any], specs: tuple[Any, ...], *, key: str) -> dict[str, Any]:
+    """Draw ``specs``; the method of A2.01 (on screen or saved) gives the A2.04 parameters."""
+    shown = dict(card)
+    for spec in specs:
+        if spec.key != PARAMETERS:
+            shown = forms.section_input((spec,), shown, key=key)
+            continue
+        identifier = shown.get(IDENTIFIER)
+        method = identifier.get("name") if isinstance(identifier, dict) else None
+        known = method in PROCEDURES
+        parts = parameter_parts(method) if known else ()
+        shown = forms.section_input((replace(spec, parts=parts),), shown, key=key)
+        parameters = shown.get(PARAMETERS)
+        if not known or not isinstance(parameters, dict):
+            continue
+        names = {part.key for part in parts}
+        # A key of another method (A2.01 changed) or a derived one cannot be edited here.
+        if extra := sorted(set(parameters) - names):
+            st.warning(t("cards.extra_parameters", keys=", ".join(extra), method=method))
+        shown = {**shown, PARAMETERS: {k: v for k, v in parameters.items() if k in names}}
+    return shown
+
+
+def _add_card(study: study_session.Study, cards: list[dict[str, Any]]) -> None:
+    st.subheader(t("cards.add_header"))
     method = st.selectbox(t("cards.new_method"), tuple(PROCEDURES), format_func=forms.option_label)
-    if st.button(t("cards.add"), disabled=disabled):
+    if st.button(t("cards.add")):
         card = {**new_card(), IDENTIFIER: {"name": method, "label": None}}
         number = len(cards) + 1
         name = forms.method_name(method)
@@ -135,7 +170,7 @@ def _add_card(study: study_session.Study, cards: list[dict[str, Any]], *, disabl
 
 def _show_comparison_set(registry: dict[str, Any]) -> None:
     """Methods and excluded methods of the A3 export (context §5.3)."""
-    st.header(t("cards.comparison"))
+    st.subheader(t("cards.comparison"))
     exported = export_a3_config(registry)
     st.caption(t("cards.comparison_help"))
     methods = [{**_identity(item), **_role_and_eligibility(item)} for item in exported["methods"]]
@@ -180,10 +215,16 @@ def _table(rows: list[dict[str, Any]], empty: str) -> None:
         st.write(empty)
 
 
+def _save(study: study_session.Study, cards: list[dict[str, Any]], selected: int) -> bool:
+    if not study_session.save_section(study, SECTION, {**study.registry[SECTION], CARDS: cards}):
+        return False
+    st.session_state[SELECTED] = selected
+    st.session_state[REVISION] = st.session_state.get(REVISION, 0) + 1
+    return True
+
+
 def _write(
     study: study_session.Study, cards: list[dict[str, Any]], selected: int, message: str
 ) -> None:
-    if study_session.save_section(study, SECTION, {**study.registry[SECTION], CARDS: cards}):
-        st.session_state[SELECTED] = selected
-        st.session_state[REVISION] = st.session_state.get(REVISION, 0) + 1
+    if _save(study, cards, selected):
         study_session.flash(message)

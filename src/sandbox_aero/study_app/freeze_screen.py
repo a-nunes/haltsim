@@ -17,29 +17,25 @@ from sandbox_aero.study.protocol_freeze import (
     frozen_version,
 )
 from sandbox_aero.study.protocol_runs import StudyFolders
-from sandbox_aero.study_app import contract_screen, gate_panel, navigation, study_session
+from sandbox_aero.study_app import gate_panel, navigation, study_session
 from sandbox_aero.study_app.formatting import date_time, study_path
 from sandbox_aero.study_app.i18n import known, t
-from sandbox_aero.study_app.page_style import irreversible_block
+from sandbox_aero.study_app.page_style import confirmation_row, irreversible_block
+from sandbox_aero.study_app.substeps import SubStep
 
 KEY = "freeze"
 MARKDOWN_SUFFIX = ".md"
 SHORT_HASH = 12  # hex digits of a SHA-256 in the table; the full list follows it
 
 
-def render() -> None:
-    st.title(navigation.title(KEY))
-    study_session.show_flash()
-    study = study_session.open_study()
-    if study is None:
-        return
-    st.write(t("freeze.intro"))
+def render(step: SubStep, study: study_session.Study) -> None:
+    st.caption(t("freeze.intro"))
     gate_panel.show_gate_states(study)
     folders = StudyFolders(study.folder.absolute())
     frozen = frozen_manifests(folders.frozen_root)
     version = frozen_version(study.registry)
     if version is None:
-        st.error(t("freeze.no_version", title=navigation.title(contract_screen.KEY)))
+        st.error(t("freeze.no_version", title=navigation.label_of("contract", "execution")))
     else:
         _freeze_form(study, folders, version, frozen)
     for number, (folder, manifest) in enumerate(reversed(frozen.items())):
@@ -63,8 +59,8 @@ def _freeze_form(
     version: str,
     frozen: dict[Path, dict[str, Any]],
 ) -> None:
-    st.header(t("freeze.header"))
-    contract = navigation.title(contract_screen.KEY)
+    st.subheader(t("freeze.header"))
+    contract = navigation.label_of("contract", "execution")
     if version in {manifest["version"] for manifest in frozen.values()}:
         st.success(t("freeze.already", version=version, title=contract))
         st.button(t("freeze.button"), type="primary", disabled=True, key="freeze.button")
@@ -83,12 +79,15 @@ def _freeze_form(
         )
         for gate, state in status.items()
     )
-    with irreversible_block("freeze"):
+    with st.expander(t("freeze.what")):
         st.markdown(t("freeze.summary", version=version, gates=gates, folder=name))
-        confirmed = st.checkbox(
+    with irreversible_block("freeze"):
+        left, right = confirmation_row()
+        confirmed = left.checkbox(
             t("freeze.confirm", version=version), key=f"freeze.confirm.{version}"
         )
-        clicked = st.button(
+        left.caption(t("freeze.confirm_help", folder=name))
+        clicked = right.button(
             t("freeze.button"), type="primary", disabled=not confirmed, key="freeze.button"
         )
     if not clicked:

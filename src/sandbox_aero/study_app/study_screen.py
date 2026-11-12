@@ -12,10 +12,10 @@ from sandbox_aero.study.protocol_registry import (
     new_registry,
     study_folders_in,
 )
-from sandbox_aero.study.protocol_runs import StudyFolders
-from sandbox_aero.study.study_progress import RESULTS, next_step, study_progress
-from sandbox_aero.study_app import navigation, study_session
+from sandbox_aero.study.study_progress import DONE
+from sandbox_aero.study_app import navigation, study_session, substeps
 from sandbox_aero.study_app.i18n import t
+from sandbox_aero.study_app.substep_states import next_substep
 
 KEY = "study"
 REPOSITORY = Path(__file__).parents[3]
@@ -29,14 +29,15 @@ NEW_STUDY = "novo-estudo"
 STAGES = (1, 2, 3, 4, 5)
 
 
-def render() -> None:
-    st.title(navigation.title(KEY))
+def render(states: dict[str, str]) -> None:
+    """The study item; ``states`` are the sub-step states of the open study."""
+    st.title(navigation.name(KEY))
     study_session.show_flash()
     folder = study_session.open_folder()
     if folder is None:
         _start()
     else:
-        _show_open(folder)
+        _show_open(folder, states)
 
 
 def _start() -> None:
@@ -54,12 +55,12 @@ def _start() -> None:
         _other_options()
 
 
-def _show_open(folder: Path) -> None:
+def _show_open(folder: Path, states: dict[str, str]) -> None:
     st.header(t("nav.open_study", name=folder.name))
     st.caption(str(folder))
     study = study_session.open_study()
-    if study is not None:
-        _show_progress(study)
+    if study is not None and states:
+        _show_progress(states)
     if st.button(t("study.close"), key="study.close"):
         study_session.close_study()
         study_session.flash(t("study.closed", name=folder.name))
@@ -69,27 +70,27 @@ def _show_open(folder: Path) -> None:
         _other_options()
 
 
-def _show_progress(study: study_session.Study) -> None:
-    progress = study_progress(
-        study.registry, study.approvals, StudyFolders(study.folder.absolute())
-    )
-    st.table(
-        [
+def _show_progress(states: dict[str, str]) -> None:
+    """Done sub-steps of each stage, then the first sub-step that is not done."""
+    rows = []
+    for stage in substeps.STAGES:
+        done = sum(states.get(step.key) == DONE for step in stage.substeps)
+        rows.append(
             {
-                t("progress.step"): navigation.title(step.step),
-                t("progress.stage"): navigation.stage_label(step.step),
-                t("progress.state"): t(f"state.{step.state}"),
+                t("progress.stage"): f"{stage.number}. {t(f'stage.{stage.number}')}",
+                t("progress.done"): t("progress.count", done=done, size=len(stage.substeps)),
             }
-            for step in progress
-        ]
-    )
-    following = next_step(progress)
+        )
+    st.table(rows)
+    following = next_substep(states)
     if following is None:
-        st.success(t("progress.complete", title=navigation.title(RESULTS)))
+        last = navigation.all_substeps()[-1].key
+        st.success(t("progress.complete", title=navigation.label(last)))
         return
-    title = navigation.title(following.step)
-    st.info(t("progress.next", title=title, stage=navigation.stage_label(following.step)))
-    navigation.go_button(following.step, t("progress.go", title=title), type="primary")
+    title = navigation.label(following.key)
+    stage = navigation.stage_of(following.key) or 0
+    st.info(t("progress.next", title=title, stage=navigation.stage_label(stage)))
+    navigation.go_button(following.key, t("progress.go", title=title), type="primary")
 
 
 def _copy_demo_button(**kwargs: Any) -> None:

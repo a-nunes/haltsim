@@ -1,4 +1,4 @@
-"""Composition root, stage stepper and navigation of the methodology assistant."""
+"""Composition root of the methodology assistant: sidebar tree, stepper and sub-step."""
 
 from html import escape
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import streamlit as st
 
 from sandbox_aero.study.protocol_runs import StudyFolders
-from sandbox_aero.study.study_progress import ATTENTION, DONE, StepState, study_progress
+from sandbox_aero.study.study_progress import StepState, study_progress
 from sandbox_aero.study_app import (
     cards_screen,
     contract_screen,
@@ -17,16 +17,19 @@ from sandbox_aero.study_app import (
     profile_screen,
     reference_screen,
     results_screen,
+    stage_navigation,
     study_screen,
     study_session,
+    substep_page,
 )
 from sandbox_aero.study_app.i18n import LANGUAGE_KEY, LANGUAGES, PT_BR, language, t
+from sandbox_aero.study_app.substep_states import substep_states
 
-PROTOTYPE_VERSION = "0.2.0"
+PROTOTYPE_VERSION = "0.3.0"
+# The screens that draw the parts of the sub-steps, by the screen key of the map.
 SCREENS = {
-    screen.KEY: screen
+    screen.KEY: screen.render
     for screen in (
-        study_screen,
         profile_screen,
         cards_screen,
         contract_screen,
@@ -36,9 +39,6 @@ SCREENS = {
         results_screen,
     )
 }
-STATE_ICONS = {DONE: ":material/check_circle:", ATTENTION: ":material/error:"}
-PENDING_ICON = ":material/radio_button_unchecked:"
-STAGES = (1, 2, 3, 4, 5)
 ASSETS = Path(__file__).parent / "assets"
 LOGO, ICON = ASSETS / "haltsim-logo.svg", ASSETS / "haltsim-icon.svg"
 
@@ -60,95 +60,44 @@ def main() -> None:
         default=PT_BR,
     )
     page_style.set_document_language(language())
-    progress = _progress()
-    states = {step.step: step.state for step in progress}
-    choice = st.sidebar.radio(
-        t("nav.label"),
-        tuple(SCREENS),
-        format_func=lambda screen: _with_icon(screen, states),
-        captions=[navigation.stage_label(screen) for screen in SCREENS],
-        key=navigation.SCREEN_KEY,
-    )
+    current = navigation.current()
+    progress, states = _progress()
+    stages = stage_navigation.stage_states(progress)
+    stage_navigation.sidebar_tree(current, states, stages)
     unsaved_notice = st.sidebar.empty()
     st.sidebar.caption(t("app.version", version=PROTOTYPE_VERSION))
     st.sidebar.caption(t("app.local_only"))
     if progress:
-        _stepper(choice, progress)
+        stage_navigation.stepper(current, stages)
     navigation.clear_unsaved()
-    SCREENS[choice].render()
+    step = navigation.substep(current)
+    if step is None:
+        study_screen.render(states)
+        draft = None
+    else:
+        draft = substep_page.render(step, SCREENS[step.screen])
+    if draft is not None:
+        navigation.report_unsaved(draft.unsaved)
     if navigation.has_unsaved():
         unsaved_notice.warning(t("nav.unsaved"), icon=":material/edit_note:")
-    _footer(choice)
+    substep_page.footer(current, draft)
 
 
-def _progress() -> tuple[StepState, ...]:
-    """Progress of the open study; empty when no study is open or it cannot be read."""
+def _progress() -> tuple[tuple[StepState, ...], dict[str, str]]:
+    """Progress and sub-step states of the open study; empty without a readable study."""
     folder = study_session.open_folder()
     if folder is None:
-        return ()
+        return (), {}
     try:
         study = study_session.read_study(folder)
-        progress = study_progress(study.registry, study.approvals, StudyFolders(folder.absolute()))
+        folders = StudyFolders(folder.absolute())
+        progress = study_progress(study.registry, study.approvals, folders)
+        states = substep_states(study.registry, study.approvals, folders)
     except study_session.READ_ERRORS:
         st.sidebar.error(t("nav.unreadable"))
-        return ()
+        return (), {}
     st.sidebar.caption(t("nav.open_study", name=folder.name))
-    return progress
-
-
-def _with_icon(screen: str, states: dict[str, str]) -> str:
-    if screen not in states:
-        return navigation.title(screen)
-    return f"{navigation.title(screen)} {STATE_ICONS.get(states[screen], PENDING_ICON)}"
-
-
-def _stepper(choice: str, progress: tuple[StepState, ...]) -> None:
-    """Connected circles of the five stages; the stage of the open screen is current.
-
-    Each stage states its name and its state in words, so color is never the only cue.
-    """
-    items = []
-    for number in STAGES:
-        steps = [step for step in progress if step.stage == number]
-        state = _stage_state(steps)
-        current = navigation.stage(choice) == number
-        marker = ' aria-current="step"' if current else ""
-        label = escape(t(f"stage.{number}"))
-        status = escape(t(f"state.{state}"))
-        items.append(
-            f'<li class="stage {state}{" current" if current else ""}"{marker}>'
-            f'<span class="number">{number}</span><span class="name">{label}</span>'
-            f'<span class="status">{status}</span></li>'
-        )
-    st.html(
-        f'<nav aria-label="{escape(t("nav.progress"))}"><ol class="stepper">{"".join(items)}'
-        "</ol></nav>"
-    )
-
-
-def _stage_state(steps: list[StepState]) -> str:
-    states = {step.state for step in steps}
-    if states == {DONE}:
-        return DONE
-    return ATTENTION if ATTENTION in states else "pending"
-
-
-def _footer(choice: str) -> None:
-    """Back and forward buttons along the order of the methodology."""
-    order = tuple(SCREENS)
-    index = order.index(choice)
-    st.divider()
-    if navigation.has_unsaved():
-        st.warning(t("nav.unsaved"), icon=":material/edit_note:")
-    back, forward = st.columns(2)
-    with back:
-        if index > 0:
-            previous = order[index - 1]
-            navigation.go_button(previous, t("nav.back", title=navigation.title(previous)))
-    with forward:
-        if index < len(order) - 1:
-            following = order[index + 1]
-            navigation.go_button(following, t("nav.forward", title=navigation.title(following)))
+    return progress, states
 
 
 if __name__ == "__main__":
