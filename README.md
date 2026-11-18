@@ -164,26 +164,26 @@ A tela Início mostra, de cima para baixo:
 
 1. O nome HaltSim, o subtítulo e uma frase sobre o que o app faz.
 2. As 5 etapas de um estudo, em cinza. É um mapa, não um progresso.
-3. O cartão "Continuar de onde parou". Ele mostra o nome do estudo, a etapa e o passo onde o estudo abre, e 5 pontos de progresso: verde para etapa concluída, azul-escuro para a etapa atual e cinza para as outras. O botão "Continuar" abre o estudo nesse passo.
-4. A seção "Começar", com 3 cartões: "Abrir outro estudo", "Começar um estudo novo" e "Copiar um exemplo".
+3. O quadro "Continuar de onde parou". Ele mostra o nome do estudo, a etapa e o passo onde o estudo abre, e 5 pontos de progresso: verde para etapa concluída, azul-escuro para a etapa atual e cinza para as outras. O botão "Continuar" abre o estudo nesse passo.
+4. A seção "Começar", com 3 opções: "Abrir outro estudo", "Começar um estudo novo" e "Copiar um exemplo".
 5. O link "Ajuda: metodologia".
 
-O cartão "Continuar de onde parou" escolhe o estudo assim:
+O quadro "Continuar de onde parou" escolhe o estudo assim:
 
-- Com um estudo aberto, o cartão mostra esse estudo. O botão "Fechar estudo" fecha o estudo.
-- Sem estudo aberto, o cartão mostra o último estudo aberto no app.
-- Sem esse registro, o cartão mostra o estudo da pasta de trabalho que mudou por último.
-- Sem nenhum estudo legível, o cartão não aparece.
+- Com um estudo aberto, o quadro mostra esse estudo. O botão "Fechar estudo" fecha o estudo.
+- Sem estudo aberto, o quadro mostra o último estudo aberto no app.
+- Sem esse registro, o quadro mostra o estudo da pasta de trabalho que mudou por último.
+- Sem nenhum estudo legível, o quadro não aparece.
 
-O passo do cartão é o último passo aberto nesse estudo. Sem esse registro, é o primeiro passo não concluído. O app grava o último estudo e o último passo no arquivo `ultimo-estudo.json`, na pasta de trabalho (`outputs/estudos/` por padrão). Um arquivo ausente ou danificado não bloqueia nada: o app usa a regra seguinte.
+O passo do quadro é o último passo aberto nesse estudo. Sem esse registro, é o primeiro passo não concluído. O app grava o último estudo e o último passo no arquivo `ultimo-estudo.json`, na pasta de trabalho (`outputs/estudos/` por padrão). Um arquivo ausente ou danificado não bloqueia nada: o app usa a regra seguinte.
 
-Cada cartão de "Começar" abre um caminho guiado de 3 passos: "O que você quer fazer", "Escolher" e "Confirmar". O passo 1 é o próprio cartão. Cada tela pede uma decisão. "Voltar" fica à esquerda de "Continuar", no canto direito. "Voltar" no passo 2 volta à tela Início.
+Cada opção de "Começar" abre um caminho guiado de 3 passos: "O que você quer fazer", "Escolher" e "Confirmar". O passo 1 é a própria opção. Cada tela pede uma decisão. "Voltar" fica à esquerda de "Continuar", no canto direito. "Voltar" no passo 2 volta à tela Início.
 
-| Cartão | Passo 2 · Escolher | Passo 3 · Confirmar |
+| Opção | Passo 2 · Escolher | Passo 3 · Confirmar |
 |---|---|---|
 | Abrir outro estudo | A pasta de trabalho aparece como árvore de pastas. Cada estudo mostra o nome, 5 pontos de progresso, a etapa e o passo ("Etapa 2 · passo 3 de 5") e a data da última mudança. Um estudo que o app não lê aparece com o aviso "Este estudo não pode ser lido.". "Abrir uma pasta fora da pasta de trabalho" aceita um caminho | Mostra o estudo, a pasta e o passo onde ele abre. "Abrir estudo" abre o estudo |
 | Começar um estudo novo | Pede o nome do estudo. O nome é a pasta nova, dentro da pasta de trabalho. O app sugere um nome livre. Ele recusa um nome vazio, um nome com espaço, acento ou outro caractere fora de letras, números, hífen e sublinhado, e o nome de uma pasta que já existe | "Criar estudo" cria um estudo vazio e abre o passo 1.1 |
-| Copiar um exemplo | Mostra um cartão para cada exemplo de `examples/` e o nome da cópia. O app sugere um nome livre | "Copiar exemplo" copia o exemplo e abre o primeiro passo não concluído |
+| Copiar um exemplo | Mostra um quadro para cada exemplo de `examples/` e o nome da cópia. O app sugere um nome livre | "Copiar exemplo" copia o exemplo e abre o primeiro passo não concluído |
 
 Nada é sobrescrito: o núcleo recusa uma pasta que já existe. Um recarregamento da página sai do caminho guiado e volta à tela Início. O estudo aberto e o passo aberto continuam.
 
@@ -225,8 +225,8 @@ Para mudar os passos, edite só `src/sandbox_aero/study_app/substeps.py`. Esse a
 
 Este roteiro usa o estudo de demonstração (`examples/estudo-demonstracao.json`). Ele percorre a metodologia inteira, e a execução leva menos de 1 minuto.
 
-1. **Início:** clique no cartão "Copiar um exemplo".
-2. **Escolher:** o cartão "Estudo de demonstração" já está escolhido. O nome da cópia é um nome livre, por exemplo `estudo-demonstracao`. Clique em "Continuar".
+1. **Início:** clique na opção "Copiar um exemplo".
+2. **Escolher:** o quadro "Estudo de demonstração" já está escolhido. O nome da cópia é um nome livre, por exemplo `estudo-demonstracao`. Clique em "Continuar".
 3. **Confirmar:** clique em "Copiar exemplo". O app copia o estudo para uma pasta nova em `outputs/estudos/` e abre o passo 1.5 Gate 1 · perfil suficiente. Os passos 1.1 a 1.4 já estão concluídos. As etapas 2 e 3 já estão preenchidas, mas aguardam a etapa 1 até a aprovação do Gate 1.
 4. **1.5 Gate 1:** na linha âmbar, marque a confirmação e digite o seu nome. Clique em "Aprovar Gate 1".
 5. **2.5 Conjunto de comparação e Gate 2:** na barra lateral, clique em "2. Classificar os métodos". Aprove o Gate 2 da mesma forma.
@@ -245,7 +245,7 @@ Cada cópia do estudo de demonstração recebe uma pasta nova. Para repetir o ro
 
 Use este fluxo para um estudo próprio:
 
-1. **Início:** comece um estudo novo, copie um exemplo ou abra outro estudo. O caminho guiado pede uma decisão por tela. Para voltar a um estudo, use o cartão "Continuar de onde parou".
+1. **Início:** comece um estudo novo, copie um exemplo ou abra outro estudo. O caminho guiado pede uma decisão por tela. Para voltar a um estudo, use o quadro "Continuar de onde parou".
 2. **Etapa 1:** preencha o perfil da campanha (A1) nos passos 1.1 a 1.4. No passo 1.5, confira as pendências do Gate 1 e aprove com o seu nome.
 3. **Etapa 2:** no passo 2.1, inclua uma ficha por método e escolha a ficha em edição. Preencha a ficha nos passos 2.2 a 2.4. Repita para cada ficha. No passo 2.5, confira o conjunto de comparação e aprove o Gate 2.
 4. **Etapa 3:** preencha o contrato de evidência (A3) nos passos 3.1 a 3.6. No passo 3.7, confira os valores derivados, os itens U01–U28 e as pendências.
@@ -325,7 +325,7 @@ uv run pytest -m slow -q tests/study_app/test_end_to_end.py
 | Uma aprovação aparece como inválida | A seção aprovada mudou depois da aprovação | Confira e aprove o Gate de novo |
 | A campanha principal está bloqueada | O registro mudou depois do congelamento, por exemplo depois de uma rodada piloto | Registre a mudança no U27, aprove o Gate 3 de novo e congele numa pasta nova no passo 4.3 Congelamento do contrato |
 | O estado de uma rodada não muda | O passo só se atualiza sozinho enquanto a rodada roda | Recarregue a página |
-| O cartão "Continuar de onde parou" não aparece | A pasta de trabalho não tem estudo legível | Comece um estudo novo ou copie um exemplo |
+| O quadro "Continuar de onde parou" não aparece | A pasta de trabalho não tem estudo legível | Comece um estudo novo ou copie um exemplo |
 | Um estudo da árvore mostra "Este estudo não pode ser lido." | O `estudo.json` está danificado ou é de um esquema antigo (antes de 09/11/2026) | Copie um exemplo ou crie um estudo novo |
 | O app não abre em `localhost:8501` | Outro processo usa a porta 8501 | Use o endereço "Local URL" que o terminal mostra, feche o outro app ou rode com `--server.port 8502` |
 | Na primeira execução, o terminal pede um e-mail | É uma pergunta do próprio Streamlit | Pressione Enter, ou rode com `--server.headless true` |
