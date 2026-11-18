@@ -130,7 +130,7 @@ A condição sem referência `r` não roda: rode `study-reference` e depois `stu
 
 ## Assistente da metodologia (protótipo)
 
-O assistente é um app Streamlit local. Ele leva uma pessoa por um plano completo da metodologia, do item Estudo ao passo 5.2 Declaração de adequação, sem terminal. Ele é um adaptador de entrada, como a CLI: só chama o módulo `study/`. A decisão está em [`docs/decisions/2026-10-25-prototipo-streamlit.md`](docs/decisions/2026-10-25-prototipo-streamlit.md).
+O assistente é um app Streamlit local. Ele leva uma pessoa por um plano completo da metodologia, da tela Início ao passo 5.2 Declaração de adequação, sem terminal. Ele é um adaptador de entrada, como a CLI: só chama o módulo `study/`. A decisão está em [`docs/decisions/2026-10-25-prototipo-streamlit.md`](docs/decisions/2026-10-25-prototipo-streamlit.md).
 
 ### Abrir e fechar o app
 
@@ -150,6 +150,43 @@ uv run streamlit run src/sandbox_aero/study_app/main.py --server.headless true -
 curl -s localhost:8502/_stcore/health   # responde "ok" quando o app está no ar
 ```
 
+Para usar outra pasta de trabalho, defina a variável `HALTSIM_WORK_FOLDER`. A pasta padrão é `outputs/estudos/`. Exemplo:
+
+```bash
+HALTSIM_WORK_FOLDER=/tmp/meus-estudos uv run streamlit run src/sandbox_aero/study_app/main.py
+```
+
+### Tela Início e caminho guiado
+
+O app abre na tela Início. Sem estudo aberto, a tela não tem barra lateral. O logo e o seletor "Idioma" ficam no topo.
+
+A tela Início mostra, de cima para baixo:
+
+1. O nome HaltSim, o subtítulo e uma frase sobre o que o app faz.
+2. As 5 etapas de um estudo, em cinza. É um mapa, não um progresso.
+3. O cartão "Continuar de onde parou". Ele mostra o nome do estudo, a etapa e o passo onde o estudo abre, e 5 pontos de progresso: verde para etapa concluída, azul-escuro para a etapa atual e cinza para as outras. O botão "Continuar" abre o estudo nesse passo.
+4. A seção "Começar", com 3 cartões: "Abrir outro estudo", "Começar um estudo novo" e "Copiar um exemplo".
+5. O link "Ajuda: metodologia".
+
+O cartão "Continuar de onde parou" escolhe o estudo assim:
+
+- Com um estudo aberto, o cartão mostra esse estudo. O botão "Fechar estudo" fecha o estudo.
+- Sem estudo aberto, o cartão mostra o último estudo aberto no app.
+- Sem esse registro, o cartão mostra o estudo da pasta de trabalho que mudou por último.
+- Sem nenhum estudo legível, o cartão não aparece.
+
+O passo do cartão é o último passo aberto nesse estudo. Sem esse registro, é o primeiro passo não concluído. O app grava o último estudo e o último passo no arquivo `ultimo-estudo.json`, na pasta de trabalho (`outputs/estudos/` por padrão). Um arquivo ausente ou danificado não bloqueia nada: o app usa a regra seguinte.
+
+Cada cartão de "Começar" abre um caminho guiado de 3 passos: "O que você quer fazer", "Escolher" e "Confirmar". O passo 1 é o próprio cartão. Cada tela pede uma decisão. "Voltar" fica à esquerda de "Continuar", no canto direito. "Voltar" no passo 2 volta à tela Início.
+
+| Cartão | Passo 2 · Escolher | Passo 3 · Confirmar |
+|---|---|---|
+| Abrir outro estudo | A pasta de trabalho aparece como árvore de pastas. Cada estudo mostra o nome, 5 pontos de progresso, a etapa e o passo ("Etapa 2 · passo 3 de 5") e a data da última mudança. Um estudo que o app não lê aparece com o aviso "Este estudo não pode ser lido.". "Abrir uma pasta fora da pasta de trabalho" aceita um caminho | Mostra o estudo, a pasta e o passo onde ele abre. "Abrir estudo" abre o estudo |
+| Começar um estudo novo | Pede o nome do estudo. O nome é a pasta nova, dentro da pasta de trabalho. O app sugere um nome livre. Ele recusa um nome vazio, um nome com espaço, acento ou outro caractere fora de letras, números, hífen e sublinhado, e o nome de uma pasta que já existe | "Criar estudo" cria um estudo vazio e abre o passo 1.1 |
+| Copiar um exemplo | Mostra um cartão para cada exemplo de `examples/` e o nome da cópia. O app sugere um nome livre | "Copiar exemplo" copia o exemplo e abre o primeiro passo não concluído |
+
+Nada é sobrescrito: o núcleo recusa uma pasta que já existe. Um recarregamento da página sai do caminho guiado e volta à tela Início. O estudo aberto e o passo aberto continuam.
+
 ### Etapas, passos e idioma
 
 O app divide cada etapa da metodologia em passos curtos. Cada passo mostra só os campos de um momento do trabalho:
@@ -162,12 +199,12 @@ O app divide cada etapa da metodologia em passos curtos. Cada passo mostra só o
 | 4 · Executar a avaliação | 4.1 Referência r · 4.2 Gate 3 · contrato congelável · 4.3 Congelamento do contrato · 4.4 Piloto (opcional) · 4.5 Campanha principal |
 | 5 · Registrar os resultados e declarar a adequação | 5.1 Avaliar a campanha principal · 5.2 Declaração de adequação (A5) |
 
-- O item Estudo fica antes das etapas. Ele abre, cria e copia estudos e mostra o progresso.
+- O item Início fica antes das etapas. Ele abre a tela Início. O logo HaltSim também abre a tela Início.
 - O item "Ajuda: metodologia" fica depois das etapas. Ele mostra o texto completo da metodologia v1.0 (`docs/metodologia-experimental-v1.0.md`), com um índice das seções. O texto está em português; em inglês, uma linha avisa isso.
 - A barra lateral é uma árvore. A etapa aberta lista os passos dela, cada um com um ícone de estado: concluído (círculo com marca), pendente (círculo vazio), precisa de revisão (exclamação), aguarda uma etapa anterior (ampulheta) e passo aberto (ponto cheio, numa linha destacada). Uma etapa fechada mostra só o nome e o estado. Um clique nela abre o primeiro passo não concluído.
-- As etapas seguem uma ordem. Enquanto uma etapa não está concluída, uma etapa posterior não aparece como concluída: ela mostra "aguarda a etapa N" na linha das etapas, na árvore e na tabela do item Estudo. Os arquivos e as aprovações não mudam.
+- As etapas seguem uma ordem. Enquanto uma etapa não está concluída, uma etapa posterior não aparece como concluída: ela mostra "aguarda a etapa N" na linha das etapas e na árvore. Os arquivos e as aprovações não mudam.
 - Um passo fica pendente quando uma pendência de Gate aponta para um campo dele. Um passo de Gate, de referência, de congelamento ou de campanha segue o progresso do estudo.
-- No topo, uma linha mostra as 5 etapas. Uma etapa concluída é um círculo verde com uma marca branca. A etapa aberta é um círculo azul-escuro, com o nome em negrito. Cada etapa diz o estado em palavras.
+- No topo de cada passo, uma linha mostra as 5 etapas. Uma etapa concluída é um círculo verde com uma marca branca. A etapa aberta é um círculo azul-escuro, com o nome em negrito. Cada etapa diz o estado em palavras.
 - Acima do título, a linha "Etapa 2 · Passo 3 de 5" diz onde a pessoa está. Abaixo do título, uma frase diz o que fazer.
 - Um passo começa com um resumo fechado ("Resumo: …"). O resumo mostra, em pares "campo: valor", o que os passos anteriores definiram.
 - Cada campo mostra só o nome. Um campo obrigatório termina com "*"; um campo opcional termina com "(opcional)". O núcleo diz quais campos são obrigatórios: são os campos que a checagem do Gate exige.
@@ -175,7 +212,7 @@ O app divide cada etapa da metodologia em passos curtos. Cada passo mostra só o
 - No fim do passo, "Voltar" abre o passo anterior. "Salvar e seguir" salva só os campos deste passo e abre o próximo, se os campos obrigatórios do passo estão preenchidos. Se falta algum, nada é salvo, o passo continua aberto, e o app diz o que falta, ao lado de cada campo e acima dos botões. "Salvar rascunho" salva sem essa conferência e não troca de passo. Os outros campos da seção ficam como estão. Um passo sem campos mostra "Seguir".
 - Uma pendência aparece em palavras, sem código: "Orçamento: falta preencher a unidade de custo." O código do item, a seção da metodologia e um detalhe técnico, quando existe, ficam no (?) da pendência. Nenhuma mensagem técnica do sistema aparece na tela.
 - O endereço da página guarda o estudo aberto (`?estudo=`) e o passo aberto (`?passo=`). Um recarregamento da página mantém os dois.
-- O seletor "Idioma", na barra lateral, troca a interface entre português e inglês. Os arquivos gerados (A1–A5) ficam em português.
+- O seletor "Idioma" troca a interface entre português e inglês. Ele fica na barra lateral; sem estudo aberto, fica no topo da tela Início. Os arquivos gerados (A1–A5) ficam em português.
 - Uma troca de passo descarta as mudanças não salvas. Enquanto o passo tem mudança não salva, a barra lateral e o fim do passo mostram um aviso.
 - O endereço da página também aceita a Ajuda numa seção: `?passo=help&secao=7.1`.
 - Uma ação irreversível fica numa linha âmbar: aprovar um Gate, congelar o contrato, rodar a rodada piloto e rodar a campanha principal. À esquerda ficam a confirmação e uma frase sobre o que a ação grava. À direita fica o botão. O botão só age com a confirmação marcada.
@@ -188,26 +225,27 @@ Para mudar os passos, edite só `src/sandbox_aero/study_app/substeps.py`. Esse a
 
 Este roteiro usa o estudo de demonstração (`examples/estudo-demonstracao.json`). Ele percorre a metodologia inteira, e a execução leva menos de 1 minuto.
 
-1. **Estudo:** clique em "Copiar o estudo de demonstração". O app copia o estudo para uma pasta nova em `outputs/estudos/` e abre a cópia.
-2. **Estudo:** leia o progresso. Clique em "Ir para 1.5 Gate 1 · perfil suficiente". Os passos 1.1 a 1.4 já estão concluídos. As etapas 2 e 3 já estão preenchidas, mas aguardam a etapa 1 até a aprovação do Gate 1.
-3. **1.5 Gate 1:** na linha âmbar, marque a confirmação e digite o seu nome. Clique em "Aprovar Gate 1".
-4. **2.5 Conjunto de comparação e Gate 2:** na barra lateral, clique em "2. Classificar os métodos". Aprove o Gate 2 da mesma forma.
-5. **3.7 Conferência prévia:** leia os valores derivados e os itens do contrato (U01–U28). A demonstração não pede edição.
-6. **4.1 Referência r:** clique em "Rodar referência" e espere cerca de 5 s. Clique em "Usar este r".
-7. **4.2 Gate 3:** clique em "Seguir". Aprove o Gate 3 na linha âmbar.
-8. **4.3 Congelamento do contrato:** marque a confirmação. Clique em "Congelar".
-9. **4.5 Campanha principal:** marque a confirmação. Clique em "Rodar campanha principal" e espere cerca de 15 s.
-10. **5.1 Avaliar a campanha principal:** clique em "Rodar avaliação" e espere cerca de 2 s.
-11. **5.2 Declaração de adequação:** clique em "Gerar registro (A4) e declaração (A5)".
-12. **5.2 Declaração de adequação:** leia a declaração de adequação. Abra "Arquivos do registro" para ler ou baixar os 4 arquivos.
+1. **Início:** clique no cartão "Copiar um exemplo".
+2. **Escolher:** o cartão "Estudo de demonstração" já está escolhido. O nome da cópia é um nome livre, por exemplo `estudo-demonstracao`. Clique em "Continuar".
+3. **Confirmar:** clique em "Copiar exemplo". O app copia o estudo para uma pasta nova em `outputs/estudos/` e abre o passo 1.5 Gate 1 · perfil suficiente. Os passos 1.1 a 1.4 já estão concluídos. As etapas 2 e 3 já estão preenchidas, mas aguardam a etapa 1 até a aprovação do Gate 1.
+4. **1.5 Gate 1:** na linha âmbar, marque a confirmação e digite o seu nome. Clique em "Aprovar Gate 1".
+5. **2.5 Conjunto de comparação e Gate 2:** na barra lateral, clique em "2. Classificar os métodos". Aprove o Gate 2 da mesma forma.
+6. **3.7 Conferência prévia:** leia os valores derivados e os itens do contrato (U01–U28). A demonstração não pede edição.
+7. **4.1 Referência r:** clique em "Rodar referência" e espere cerca de 5 s. Clique em "Usar este r".
+8. **4.2 Gate 3:** clique em "Seguir". Aprove o Gate 3 na linha âmbar.
+9. **4.3 Congelamento do contrato:** marque a confirmação. Clique em "Congelar".
+10. **4.5 Campanha principal:** marque a confirmação. Clique em "Rodar campanha principal" e espere cerca de 15 s.
+11. **5.1 Avaliar a campanha principal:** clique em "Rodar avaliação" e espere cerca de 2 s.
+12. **5.2 Declaração de adequação:** clique em "Gerar registro (A4) e declaração (A5)".
+13. **5.2 Declaração de adequação:** leia a declaração de adequação. Abra "Arquivos do registro" para ler ou baixar os 4 arquivos.
 
-Cada cópia do estudo de demonstração recebe uma pasta nova. Para repetir o roteiro, clique de novo em "Copiar o estudo de demonstração".
+Cada cópia do estudo de demonstração recebe uma pasta nova. Para repetir o roteiro, clique no logo HaltSim e copie o exemplo de novo.
 
 ### Fluxo geral do plano completo
 
 Use este fluxo para um estudo próprio:
 
-1. **Estudo:** copie o estudo de demonstração, ou abra "Outras opções". Lá, abra um estudo pela pasta, crie um estudo vazio ou copie um exemplo. Com um estudo aberto, o item Estudo mostra os passos concluídos de cada etapa e o próximo passo.
+1. **Início:** comece um estudo novo, copie um exemplo ou abra outro estudo. O caminho guiado pede uma decisão por tela. Para voltar a um estudo, use o cartão "Continuar de onde parou".
 2. **Etapa 1:** preencha o perfil da campanha (A1) nos passos 1.1 a 1.4. No passo 1.5, confira as pendências do Gate 1 e aprove com o seu nome.
 3. **Etapa 2:** no passo 2.1, inclua uma ficha por método e escolha a ficha em edição. Preencha a ficha nos passos 2.2 a 2.4. Repita para cada ficha. No passo 2.5, confira o conjunto de comparação e aprove o Gate 2.
 4. **Etapa 3:** preencha o contrato de evidência (A3) nos passos 3.1 a 3.6. No passo 3.7, confira os valores derivados, os itens U01–U28 e as pendências.
@@ -265,7 +303,7 @@ Dois registros de estudo prontos ficam em `examples/`:
 Dois testes lentos rodam a execução de verdade e ficam fora da suíte padrão (marca `slow`):
 
 - `tests/study/test_protocol_runs.py`: referência, campanha, rodada piloto e avaliação do estudo de demonstração, pelo adaptador de processos (cerca de 30 s).
-- `tests/study_app/test_end_to_end.py`: o plano completo do estudo de demonstração, só pela interface e pela árvore da barra lateral, do item Estudo ao passo 5.2 (cerca de 30 s). Ele termina com o A5 gerado.
+- `tests/study_app/test_end_to_end.py`: o plano completo do estudo de demonstração, só pela interface e pela árvore da barra lateral, da tela Início (caminho "Copiar um exemplo") ao passo 5.2 (cerca de 30 s). Ele termina com o A5 gerado.
 
 Para rodar os testes lentos:
 
@@ -287,6 +325,8 @@ uv run pytest -m slow -q tests/study_app/test_end_to_end.py
 | Uma aprovação aparece como inválida | A seção aprovada mudou depois da aprovação | Confira e aprove o Gate de novo |
 | A campanha principal está bloqueada | O registro mudou depois do congelamento, por exemplo depois de uma rodada piloto | Registre a mudança no U27, aprove o Gate 3 de novo e congele numa pasta nova no passo 4.3 Congelamento do contrato |
 | O estado de uma rodada não muda | O passo só se atualiza sozinho enquanto a rodada roda | Recarregue a página |
+| O cartão "Continuar de onde parou" não aparece | A pasta de trabalho não tem estudo legível | Comece um estudo novo ou copie um exemplo |
+| Um estudo da árvore mostra "Este estudo não pode ser lido." | O `estudo.json` está danificado ou é de um esquema antigo (antes de 09/11/2026) | Copie um exemplo ou crie um estudo novo |
 | O app não abre em `localhost:8501` | Outro processo usa a porta 8501 | Use o endereço "Local URL" que o terminal mostra, feche o outro app ou rode com `--server.port 8502` |
 | Na primeira execução, o terminal pede um e-mail | É uma pergunta do próprio Streamlit | Pressione Enter, ou rode com `--server.headless true` |
 
