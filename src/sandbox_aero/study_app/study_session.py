@@ -83,7 +83,7 @@ def open_study() -> Study | None:
     """The open study, read from disk; None, with a visible message, if there is none."""
     folder = open_folder()
     if folder is None:
-        st.info(t("session.no_study", title=navigation.name(navigation.STUDY)))
+        st.info(t("session.no_study", title=navigation.name(navigation.HOME)))
         return None
     try:
         return read_study(folder)

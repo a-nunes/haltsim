@@ -1,9 +1,9 @@
 """The sidebar tree of stages and sub-steps, and the stage stepper on top of the page.
 
-The tree shows the study item, then each stage (Etapa) by number and name. The stage of
-the open sub-step is open: its sub-steps show their number, name and state icon, and the
-open one sits on a highlighted row. Any other stage shows only its heading and its state;
-a click opens its first sub-step that is not done. Each icon has its own shape (check,
+The tree shows the start item (Início), then each stage (Etapa) by number and name. The
+stage of the open sub-step is open: its sub-steps show their number, name and state icon,
+and the open one sits on a highlighted row. Any other stage shows only its heading and its
+state; a click opens its first sub-step that is not done. Each icon has its own shape (check,
 dot, ring, exclamation, hourglass), and the tooltip names the state, so color is never the
 only cue. A done stage after a stage that is not done waits for it ("aguarda a etapa N"):
 the cascade of the core decides it; the approvals do not change.
@@ -77,7 +77,7 @@ def sidebar_tree(
     """
     sidebar = st.sidebar.container(key="hs-tree")
     with sidebar:
-        _row(navigation.STUDY, navigation.name(navigation.STUDY), current, DONE, waits_for)
+        _row(navigation.HOME, navigation.name(navigation.HOME), current, DONE, waits_for)
         open_stage = navigation.stage_of(current)
         for stage in substeps.STAGES:
             number = stage.number
@@ -154,7 +154,7 @@ def _row(key: str, text: str, current: str, state: str | None, waits_for: int | 
         st.button(
             text,
             key=f"nav-{_css(key)}",
-            icon=None if key == navigation.STUDY else ICONS[shown],
+            icon=None if key == navigation.HOME else ICONS[shown],
             type="tertiary",
             help=help,
             on_click=navigation.go_to,

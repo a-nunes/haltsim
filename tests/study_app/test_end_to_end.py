@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from sandbox_aero.study import protocol_freeze
 from sandbox_aero.study.adequacy import RECOMMENDED_ACTION
-from sandbox_aero.study_app import navigation, study_screen
+from sandbox_aero.study_app import navigation
 from sandbox_aero.study_app.formatting import demoted_headings
 from sandbox_aero.study_app.jobs import job_status
 
@@ -75,23 +75,24 @@ def a5_states(markdown):
 
 
 @pytest.mark.slow
-def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
-    tmp_path, monkeypatch
-):
+def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(work, monkeypatch):
     """Real reference, campaign and evaluation (about 30 s); run with `-m slow`."""
 
     def clean_tree():  # the freeze needs a clean Git tree (U22)
         return {"revision": "0123abc", "status_porcelain": "", "source_sha256": {}}
 
     monkeypatch.setattr(protocol_freeze, "code_provenance", clean_tree)
-    monkeypatch.setattr(study_screen, "WORK_FOLDER", tmp_path / "estudos")
-    folder = tmp_path / "estudos" / "estudo-demonstracao"
+    folder = work / "estudo-demonstracao"
     logs = folder / "logs"
     app = AppTest.from_file(str(MAIN), default_timeout=60).run()
 
-    # 1. Study screen: copy the demonstration study into a new work folder.
-    by_label(app.button, "Copiar o estudo de demonstração").click().run()
+    # 1. Start screen: the guided path copies the demonstration study into the work folder.
+    by_label(app.button, "Copiar um exemplo").click().run()
+    by_label(app.button, "Continuar").click().run()  # the demonstration study is chosen
+    by_label(app.button, "Copiar exemplo").click().run()
+    assert not app.exception
     assert app.session_state["study_dir"] == str(folder)
+    assert app.session_state["substep"] == "profile.gate"  # its first sub-step not done
 
     # 2. Gates 1 and 2: check and approve.
     go(app, "profile.gate")

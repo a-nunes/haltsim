@@ -58,7 +58,7 @@ def _with_body(section: Section, lines: list[str]) -> Section:
 
 
 def render() -> None:
-    back = st.session_state.get(navigation.HELP_FROM, navigation.STUDY)
+    back = st.session_state.get(navigation.HELP_FROM, navigation.HOME)
     navigation.go_button(
         back,
         t("help.back", title=navigation.label(back)),

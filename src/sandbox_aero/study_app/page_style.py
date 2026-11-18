@@ -2,9 +2,9 @@
 
 The theme in ``.streamlit/config.toml`` colors the Streamlit widgets. This module adds what
 the theme does not reach: the measure of prose, the text selection, the focus ring, the
-sidebar tree, the stage stepper, the form card with its field dividers, the summary
-table and the amber confirmation row of an irreversible action. The colors repeat the
-theme palette (palette B, chosen by the author on 10/11/2026).
+sidebar tree, the stage stepper, the start screen and its guided path, the form card with
+its field dividers, the summary table and the amber confirmation row of an irreversible
+action. The colors repeat the theme palette (palette B, chosen by the author on 10/11/2026).
 """
 
 import base64
@@ -16,9 +16,28 @@ from streamlit.delta_generator import DeltaGenerator
 
 IRREVERSIBLE_PREFIX = "irreversible-"  # key prefix of the amber block of an action
 CONFIRMATION_COLUMNS = (5, 2)  # statement on the left, button on the right
-HOME_KEY = "hs-home"  # the logo button that opens the study screen
+HOME_KEY = "hs-home"  # the logo button that opens the start screen
 _LOGO = Path(__file__).parent / "assets" / "haltsim-logo.svg"
 _LOGO_URI = "data:image/svg+xml;base64," + base64.b64encode(_LOGO.read_bytes()).decode()
+# Folder icons of the study tree: one 1.75 stroke, drawn as a mask in the text color.
+_FOLDER_PATHS = {
+    "closed": '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1'
+    ' 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+    "open": '<path d="M3 17.5V6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h7.5A1.5 1.5 0 0 1 20 8.5V10"/>'
+    '<path d="M3 17.5 5.6 11a1.5 1.5 0 0 1 1.4-1h13.4a1 1 0 0 1 .9 1.4l-2.6 6.6a1.5 1.5 0 0 1-1.4'
+    ' 1H4.5A1.5 1.5 0 0 1 3 17.5z"/>',
+}
+
+
+def _icon_uri(paths: str) -> str:
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" '
+        f'stroke-width="1.75" stroke-linejoin="round">{paths}</svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+_FOLDER_URI = {name: _icon_uri(paths) for name, paths in _FOLDER_PATHS.items()}
 
 PALETTE = """
 :root{
@@ -27,6 +46,7 @@ PALETTE = """
   --hs-amber:#B7791F;--hs-amber-text:#7A4F0F;--hs-amber-bg:#FBF3E4;
   --hs-green:#1E6B3A;--hs-green-ring:#A8CDB5;
   --hs-red:#B42318;--hs-red-hover:#912018;
+  --hs-green-bg:#EEF6F1;--hs-dot:#C3CAD4;
 }"""
 
 STYLE = f"""<style>{PALETTE}
@@ -152,6 +172,99 @@ STYLE = f"""<style>{PALETTE}
 .stepper .attention .status{{color:var(--hs-amber-text)}}
 .stepper .waiting:not(.current) .number{{border-style:dashed;color:var(--hs-muted)}}
 .stepper .waiting .status{{color:var(--hs-muted)}}
+/* Start screen: a centered column with the name, the stage map and the cards. */
+.st-key-hs-topbar{{margin:-1rem 0 1.5rem}}
+.st-key-hs-topbar .stElementContainer{{width:auto}}
+.st-key-hs-start{{max-width:56rem;margin:0 auto;gap:1rem}}
+.st-key-hs-start > .stElementContainer h1{{text-align:center;font-size:3rem;line-height:1.1;
+  letter-spacing:-.02em;padding:0}}
+.st-key-hs-start > .stElementContainer [data-testid="stMarkdownContainer"] p{{
+  text-align:center;margin-inline:auto;text-wrap:balance}}
+.st-key-hs-start h2{{font-size:1.5rem;padding:1rem 0 0}}
+.hs-subtitle{{text-align:center;font-size:1.375rem;color:var(--hs-muted);margin:-.75rem 0 0}}
+.hs-stage-map{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;
+  max-width:44rem;margin:.25rem auto .75rem;padding:0}}
+.hs-stage-map li{{position:relative;display:flex;flex-direction:column;align-items:center;
+  text-align:center;margin:0;padding:0 .25rem}}
+.hs-stage-map li + li::before{{content:"";position:absolute;top:.875rem;height:1px;
+  left:calc(-50% + 1.125rem);right:calc(50% + 1.125rem);background:var(--hs-border)}}
+.hs-stage-map .number{{width:1.75rem;height:1.75rem;border-radius:50%;display:grid;
+  place-items:center;font-size:.8125rem;color:var(--hs-muted);background:var(--hs-surface);
+  border:1px solid var(--hs-border)}}
+.hs-stage-map .name{{margin-top:.375rem;font-size:.75rem;line-height:1.3;color:var(--hs-muted);
+  text-wrap:balance}}
+
+/* "Continuar de onde parou": pale green card, green heading, the study name in bold. */
+.st-key-hs-resume{{background:var(--hs-green-bg);border:1px solid var(--hs-green);
+  border-radius:.75rem;padding:1.25rem 1.5rem}}
+.st-key-hs-resume h2{{font-size:1.125rem!important;color:var(--hs-green);padding:0!important}}
+.st-key-hs-resume [data-testid="stMarkdownContainer"] p{{text-align:left!important}}
+.st-key-hs-resume strong{{font-size:1.375rem;color:var(--hs-text)}}
+.st-key-hs-resume [data-testid="stCaptionContainer"] p{{color:var(--hs-text);font-size:.9375rem}}
+.hs-dots{{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}}
+.hs-dot-row{{display:inline-flex;gap:.375rem}}
+.hs-dot{{width:.75rem;height:.75rem;border-radius:50%;background:var(--hs-dot)}}
+.hs-dot.done{{background:var(--hs-green)}}
+.hs-dot.current{{background:var(--hs-ink)}}
+.hs-dots-text{{font-size:.875rem;color:var(--hs-muted)}}
+
+/* Action cards: icon, title and one sentence; the title button covers the whole card. */
+[class*="st-key-hs-action-"]{{position:relative;gap:.25rem;padding:1.25rem;
+  transition:border-color .15s ease-out,background-color .15s ease-out}}
+[class*="st-key-hs-action-"]:hover{{border-color:var(--hs-ink);background:var(--hs-surface)}}
+[class*="st-key-hs-action-"]:focus-within{{outline:2px solid var(--hs-ink);outline-offset:2px}}
+[class*="st-key-hs-action-"] :is(.stElementContainer,.stButton,
+  [data-testid="stTooltipHoverTarget"],button){{position:static}}
+[class*="st-key-hs-action-"] button::after{{content:"";position:absolute;inset:0}}
+[class*="st-key-hs-action-"] button:focus-visible{{outline:none!important}}
+[class*="st-key-hs-action-"] button{{padding:0;min-height:0;justify-content:flex-start}}
+[class*="st-key-hs-action-"] button p{{font-size:1.0625rem;font-weight:600;color:var(--hs-text);
+  text-align:left}}
+[class*="st-key-hs-action-"] [role="img"]{{font-size:2rem;color:var(--hs-ink)}}
+[class*="st-key-hs-action-"] [data-testid="stCaptionContainer"] p{{color:var(--hs-muted)}}
+.st-key-hs-help-link button p{{color:var(--hs-ink);text-decoration:underline;
+  text-underline-offset:.2em}}
+
+/* Guided path: three connected steps, the folder tree and the example choice. */
+.hs-path{{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  list-style:none;margin:0 0 1.5rem;padding:0;gap:.5rem 0}}
+.hs-path li{{display:flex;align-items:center;gap:.5rem;margin:0}}
+.hs-path li + li::before{{content:"";width:clamp(1rem,6vw,4rem);height:1px;
+  background:var(--hs-border);margin:0 .75rem}}
+.hs-path .number{{box-sizing:border-box;width:2rem;height:2rem;border-radius:50%;display:grid;
+  place-items:center;font-size:.875rem;font-weight:600;background:#fff;color:var(--hs-muted);
+  border:1px solid var(--hs-ring)}}
+.hs-path .number .check{{width:.4375rem;height:.8125rem;margin-top:-.1875rem;border:solid #fff;
+  border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}}
+.hs-path .done .number{{background:var(--hs-green);border-color:var(--hs-green)}}
+.hs-path .current .number{{background:var(--hs-ink);border-color:var(--hs-ink);color:#fff}}
+.hs-path .text{{display:flex;flex-direction:column;line-height:1.25}}
+.hs-path .name{{font-size:.875rem;color:var(--hs-muted)}}
+.hs-path .current .name{{font-weight:700;color:var(--hs-text)}}
+.hs-path .status{{font-size:.75rem;color:var(--hs-green)}}
+.hs-path .status:empty{{display:none}}
+.st-key-hs-path-footer{{margin-top:1.5rem}}
+.st-key-hs-folder-tree{{gap:.25rem;padding:1rem 1.25rem}}
+.hs-tree-root{{display:flex;align-items:center;gap:.5rem;margin:0;font-size:1rem}}
+.hs-folder{{display:inline-block;width:1.375rem;height:1.375rem;flex:none;
+  background:var(--hs-ink);-webkit-mask:url("{_FOLDER_URI["closed"]}") center/contain no-repeat;
+  mask:url("{_FOLDER_URI["closed"]}") center/contain no-repeat}}
+.hs-folder.open{{-webkit-mask-image:url("{_FOLDER_URI["open"]}");
+  mask-image:url("{_FOLDER_URI["open"]}")}}
+.st-key-hs-tree-studies{{margin-left:.6875rem;padding-left:1.25rem;gap:.125rem;
+  border-left:1px solid var(--hs-border)}}
+[class*="st-key-hs-study-"]{{position:relative;padding:.375rem .5rem;border-radius:.375rem}}
+[class*="st-key-hs-study-"]::before{{content:"";position:absolute;left:-1.25rem;top:50%;
+  width:1rem;height:1px;background:var(--hs-border)}}
+[class*="st-key-hs-study-"]:hover{{background:var(--hs-surface)}}
+[class*="st-key-hs-study-chosen-"],[class*="st-key-hs-study-chosen-"]:hover{{
+  background:var(--hs-row)}}
+.hs-study{{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem 1rem}}
+.hs-study-name{{font-size:1rem;min-width:13rem;overflow-wrap:anywhere}}
+.hs-changed{{font-size:.875rem;color:var(--hs-muted);margin-left:auto}}
+[class*="st-key-hs-example-"]{{padding:1rem 1.25rem}}
+[class*="st-key-hs-example-chosen-"]{{border-color:var(--hs-ink)!important;
+  box-shadow:0 0 0 1px var(--hs-ink)}}
 </style>"""
 
 

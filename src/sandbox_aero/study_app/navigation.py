@@ -1,6 +1,6 @@
-"""Order and names of the study item and the sub-steps, grouped by stage (Etapa).
+"""Order and names of the start item and the sub-steps, grouped by stage (Etapa).
 
-The study item comes before the stages; then come the sub-steps of ``substeps.STAGES``, in
+The start item (Início) comes before the stages; then come the sub-steps of ``substeps.STAGES``, in
 order. The Help item (the methodology text) sits outside the order. The open item lives
 in the session under ``SUBSTEP_KEY`` and in the page address (``?passo=``), so a page
 reload keeps it. Every function reads the map at call time, so a regrouped map changes
@@ -18,7 +18,8 @@ from sandbox_aero.study_app.substeps import SubStep
 
 SUBSTEP_KEY = "substep"
 SUBSTEP_QUERY = "passo"  # page address parameter with the open sub-step
-STUDY = "study"
+HOME = "home"  # the start screen: resume a study or start the guided path
+START_PATH = "start.path"  # state of the guided path of the start screen
 HELP = "help"  # the methodology text; outside the order of the sub-steps
 HELP_FROM = "help.from"  # the item open before Help, for its back button
 
@@ -40,17 +41,17 @@ def all_substeps() -> tuple[SubStep, ...]:
 
 
 def order() -> tuple[str, ...]:
-    """The study item, then every sub-step key, in the order of the methodology."""
-    return (STUDY, *(step.key for step in all_substeps()))
+    """The start item, then every sub-step key, in the order of the methodology."""
+    return (HOME, *(step.key for step in all_substeps()))
 
 
 def substep(key: str) -> SubStep | None:
-    """The sub-step of ``key``; ``None`` for the study item."""
+    """The sub-step of ``key``; ``None`` for the start item and Help."""
     return next((step for step in all_substeps() if step.key == key), None)
 
 
 def stage_of(key: str) -> int | None:
-    """Stage (Etapa) number of a sub-step; ``None`` for the study item."""
+    """Stage (Etapa) number of a sub-step; ``None`` for the start item."""
     for stage in substeps.STAGES:
         if any(step.key == key for step in stage.substeps):
             return stage.number
@@ -73,9 +74,9 @@ def number(key: str) -> str:
 
 
 def name(key: str) -> str:
-    """Name of a sub-step or of the study item, without its number."""
+    """Name of a sub-step or of the start item, without its number."""
     step = substep(key)
-    return t("screen.study") if step is None else t(step.name)
+    return t("screen.home") if step is None else t(step.name)
 
 
 def label(key: str) -> str:
@@ -105,12 +106,12 @@ def stage_label(number: int) -> str:
 
 
 def current() -> str:
-    """The open sub-step: from the session, else from the page address, else the study."""
+    """The open sub-step: from the session, else from the page address, else the start."""
     valid = (*order(), HELP)
     key = st.session_state.get(SUBSTEP_KEY)
     if key not in valid:
         key = st.query_params.get(SUBSTEP_QUERY)
-        key = key if key in valid else STUDY
+        key = key if key in valid else HOME
         st.session_state[SUBSTEP_KEY] = key
     if st.query_params.get(SUBSTEP_QUERY) != key:
         st.query_params[SUBSTEP_QUERY] = key
@@ -127,10 +128,14 @@ def neighbors(key: str) -> tuple[str | None, str | None]:
 
 
 def go_to(key: str) -> None:
-    """Open ``key`` on the next run; a button callback or a step before ``st.rerun``."""
+    """Open ``key`` on the next run; a button callback or a step before ``st.rerun``.
+
+    Any move leaves the guided path, so the start item opens on the start screen again.
+    """
     if key == HELP and st.session_state.get(SUBSTEP_KEY) != HELP:
-        st.session_state[HELP_FROM] = st.session_state.get(SUBSTEP_KEY, STUDY)
+        st.session_state[HELP_FROM] = st.session_state.get(SUBSTEP_KEY, HOME)
     st.session_state[SUBSTEP_KEY] = key
+    st.session_state.pop(START_PATH, None)
     st.session_state.pop(MISSING_SHOWN, None)
 
 

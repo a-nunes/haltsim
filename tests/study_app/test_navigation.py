@@ -52,26 +52,35 @@ def stepper(app):
     return html
 
 
-def test_app_opens_on_the_study_item_with_the_app_name():
+def test_app_opens_on_the_start_item_with_the_app_name():
     app = AppTest.from_file(str(MAIN)).run()
     assert not app.exception
-    assert not app.sidebar.title  # the logo carries the name; one h1 per page
-    assert any(button.label == "HaltSim" for button in app.sidebar.button)
-    assert len(app.title) == 1 and app.main.title[0].value == "Estudo"
+    assert app.session_state["substep"] == "home"
+    assert any(button.label == "HaltSim" for button in app.main.button)  # the logo
+    assert len(app.title) == 1 and app.main.title[0].value == "HaltSim"
 
 
-def test_the_haltsim_logo_goes_back_to_the_study_screen(demo):
+def test_without_an_open_study_a_sub_step_address_opens_the_start_screen():
+    app = AppTest.from_file(str(MAIN))
+    app.query_params["passo"] = "cards.parameters"
+    app.run()
+    assert not app.exception
+    assert app.session_state["substep"] == "home"
+    assert app.query_params["passo"] == "home"
+
+
+def test_the_haltsim_logo_goes_back_to_the_start_screen(demo):
     app = app_at("cards.parameters", demo)
     next(button for button in app.sidebar.button if button.key == "hs-home").click().run()
     assert not app.exception
-    assert app.main.title[0].value == "Estudo"
+    assert app.main.title[0].value == "HaltSim"
 
 
 def test_the_tree_opens_the_stage_of_the_open_sub_step_and_closes_the_others(demo):
     app = app_at("cards.parameters", demo)
     assert not app.exception
     labels = [button.label for button in app.sidebar.button if button.key != "hs-home"]
-    assert labels[:2] == ["Estudo", "1. Caracterizar a campanha"]
+    assert labels[:2] == ["Início", "1. Caracterizar a campanha"]
     assert labels[2:7] == [
         "2.1 Fichas dos métodos",
         "2.2 Identificação, papel e objetivo",
@@ -91,7 +100,7 @@ def test_the_tree_opens_the_stage_of_the_open_sub_step_and_closes_the_others(dem
 
 
 def test_a_closed_stage_opens_its_first_sub_step_that_is_not_done(demo):
-    app = app_at("study", demo)
+    app = app_at("home", demo)
     by_key(app.sidebar.button, "nav-stage-1").click().run()
     assert not app.exception
     # The demonstration profile is filled in; only Gate 1 waits for its approval.
@@ -101,14 +110,15 @@ def test_a_closed_stage_opens_its_first_sub_step_that_is_not_done(demo):
 
 
 def test_back_and_forward_walk_the_sub_steps_in_order(demo):
-    app = app_at("study", demo)
-    by_key(app.main.button, "nav.next").click().run()
+    app = app_at("profile.decision", demo)
     assert app.main.title[0].value == "Decisão apoiada, estimando e unidade amostral"
     by_key(app.main.button, "nav.save_next").click().run()  # nothing changed; it moves on
     assert app.session_state["substep"] == "profile.condition"
     by_key(app.main.button, "nav.back").click().run()
     assert not app.exception
     assert app.session_state["substep"] == "profile.decision"
+    by_key(app.main.button, "nav.back").click().run()  # the first sub-step goes to Início
+    assert app.session_state["substep"] == "home"
 
 
 def test_english_shows_the_sub_step_names_in_english(demo):
@@ -204,14 +214,11 @@ def test_the_stepper_shows_a_done_stage_as_a_closed_check_with_its_state_in_word
 
 def test_a_done_stage_after_an_open_stage_waits_for_it_everywhere(demo):
     """Gate 1 of the demonstration waits for its approval: stage 3 is done but waits."""
-    app = app_at("study", demo)
+    app = app_at("profile.decision", demo)
     assert not app.exception
     stage_3 = stepper(app).split("<li ")[3]
     assert stage_3.startswith('class="stage waiting"')
     assert '<span class="status">aguarda a etapa 1</span>' in stage_3
-    table = app.table[0].value.set_index("Etapa")
-    assert table.loc["3. Preparar o contrato", "Situação"] == "aguarda a etapa 1"
-    assert table.loc["3. Preparar o contrato", "Passos concluídos"] == "0 de 7"
     assert "aguarda a etapa 1" in [c.value for c in app.sidebar.caption]
     approvals = load_approvals(demo / APPROVALS_FILE)
     assert approvals == {}  # the cascade changes no approval

@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 import pytest
@@ -18,9 +17,7 @@ from sandbox_aero.study.protocol_registry import (
     REGISTRY_FILE,
     create_study,
     load_registry,
-    new_registry,
 )
-from sandbox_aero.study_app import study_screen
 
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
@@ -53,79 +50,6 @@ def unmarked(label):
 
 def texts(elements):
     return [element.value for element in elements]
-
-
-@pytest.fixture
-def work(tmp_path, monkeypatch):
-    """Work folder of the study screen inside ``tmp_path``, never in ``outputs/``."""
-    folder = tmp_path / "estudos"
-    monkeypatch.setattr(study_screen, "WORK_FOLDER", folder)
-    return folder
-
-
-def test_demo_copy_takes_a_free_folder_and_points_to_the_campaign_profile(work):
-    taken = work / "estudo-demonstracao"
-    create_study(new_registry(), taken)
-    app = app_at("study")
-    by_label(app.button, "Copiar o estudo de demonstração").click().run()
-    assert not app.exception
-    folder = work / "estudo-demonstracao-2"
-    assert load_registry(taken / REGISTRY_FILE) == new_registry()  # nothing overwritten
-    assert load_registry(folder / REGISTRY_FILE) == load_registry(DEMO)
-    assert app.session_state["study_dir"] == str(folder)
-    assert any("Estudo criado: estudo-demonstracao-2." in text for text in texts(app.success))
-    done = app.table[0].value.set_index("Etapa")["Passos concluídos"]
-    assert done["1. Caracterizar a campanha"] == "4 de 5"  # Gate 1 waits for its approval
-    assert done["3. Preparar o contrato"] == "0 de 7"  # done, but it waits for stage 1
-    next_step = "Próximo passo: 1.5 Gate 1 · perfil suficiente (Etapa 1"
-    assert any(next_step in text for text in texts(app.info))
-    by_label(app.button, "Ir para 1.5 Gate 1 · perfil suficiente").click().run()
-    assert app.session_state["substep"] == "profile.gate"
-
-
-def test_the_study_list_opens_a_study_that_a_reload_keeps_and_close_clears(work):
-    for name in ("alfa", "beta"):
-        create_study(new_registry(), work / name)
-    app = app_at("study")
-    by_label(app.button, "beta").click().run()
-    assert app.session_state["study_dir"] == str(work / "beta")
-    reloaded = AppTest.from_file(str(MAIN), default_timeout=30)
-    reloaded.query_params.update(app.query_params)  # a page reload keeps only the address
-    reloaded.session_state["substep"] = "study"
-    reloaded.run()
-    assert reloaded.session_state["study_dir"] == str(work / "beta")
-    assert "Estudo aberto: beta" in texts(reloaded.header)
-    by_label(reloaded.button, "Fechar estudo").click().run()
-    assert not reloaded.exception
-    assert "study_dir" not in reloaded.session_state
-    assert "estudo" not in reloaded.query_params
-    assert any("Estudo fechado: beta." in text for text in texts(reloaded.success))
-
-
-def test_t0_creates_an_empty_study_and_refuses_an_existing_folder(tmp_path, work):
-    folder = tmp_path / "novo"
-    app = app_at("study")
-    by_label(app.text_input, "Pasta nova").set_value(str(folder))
-    by_label(app.button, "Criar estudo vazio").click().run()
-    assert load_registry(folder / REGISTRY_FILE) == new_registry()
-    by_label(app.text_input, "Pasta nova").set_value(str(folder))
-    by_label(app.button, "Criar estudo vazio").click().run()
-    assert not app.exception
-    assert any("já existe" in text for text in texts(app.error))
-
-
-def test_t0_open_of_a_registry_with_an_unknown_key_says_why_in_plain_words(tmp_path, work):
-    registry = new_registry()
-    registry["a1"]["chave_extra"] = 1
-    (tmp_path / REGISTRY_FILE).write_text(json.dumps(registry), encoding="utf-8")
-    app = app_at("study")
-    by_label(app.text_input, "Pasta do estudo").set_value(str(tmp_path))
-    by_label(app.button, "Abrir").click().run()
-    assert not app.exception
-    (error,) = texts(app.error)
-    assert "não pode ser lido" in error and "estudo.json" in error
-    assert "chave_extra" not in error and "unknown key" not in error  # no technical text
-    assert "study_dir" not in app.session_state
 
 
 def test_t1_of_an_open_study_with_invalid_json_shows_the_error(tmp_path):
