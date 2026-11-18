@@ -102,7 +102,7 @@ def _close(name: str) -> None:
 
 def _action_card(path: str) -> None:
     """An icon, a title and one sentence; the whole card is the button of its title."""
-    with st.container(key=f"hs-action-{path}", border=True):
+    with st.container(key=f"hs-action-{path}", border=True, height="stretch"):
         st.markdown(f":material/{start_path.ICONS[path]}:")
         st.button(
             t(f"start.action.{path}.title"),

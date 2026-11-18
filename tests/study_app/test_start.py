@@ -208,3 +208,14 @@ def test_the_language_stays_when_a_study_opens_from_the_entry_screen(work):
     assert app.session_state["study_dir"] == str(work / "alfa")
     assert app.session_state["language"] == "en"
     assert texts(app.main.title) == ["Supported decision, estimand and sampling unit"]
+
+
+def test_an_open_study_that_cannot_be_read_shows_why_and_can_be_closed(work):
+    (work / "quebrado").mkdir(parents=True)
+    (work / "quebrado" / REGISTRY_FILE).write_text("{", encoding="utf-8")
+    app = app_at("home", work / "quebrado")
+    assert not app.exception
+    assert any("não pode ser lido" in text for text in texts(app.main.error))
+    assert "start.resume" not in [b.key for b in app.button]
+    click(app, "start.close")
+    assert "study_dir" not in app.session_state
