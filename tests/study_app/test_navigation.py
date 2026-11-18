@@ -56,14 +56,21 @@ def test_app_opens_on_the_study_item_with_the_app_name():
     app = AppTest.from_file(str(MAIN)).run()
     assert not app.exception
     assert not app.sidebar.title  # the logo carries the name; one h1 per page
-    assert any(">HaltSim</p>" in html.value for html in app.sidebar.html)
+    assert any(button.label == "HaltSim" for button in app.sidebar.button)
     assert len(app.title) == 1 and app.main.title[0].value == "Estudo"
+
+
+def test_the_haltsim_logo_goes_back_to_the_study_screen(demo):
+    app = app_at("cards.parameters", demo)
+    next(button for button in app.sidebar.button if button.key == "hs-home").click().run()
+    assert not app.exception
+    assert app.main.title[0].value == "Estudo"
 
 
 def test_the_tree_opens_the_stage_of_the_open_sub_step_and_closes_the_others(demo):
     app = app_at("cards.parameters", demo)
     assert not app.exception
-    labels = [button.label for button in app.sidebar.button]
+    labels = [button.label for button in app.sidebar.button if button.key != "hs-home"]
     assert labels[:2] == ["Estudo", "1. Caracterizar a campanha"]
     assert labels[2:7] == [
         "2.1 Fichas dos métodos",
@@ -155,7 +162,7 @@ def test_a_regrouped_map_changes_the_navigation_and_the_fields_with_no_screen_ed
     monkeypatch.setattr(substeps, "STAGES", regrouped)
     app = app_at("profile.all_but_budget", demo)
     assert not app.exception
-    labels = [button.label for button in app.sidebar.button]
+    labels = [button.label for button in app.sidebar.button if button.key != "hs-home"]
     assert labels[1:3] == ["1.1 Perfil da campanha", "1.2 Orçamento, teto e limites de domínio"]
     assert app.main.caption[0].value == "Etapa 1 · Passo 1 de 2"
     assert field_names(app) == ["Meta de qualidade", "Decisão apoiada"]  # the order of the map

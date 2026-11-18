@@ -7,13 +7,18 @@ table and the amber confirmation row of an irreversible action. The colors repea
 theme palette (palette B, chosen by the author on 10/11/2026).
 """
 
+import base64
 import json
+from pathlib import Path
 
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 IRREVERSIBLE_PREFIX = "irreversible-"  # key prefix of the amber block of an action
 CONFIRMATION_COLUMNS = (5, 2)  # statement on the left, button on the right
+HOME_KEY = "hs-home"  # the logo button that opens the study screen
+_LOGO = Path(__file__).parent / "assets" / "haltsim-logo.svg"
+_LOGO_URI = "data:image/svg+xml;base64," + base64.b64encode(_LOGO.read_bytes()).decode()
 
 PALETTE = """
 :root{
@@ -27,6 +32,11 @@ PALETTE = """
 STYLE = f"""<style>{PALETTE}
 .hs-sr-only{{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;
   clip:rect(0 0 0 0);white-space:nowrap}}
+/* The logo is a button: its label stays for screen readers, the image shows the name. */
+.st-key-hs-home .stButton button{{width:13rem;height:3rem;justify-content:flex-start;
+  border:0;background:url("{_LOGO_URI}") left center/auto 2.25rem no-repeat;
+  color:transparent;padding:0}}
+.st-key-hs-home .stButton button:hover{{background-color:transparent;opacity:.85}}
 ::selection{{background:var(--hs-selection);color:var(--hs-text)}}
 .stMainBlockContainer{{max-width:76rem;padding-top:2.5rem}}
 [data-testid="stMarkdownContainer"] :is(p,li),

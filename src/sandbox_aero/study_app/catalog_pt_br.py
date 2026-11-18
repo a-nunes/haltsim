@@ -9,6 +9,7 @@ MESSAGES = {
     "nav.open_study": "Estudo aberto: {name}",
     "nav.unreadable": "O estudo aberto não pode ser lido. O item Estudo mostra o erro.",
     "nav.back": "Voltar",
+    "nav.home": "HaltSim",
     "nav.unsaved": (
         "Este passo tem mudanças não salvas. Salve antes de trocar de passo. A troca de passo"
         " descarta as mudanças."

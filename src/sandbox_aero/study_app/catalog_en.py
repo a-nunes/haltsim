@@ -13,6 +13,7 @@ MESSAGES = {
     "nav.open_study": "Open study: {name}",
     "nav.unreadable": "The open study cannot be read. The Study item shows the error.",
     "nav.back": "Back",
+    "nav.home": "HaltSim",
     "nav.unsaved": (
         "This step has unsaved changes. Save them before you change steps. A step change "
         "loses them."

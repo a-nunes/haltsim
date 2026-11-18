@@ -1,6 +1,5 @@
 """Composition root of the methodology assistant: sidebar tree, stepper and sub-step."""
 
-from html import escape
 from pathlib import Path
 
 import streamlit as st
@@ -56,9 +55,9 @@ def main() -> None:
         page_title=f"{t('app.name')} · {t('app.subtitle')}", page_icon=str(ICON), layout="wide"
     )
     page_style.apply_style()
-    st.logo(str(LOGO), icon_image=str(ICON), size="large")
-    # The logo image carries the name; this text gives it to a screen reader.
-    st.sidebar.html(f'<p class="hs-sr-only">{escape(t("app.name"))}</p>')
+    # The logo opens the study screen; its label names the app for a screen reader.
+    with st.sidebar:
+        navigation.go_button(navigation.STUDY, t("nav.home"), key=page_style.HOME_KEY)
     st.sidebar.caption(t("app.subtitle"))
     language_from_address()
     st.sidebar.segmented_control(
