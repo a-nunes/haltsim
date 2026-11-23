@@ -295,7 +295,7 @@ Use uma pasta de trabalho fora do Git, por exemplo `outputs/estudos/<nome>/`. As
 Dois registros de estudo prontos ficam em `examples/`:
 
 - `estudo-cenario-01.json` reproduz o estudo da dissertação. A exportação do A3 é igual a `methodology/fuel-route/a3-campanha-principal-config.json`, sem a chave `status`. Os campos descritivos do A2 apontam para `a2-candidatos.md`.
-- `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-inspired e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para o passo 4.1 Referência r calcular.
+- `estudo-demonstracao.json` é um estudo pequeno: condição nominal, 4 métodos (C03, Naive, AsaPy-i e orçamento fixo), `n_max` de 150 e 200 campanhas. A referência `r` fica vazia, para o passo 4.1 Referência r calcular.
 - Tempo do plano completo de demonstração, medido em 25/10/2026 nesta máquina com os comandos `study-*`: cerca de 18 s. A referência leva 4,5 s (43.594 execuções), a campanha 11,6 s (65.954 execuções) e a avaliação 1,5 s.
 
 ### Testes lentos
@@ -325,6 +325,7 @@ uv run pytest -m slow -q tests/study_app/test_end_to_end.py
 | Uma aprovação aparece como inválida | A seção aprovada mudou depois da aprovação | Confira e aprove o Gate de novo |
 | A campanha principal está bloqueada | O registro mudou depois do congelamento, por exemplo depois de uma rodada piloto | Registre a mudança no U27, aprove o Gate 3 de novo e congele numa pasta nova no passo 4.3 Congelamento do contrato |
 | O estado de uma rodada não muda | O passo só se atualiza sozinho enquanto a rodada roda | Recarregue a página |
+| O botão de rodar está apagado e a tela diz "Espere o fim de …" | Outro processo do mesmo tipo ainda roda neste estudo | Espere o fim. O botão volta quando o processo termina; isso evita uma rodada duplicada |
 | O quadro "Continuar de onde parou" não aparece | A pasta de trabalho não tem estudo legível | Comece um estudo novo ou copie um exemplo |
 | Um estudo da árvore mostra "Este estudo não pode ser lido." | O `estudo.json` está danificado ou é de um esquema antigo (antes de 09/11/2026) | Copie um exemplo ou crie um estudo novo |
 | O app não abre em `localhost:8501` | Outro processo usa a porta 8501 | Use o endereço "Local URL" que o terminal mostra, feche o outro app ou rode com `--server.port 8502` |
