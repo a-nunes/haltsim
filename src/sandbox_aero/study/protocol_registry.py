@@ -124,6 +124,26 @@ def create_study(registry: Mapping[str, Any], folder: Path) -> Path:
     return save_registry(registry, folder / REGISTRY_FILE)
 
 
+def study_folders_in(work_folder: Path) -> tuple[Path, ...]:
+    """Subfolders of ``work_folder`` that hold a registry, by name; none if it is missing."""
+    if not work_folder.is_dir():
+        return ()
+    return tuple(sorted(p.parent for p in work_folder.glob(f"*/{REGISTRY_FILE}")))
+
+
+def free_study_folder(work_folder: Path, name: str) -> Path:
+    """First unused folder ``name``, ``name-2``, ``name-3``... in ``work_folder``.
+
+    A study never takes an existing folder, so a new copy never overwrites an earlier one.
+    """
+    folder = work_folder / name
+    number = 2
+    while folder.exists():
+        folder = work_folder / f"{name}-{number}"
+        number += 1
+    return folder
+
+
 def export_a3_config(registry: Mapping[str, Any]) -> dict[str, Any]:
     """Execution configuration of the ``study-*`` commands (context §5.3).
 
@@ -219,7 +239,7 @@ def card_label(card: Mapping[str, Any], number: int) -> str:
     identifier = card.get("identifier")
     if isinstance(identifier, dict) and (identifier.get("label") or identifier.get("name")):
         return identifier.get("label") or identifier["name"]
-    return f"Cartão {number}"
+    return f"Ficha {number}"
 
 
 def _is_excluded(card: Mapping[str, Any]) -> bool:

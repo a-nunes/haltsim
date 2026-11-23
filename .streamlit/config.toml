@@ -1,6 +1,42 @@
 # Local prototype without login: serve only this machine and send no usage statistics.
 [server]
 address = "localhost"
+# A person using the app does not need reload on code change; watching the source tree
+# also fails when the system inotify limit is reached.
+fileWatcherType = "none"
 
 [browser]
 gatherUsageStats = false
+
+# The toolbar keeps only what a person running the methodology needs (no Deploy button).
+[client]
+toolbarMode = "minimal"
+
+# Palette B, chosen by the author on 10/11/2026: ink blue for actions, amber for
+# irreversible steps. Every text color passes WCAG AA on its background.
+[theme]
+base = "light"
+primaryColor = "#1F3A5F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F4F7"
+textColor = "#14213D"
+linkColor = "#1F3A5F"
+borderColor = "#D5DAE1"
+codeTextColor = "#14213D"
+codeBackgroundColor = "#F2F4F7"
+orangeColor = "#B7791F"
+orangeTextColor = "#7A4F0F"
+orangeBackgroundColor = "#FBF3E4"
+yellowTextColor = "#7A4F0F"
+yellowBackgroundColor = "#FBF3E4"
+greenTextColor = "#1E6B3A"
+redTextColor = "#9B2C2C"
+blueTextColor = "#1F3A5F"
+grayTextColor = "#4A5568"
+baseRadius = "0.5rem"
+headingFontSizes = ["2rem", "1.5rem", "1.25rem", "1.125rem"]
+headingFontWeights = [700, 600, 600, 600]
+
+[theme.sidebar]
+backgroundColor = "#F2F4F7"
+secondaryBackgroundColor = "#E6EAF0"

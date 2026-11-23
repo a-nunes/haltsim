@@ -8,29 +8,45 @@ from streamlit.testing.v1 import AppTest
 
 from sandbox_aero.study import protocol_freeze
 from sandbox_aero.study.adequacy import RECOMMENDED_ACTION
+from sandbox_aero.study_app import navigation
+from sandbox_aero.study_app.formatting import demoted_headings
 from sandbox_aero.study_app.jobs import job_status
 
 ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
+SUBSTEP_STAGES = {step.key: navigation.stage_of(step.key) for step in navigation.all_substeps()}
 
 
 def by_label(widgets, label):
-    return next(widget for widget in widgets if widget.label == label)
+    """The widget named ``label``; a required (*) or optional mark is left out."""
+    return next(widget for widget in widgets if unmarked(widget.label) == label)
+
+
+def unmarked(label):
+    return label.removesuffix(" *").removesuffix(" (opcional)").removesuffix(" (optional)")
 
 
 def texts(elements):
     return [element.value for element in elements]
 
 
-def go(app, screen):
-    app.sidebar.radio[0].set_value(screen).run()
+def go(app, substep):
+    """Open a sub-step from the sidebar tree: its row, or the heading of its closed stage."""
+    rows = {button.key: button for button in app.sidebar.button}
+    row = rows.get("nav-" + substep.replace(".", "-"))
+    if row is None:
+        stage = SUBSTEP_STAGES[substep]
+        rows[f"nav-stage-{stage}"].click().run()
+        rows = {button.key: button for button in app.sidebar.button}
+        row = rows["nav-" + substep.replace(".", "-")]
+    row.click().run()
     assert not app.exception
-    assert app.main.title[0].value == screen
+    assert app.session_state["substep"] == substep
 
 
 def approve(app, gate):
-    by_label(app.button, f"Conferir Gate {gate}").click().run()
     assert any(f"O Gate {gate} tem 0 pendências" in text for text in texts(app.success))
+    next(box for box in app.checkbox if box.label.startswith("Confirmo a aprovação")).check()
     by_label(app.text_input, "Nome de quem aprova").set_value("Teste")
     by_label(app.button, f"Aprovar Gate {gate}").click().run()
     assert not app.exception
@@ -59,57 +75,63 @@ def a5_states(markdown):
 
 
 @pytest.mark.slow
-def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
-    tmp_path, monkeypatch
-):
+def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(work, monkeypatch):
     """Real reference, campaign and evaluation (about 30 s); run with `-m slow`."""
 
     def clean_tree():  # the freeze needs a clean Git tree (U22)
         return {"revision": "0123abc", "status_porcelain": "", "source_sha256": {}}
 
     monkeypatch.setattr(protocol_freeze, "code_provenance", clean_tree)
-    folder = tmp_path / "estudos" / "demonstracao"
+    folder = work / "estudo-demonstracao"
     logs = folder / "logs"
     app = AppTest.from_file(str(MAIN), default_timeout=60).run()
 
-    # 1. T0: copy the example into a new work folder.
-    by_label(app.text_input, "Pasta de trabalho nova").set_value(str(folder))
+    # 1. Start screen: the guided path copies the demonstration study into the work folder.
+    by_label(app.button, "Copiar um exemplo").click().run()
+    by_label(app.button, "Continuar").click().run()  # the demonstration study is chosen
     by_label(app.button, "Copiar exemplo").click().run()
+    assert not app.exception
     assert app.session_state["study_dir"] == str(folder)
+    assert app.session_state["substep"] == "profile.gate"  # its first sub-step not done
 
     # 2. Gates 1 and 2: check and approve.
-    go(app, "T1 Perfil")
+    go(app, "profile.gate")
     approve(app, 1)
-    go(app, "T2 Fichas")
+    go(app, "cards.gate")
     approve(app, 2)
-    go(app, "T3 Contrato")
 
-    # 3. T4: run the reference and use r; 4. approve Gate 3.
-    go(app, "T4 Referência e Gate 3")
+    # 3. Stage 4: run the reference and use r; approve Gate 3.
+    go(app, "reference.r")
     by_label(app.button, "Rodar referência").click().run()
     finish(app, logs, "referencia-ref-1")
     by_label(app.button, "Usar este r").click().run()
     assert any("Todas as condições têm r" in text for text in texts(app.success))
+    go(app, "reference.gate")
     approve(app, 3)
 
-    # 5. T5: freeze the A3.
-    go(app, "T5 Congelamento")
+    # 4. Freeze the A3.
+    go(app, "freeze")
+    app.checkbox[0].check().run()
     by_label(app.button, "Congelar").click().run()
     assert any("congelado em" in text for text in texts(app.success))
 
-    # 6. T6: main campaign, then its evaluation.
-    go(app, "T6 Execução")
+    # 5. Main campaign.
+    go(app, "campaign.main")
+    app.checkbox[0].check().run()
     by_label(app.button, "Rodar campanha principal").click().run()
     finish(app, logs, "rodada-campanha-1")
+
+    # 6. Stage 5: evaluate the main campaign, then generate and read the A5.
+    go(app, "results.evaluate")
     by_label(app.button, "Rodar avaliação").click().run()
     finish(app, logs, "avaliacao-avaliacao-1")
-
-    # 7. T7: generate and read the A5.
-    go(app, "T7 Resultados")
-    by_label(app.button, "Gerar A4 e A5").click().run()
+    go(app, "results.declaration")
+    by_label(app.button, "Gerar registro (A4) e declaração (A5)").click().run()
     assert not app.exception
     a5 = (folder / "relatorios" / "avaliacao-1" / "a5.md").read_text(encoding="utf-8")
     states = a5_states(a5)
     assert set(states) == {"C03", "Naive", "AsaPy-inspired"}  # Fixed stays in the A4 only
     assert set(states.values()) <= set(RECOMMENDED_ACTION)
-    assert a5.strip() in texts(app.markdown)  # the A5 tab shows the file
+    # The A5 tab shows the file, its headings one level under the declaration (h2).
+    assert demoted_headings(a5, 2).strip() in texts(app.markdown)
+    assert any(text.startswith("Seleção condicional:") for text in texts(app.success))

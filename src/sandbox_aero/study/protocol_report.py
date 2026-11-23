@@ -66,8 +66,8 @@ OUTCOME = {
     INCONCLUSIVE: "inconclusivo",
 }
 REQUIREMENT = {
-    "S1": "S1 (taxa de conclusão)",
-    "S2": "S2 (incerteza declarada)",
+    "S1": "Taxa de conclusão (S1)",
+    "S2": "Incerteza declarada (S2)",
     "accuracy": "Exatidão",
 }
 STATE_WORD = {
@@ -245,7 +245,7 @@ def _check_frozen_a3(inputs: ReportInputs) -> None:
     )
     if differences:
         _block(
-            f"A configuração da rodada ({CONFIG_SNAPSHOT}) difere do A3 congelado "
+            f"A configuração da rodada ({CONFIG_SNAPSHOT}) difere do contrato congelado "
             f"({FROZEN_CONFIG}) em: {', '.join(differences)}."
         )
     if inputs.frozen_config_sha256 != inputs.frozen_manifest["files"][FROZEN_CONFIG]:
@@ -386,7 +386,7 @@ def render_a4(inputs: ReportInputs, *, generated_on: str) -> str:
     )
     frozen = inputs.frozen_manifest
     out = [
-        f"# A4: resultados (contrato `{s['protocol_version']}`, rascunho gerado)",
+        f"# Registro de resultados (A4): contrato `{s['protocol_version']}`, rascunho gerado",
         "",
         "Rascunho gerado pelo HaltSim. O autor revisa o texto. Os números vêm só dos arquivos "
         "listados abaixo.",
@@ -395,8 +395,8 @@ def render_a4(inputs: ReportInputs, *, generated_on: str) -> str:
         "|---|---|",
         f"| Data da geração | {generated_on} |",
         f"| Versão do contrato | `{s['protocol_version']}` |",
-        f"| A3 congelado | `{frozen['version']}`, em `{inputs.frozen_dir}`; SHA-256 do A3 "
-        f"`{frozen['a3_sha256']}` (confere) |",
+        f"| Contrato congelado (A3) | `{frozen['version']}`, em `{inputs.frozen_dir}`; "
+        f"SHA-256 do A3 `{frozen['a3_sha256']}` (confere) |",
         f"| Rodada | `{inputs.run_dir}` (status `{run['status']}`) |",
         f"| Avaliação | `{inputs.evaluation_dir}` (concluída em {em['completed_at']}) |",
         f"| Revisão do código na rodada | `{run['code']['revision']}` ({_tree(run['code'])}) |",
@@ -433,7 +433,7 @@ def render_a4(inputs: ReportInputs, *, generated_on: str) -> str:
         "",
         f"- Erro registrado no manifesto da rodada: {run.get('error') or 'nenhum'}.",
         f"- Combinações tecnicamente inválidas: {', '.join(invalid) or 'nenhuma'}.",
-        "- Desvios do protocolo: **lacuna**. O autor registra aqui.",
+        "- Desvios do contrato: **lacuna**. O autor registra aqui.",
         "",
         "## 4. Resumo interpretativo",
         "",
@@ -619,7 +619,7 @@ def _method_table(m: Mapping[str, Any], n: int, fixed: str) -> list[str]:
 def _status_note(status: str) -> str:
     if status == COMPLETED_STATUS:
         return ""
-    return ", falha no S1" if status in STATISTICAL_STATUSES else ", investigação T"
+    return ", falha no S1" if status in STATISTICAL_STATUSES else ", verificações técnicas"
 
 
 # --- A5 ---------------------------------------------------------------------------------
@@ -636,14 +636,14 @@ def render_a5(inputs: ReportInputs, *, generated_on: str) -> str:
     fixed = inputs.labels.get(FIXED_BUDGET_METHOD)
     transfer = inputs.protocol.get("transfer_limits") or "**lacuna**: o U24 está vazio."
     out = [
-        f"# A5: declarações condicionais (contrato `{s['protocol_version']}`, rascunho gerado)",
+        f"# Declaração de adequação (A5): contrato `{s['protocol_version']}`, rascunho gerado",
         "",
         f"Contrato: `{s['protocol_version']}`. Gerado em {generated_on} a partir de "
         f"`{inputs.evaluation_dir}`. Uma declaração por candidato elegível e condição.",
         "",
         "## Campos comuns",
         "",
-        f"- Perfil da campanha: A1 do A3 congelado `{inputs.frozen_manifest['version']}` "
+        f"- Perfil da campanha: A1 do contrato congelado `{inputs.frozen_manifest['version']}` "
         f"(`a1.md` em `{inputs.frozen_dir}`).",
         "- Objetivo terminal: semi-largura alvo "
         f"`d = {_num(s['rules']['relative_precision'])} · r` da média.",
@@ -688,6 +688,59 @@ def a5_overview(summary: Mapping[str, Any]) -> str:
         if m["a5"]["limitations"]
     ]
     return "\n".join([*_a5_table(summary), "", "Ressalvas:", "", *(caveats or ["- nenhuma."])])
+
+
+@dataclass(frozen=True)
+class CandidateVerdict:
+    """A5 declaration of one candidate in one condition, as a screen shows it.
+
+    ``state`` is the A5 state, or the reason when no A5 is emitted (for example,
+    ``technically_invalid``). ``requirements`` maps S1, S2 and accuracy to their outcome
+    (``meets``, ``meets_with_tolerance``, ``fails``, ``inconclusive``); an excluded method
+    has none.
+    """
+
+    label: str
+    state: str
+    selected: bool
+    tolerance_caveat: bool
+    limitations: tuple[str, ...]
+    requirements: dict[str, str]
+
+
+@dataclass(frozen=True)
+class ConditionVerdict:
+    """Conditional selection and candidate declarations of one condition."""
+
+    condition: str
+    winners: tuple[str, ...]  # labels of the selected candidates
+    adequate: tuple[str, ...]  # labels of the adequate candidates
+    candidates: tuple[CandidateVerdict, ...]
+
+
+def a5_verdict(summary: Mapping[str, Any]) -> tuple[ConditionVerdict, ...]:
+    """The A5 declarations of an evaluation in structured form: the same states, winners
+    and caveats as the A5 table, for a screen that shows them in its own language."""
+    labels = _labels(summary)
+    verdicts = []
+    for c in summary["conditions"]:
+        winners = tuple(labels[name] for name in c["selection"]["winners"])
+        candidates = tuple(
+            CandidateVerdict(
+                label=m["label"],
+                state=m["a5"]["state"] or m["a5"]["reason"],
+                selected=m["label"] in winners,
+                tolerance_caveat=TOLERANCE_CAVEAT in m["a5"]["limitations"],
+                limitations=tuple(m["a5"]["limitations"]),
+                requirements={
+                    name: entry["outcome"] for name, entry in m.get("requirements", {}).items()
+                },
+            )
+            for m in _a5_candidates(c)
+        )
+        adequate = tuple(v.label for v in candidates if v.state == ADEQUATE)
+        verdicts.append(ConditionVerdict(c["condition"], winners, adequate, candidates))
+    return tuple(verdicts)
 
 
 def _a5_table(summary: Mapping[str, Any]) -> list[str]:
@@ -815,7 +868,7 @@ def render_expectations(inputs: ReportInputs) -> str:
         f"# Expectativas prévias contra o resultado (U26, contrato "
         f"`{inputs.summary['protocol_version']}`, rascunho gerado)",
         "",
-        f"Fonte das expectativas: U26 do A3 congelado `{inputs.frozen_manifest['version']}`, "
+        f"Fonte das expectativas: U26 do contrato congelado `{inputs.frozen_manifest['version']}`, "
         "registrado antes da rodada. Errar uma expectativa não é falha.",
         "",
         "- O registro guarda cada expectativa em texto, sem regra de leitura. A coluna "

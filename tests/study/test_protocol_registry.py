@@ -9,11 +9,13 @@ from sandbox_aero.study.protocol_registry import (
     a3_hash,
     create_study,
     export_a3_config,
+    free_study_folder,
     load_registry,
     new_card,
     new_registry,
     save_registry,
     section_hash,
+    study_folders_in,
 )
 from sandbox_aero.study.protocol_schema import A1_FIELDS, CARD_FIELDS, PROTOCOL_FIELDS
 
@@ -215,3 +217,14 @@ def test_create_study_writes_the_registry_in_a_new_folder_and_refuses_an_existin
     with pytest.raises(ValueError, match="unknown key extra"):
         create_study({**new_registry(), "extra": 1}, tmp_path / "invalido")
     assert not (tmp_path / "invalido").exists()  # an invalid registry leaves no folder
+
+
+def test_a_new_study_folder_takes_the_first_free_name_and_the_list_shows_only_studies(tmp_path):
+    work = tmp_path / "estudos"
+    assert study_folders_in(work) == ()
+    assert free_study_folder(work, "demo") == work / "demo"
+    create_study(new_registry(), free_study_folder(work, "demo"))
+    create_study(new_registry(), free_study_folder(work, "demo"))
+    (work / "demo-3").mkdir()  # a folder without a registry is not a study, but it is taken
+    assert free_study_folder(work, "demo") == work / "demo-4"
+    assert study_folders_in(work) == (work / "demo", work / "demo-2")

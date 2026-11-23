@@ -13,9 +13,16 @@ from sandbox_aero.study.protocol_gates import (
     inconclusive_possible,
     max_band_width,
     meets_campaign_count_rule,
+    required_fields,
     stable_campaign_count,
 )
-from sandbox_aero.study.protocol_registry import export_a3_config, load_registry, new_registry
+from sandbox_aero.study.protocol_registry import (
+    export_a3_config,
+    load_registry,
+    new_card,
+    new_registry,
+)
+from sandbox_aero.study.protocol_schema import MISSING, PROTOCOL_FIELDS, Artifact, SettingGap
 from sandbox_aero.study.requirement_rules import RateRequirement
 
 ROOT = Path(__file__).parents[2]
@@ -86,8 +93,19 @@ def test_gate1_without_cost_unit_reports_g1_08_with_the_v1_0_section(scenario_01
     (pending,) = check_gate1(scenario_01)
 
     assert pending.item == "G1.08"
-    assert pending.message.startswith("A1.07:") and "Unidade de custo" in pending.message
+    assert pending.message == "Orçamento: falta preencher a unidade de custo."  # no item code
     assert pending.section == "§8, §7.1"
+    assert pending.field == "A1.07"  # the field that clears the pending
+
+
+def test_each_gate_1_and_gate_2_pending_names_the_field_that_clears_it():
+    registry = new_registry()
+    registry["a2"]["metodos"] = [new_card()]
+    pendings = (*check_gate1(registry), *check_gate2(registry))
+    a1_ids = {f"A1.{n:02d}" for n in range(1, 10)}
+    card_ids = {f"A2.{n:02d}" for n in range(1, 11)}
+    assert {pending.field for pending in check_gate1(registry)} <= a1_ids
+    assert all(pending.field in a1_ids | card_ids for pending in pendings)
 
 
 def test_gate1_reports_the_budget_when_n_min_exceeds_n_max_or_the_batch_is_empty(scenario_01):
@@ -96,7 +114,8 @@ def test_gate1_reports_the_budget_when_n_min_exceeds_n_max_or_the_batch_is_empty
     pendings = check_gate1(scenario_01)
 
     assert items(pendings) == ["G1.07", "G1.07"]
-    assert "n_min (400)" in pendings[0].message and "n_max (300)" in pendings[0].message
+    assert "tamanho mínimo (400)" in pendings[0].message
+    assert "teto de execuções (300)" in pendings[0].message
     assert "lote" in pendings[1].message
 
 
@@ -204,16 +223,49 @@ def test_gate3_invalid_method_parameter_reports_u06_with_the_prepare_methods_mes
     pendings = check_gate3(scenario_01)
 
     assert items(pendings) == ["U06", "U06", "U06"]  # one per condition
-    assert all(str(error.value) in p.message and p.message.startswith("C03") for p in pendings)
+    assert all(p.message.startswith("C03") and p.field == "A2.04" for p in pendings)
+    # The technical text stays apart from the message, for the expert.
+    assert all(str(error.value) not in p.message and str(error.value) in p.detail for p in pendings)
 
 
-def test_gate3_invalid_configuration_reports_the_original_error(scenario_01):
+def test_gate3_names_a_missing_method_parameter_before_building_the_procedure(scenario_01):
+    del card(scenario_01, "C03")["parameters"]["pilot_size"]
+
+    (pending,) = [p for p in check_gate3(scenario_01) if p.item == "U06"]
+
+    assert pending.message == "C03: faltam parâmetros do método (pilot_size)."
+    assert pending.gaps == (SettingGap("parameters", "pilot_size", MISSING, "C03"),)
+
+
+def test_gate3_incomplete_configuration_names_each_gap_without_a_technical_error(scenario_01):
     del scenario_01["a3"]["execucao"]["scenario"]
 
     (pending,) = check_gate3(scenario_01)
 
-    assert pending.item == "A3"
-    assert "KeyError" in pending.message and "scenario" in pending.message
+    assert (pending.item, pending.field) == ("A3", "scenario")
+    assert "Error" not in pending.message and not pending.detail
+    assert SettingGap("scenario", "altitude_range_ft", MISSING) in pending.gaps
+
+
+def test_gate3_refused_value_gives_a_plain_message_and_keeps_the_detail_apart(scenario_01):
+    scenario_01["a3"]["execucao"]["requirements"]["S1"]["tolerance"] = 0.99  # above the target
+
+    (pending,) = check_gate3(scenario_01)
+
+    assert pending.message.startswith("O HaltSim recusou um valor da configuração")
+    assert "tolerance must not exceed target" in pending.detail
+
+
+def test_required_fields_follow_the_gate_checks(scenario_01):
+    assert required_fields(Artifact.A1, {}) == {f"A1.{n:02d}" for n in range(1, 10)}
+    sheet = card(scenario_01, "C03")
+    eligible = required_fields(Artifact.A2, sheet)
+    assert eligible == {"A2.01", "A2.02", "A2.03", "A2.04", "A2.05", "A2.06"}
+    assert "A2.05" not in required_fields(Artifact.A2, {**sheet, "eligible_for_a5": False})
+    assert not {"A2.07", "A2.08", "A2.09", "A2.10"} & eligible  # descriptive fields
+    assert required_fields(Artifact.A3, {}) == {spec.id for spec in PROTOCOL_FIELDS}
+    # The required set is what the checks report on an empty registry.
+    assert {p.field for p in check_gate1(new_registry())} == required_fields(Artifact.A1, {})
 
 
 def test_gate3_reports_expectation_adverse_assumption_and_reused_seed(scenario_01):

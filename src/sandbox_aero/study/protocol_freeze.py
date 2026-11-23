@@ -76,20 +76,25 @@ def approve(
         "gate": gate,
         "approver": approver.strip(),
         "approved_at": utc_now(),
-        "section_hash": section_hash(registry, GATE_SECTIONS[gate]),
+        "section_hash": gate_section_hash(registry, gate),
     }
     return {**approvals, str(gate): record}
+
+
+def gate_section_hash(registry: Mapping[str, Any], gate: int) -> str:
+    """SHA-256 of the section that an approval of ``gate`` signs, as ``approve`` records it."""
+    return section_hash(registry, GATE_SECTIONS[gate])
 
 
 def approval_status(registry: Mapping[str, Any], approvals: Mapping[str, Any]) -> dict[int, str]:
     """State of each Gate approval: valid, invalid (its section changed) or absent."""
     status = {}
-    for gate, section in GATE_SECTIONS.items():
+    for gate in GATE_SECTIONS:
         record = approvals.get(str(gate))
         if record is None:
             status[gate] = ABSENT
         else:
-            same = record["section_hash"] == section_hash(registry, section)
+            same = record["section_hash"] == gate_section_hash(registry, gate)
             status[gate] = VALID if same else INVALID
     return status
 
@@ -171,10 +176,12 @@ def freeze(
     """
     expected = frozen_version(registry)
     if expected is None:
-        raise ValueError("Preencha a versão do protocolo (a3.execucao.protocol_version, U25).")
+        raise ValueError(
+            "Preencha a versão congelada do contrato (a3.execucao.protocol_version, U25)."
+        )
     if version != expected:
         raise ValueError(
-            f"A versão {version} difere da versão do protocolo (U25): {expected}. "
+            f"A versão {version} difere da versão congelada do contrato (U25): {expected}. "
             "O congelamento usa a versão do registro."
         )
     status = approval_status(registry, approvals)
@@ -237,8 +244,7 @@ def _refuse_pendings(registry: Mapping[str, Any], gate: int) -> None:
     if pendings:
         first = pendings[0]
         raise ValueError(
-            f"O Gate {gate} tem {len(pendings)} pendência(s). A primeira: {first.item}: "
-            f"{first.message} (v1.0 {first.section})"
+            f"O Gate {gate} tem {len(pendings)} pendência(s). A primeira: {first.message}"
         )
 
 

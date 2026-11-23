@@ -1,9 +1,11 @@
 """The open study of the session: its folder in ``st.session_state``, its files on disk.
 
-The session keeps only the folder path and screen messages. Every read goes to the
-files, which are the source of truth; a screen reads them again after it writes.
+The session keeps only the folder path and screen messages. The folder path is also in
+the page address (``?estudo=``), so a page reload keeps the study open. Every read goes to
+the files, which are the source of truth; a screen reads them again after it writes.
 """
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -12,11 +14,15 @@ import streamlit as st
 
 from sandbox_aero.study.protocol_freeze import APPROVALS_FILE, load_approvals
 from sandbox_aero.study.protocol_registry import REGISTRY_FILE, load_registry, save_registry
+from sandbox_aero.study_app import navigation
+from sandbox_aero.study_app.i18n import t
 
 STUDY_DIR = "study_dir"
+STUDY_QUERY = "estudo"  # page address parameter with the open study folder
 FLASH = "flash"
 # Errors of an unreadable study: missing file, invalid JSON, unknown key.
 READ_ERRORS = (OSError, ValueError)
+LOGGER = logging.getLogger(__name__)  # the technical text of a refusal goes to the log
 
 
 @dataclass(frozen=True)
@@ -41,21 +47,43 @@ def read_study(folder: Path) -> Study:
 
 
 def read_error(folder: Path, error: Exception) -> str:
+    """The reason in plain words; the technical text goes to the log, not to the screen."""
     if isinstance(error, FileNotFoundError):
-        return f"A pasta {folder} não tem o arquivo {REGISTRY_FILE}."
-    return f"Não foi possível ler o estudo em {folder}: {error}"
+        return t("session.no_registry", folder=folder, file=REGISTRY_FILE)
+    LOGGER.warning("study %s unreadable: %r", folder, error)
+    return t("session.unreadable", folder=folder, file=REGISTRY_FILE)
 
 
 def open_folder() -> Path | None:
+    """Folder of the open study; after a page reload it comes back from the page address."""
     folder = st.session_state.get(STUDY_DIR)
-    return Path(folder) if folder else None
+    if not folder:
+        folder = st.query_params.get(STUDY_QUERY)
+        if not folder:
+            return None
+        st.session_state[STUDY_DIR] = folder
+    if st.query_params.get(STUDY_QUERY) != folder:
+        st.query_params[STUDY_QUERY] = folder
+    return Path(folder)
+
+
+def set_open_folder(folder: Path) -> None:
+    """Make ``folder`` the open study of the session and of the page address."""
+    path = str(folder.expanduser().absolute())
+    st.session_state[STUDY_DIR] = path
+    st.query_params[STUDY_QUERY] = path
+
+
+def close_study() -> None:
+    st.session_state.pop(STUDY_DIR, None)
+    st.query_params.pop(STUDY_QUERY, None)
 
 
 def open_study() -> Study | None:
     """The open study, read from disk; None, with a visible message, if there is none."""
     folder = open_folder()
     if folder is None:
-        st.info("Nenhum estudo aberto. Abra, crie ou copie um estudo na tela T0 Estudo.")
+        st.info(t("session.no_study", title=navigation.name(navigation.HOME)))
         return None
     try:
         return read_study(folder)
@@ -69,15 +97,21 @@ def save_section(study: Study, section: str, values: dict[str, Any]) -> bool:
     try:
         save_registry({**study.registry, section: values}, study.registry_path)
     except ValueError as error:
-        st.error(f"O registro não foi salvo: {error}")
+        LOGGER.warning("registry section %s refused: %r", section, error)
+        st.error(t("session.not_saved"))
         return False
     return True
 
 
 def flash(message: str) -> None:
     """Keep a success message for the next run and run the app again from the files."""
-    st.session_state[FLASH] = message
+    keep_flash(message)
     st.rerun()
+
+
+def keep_flash(message: str) -> None:
+    """Keep a success message for the run that follows a button callback."""
+    st.session_state[FLASH] = message
 
 
 def show_flash() -> None:

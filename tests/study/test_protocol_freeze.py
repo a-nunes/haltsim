@@ -13,6 +13,7 @@ from sandbox_aero.study.protocol_freeze import (
     approve,
     artifact_markdown,
     freeze,
+    gate_section_hash,
     load_approvals,
     save_approvals,
 )
@@ -68,6 +69,7 @@ def test_approving_gate_1_records_the_approver_the_date_and_the_a1_hash(registry
     assert record["approver"] == "Teste" and record["gate"] == 1
     assert datetime.fromisoformat(record["approved_at"]).tzinfo is not None
     assert record["section_hash"] == section_hash(registry, "a1")
+    assert record["section_hash"] == gate_section_hash(registry, 1)
     assert approval_status(registry, approvals) == {1: VALID, 2: ABSENT, 3: ABSENT}
 
 
@@ -94,7 +96,7 @@ def test_a_gate_with_a_pending_is_refused_with_the_first_pending(registry):
 
     with pytest.raises(ValueError, match="pendência") as refusal:
         approve(registry, {}, 1, approver="Teste")
-    assert first.item in str(refusal.value) and first.message in str(refusal.value)
+    assert first.message in str(refusal.value) and first.item not in str(refusal.value)
 
 
 def test_an_approval_needs_a_name(registry):
@@ -157,10 +159,12 @@ def test_scenario_01_freeze_writes_the_frozen_config_markdown_and_manifest(
 def test_the_freeze_version_is_the_protocol_version_of_the_registry(tmp_path, registry, clean_tree):
     approvals = approve_all(registry)
 
-    with pytest.raises(ValueError, match=f"difere da versão do protocolo \\(U25\\): {VERSION}"):
+    with pytest.raises(
+        ValueError, match=f"difere da versão congelada do contrato \\(U25\\): {VERSION}"
+    ):
         freeze(registry, approvals, out_dir=tmp_path / "v1", version="v1")
     registry["a3"]["execucao"]["protocol_version"] = " "
-    with pytest.raises(ValueError, match="Preencha a versão do protocolo"):
+    with pytest.raises(ValueError, match="Preencha a versão congelada do contrato"):
         freeze(registry, approvals, out_dir=tmp_path / "v1", version=" ")
     assert not (tmp_path / "v1").exists()
 
@@ -235,5 +239,5 @@ def test_freeze_rechecks_gate_3_after_a_new_gate_2_approval(tmp_path, registry, 
     card["identifier"]["label"] += "-novo"  # its U26 expectation is now missing
     approvals = approve(registry, approvals, 2, approver="Teste")
 
-    with pytest.raises(ValueError, match="O Gate 3 tem .* U26"):
+    with pytest.raises(ValueError, match="O Gate 3 tem .* falta a expectativa prévia"):
         freeze(registry, approvals, out_dir=tmp_path / "v1", version=VERSION)

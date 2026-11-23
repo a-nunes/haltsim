@@ -18,6 +18,10 @@ _WRAPPER = 'f=$1; shift; "$@"; code=$?; echo "$code" > "$f.tmp" && mv "$f.tmp" "
 TAIL_LINES = 20
 
 
+class InvalidJobName(ValueError):
+    """A job name that is not a plain file name; the screen states it in its language."""
+
+
 @dataclass(frozen=True)
 class JobStatus:
     """``exit_code`` is ``None`` while running, or when the process ended without one."""
@@ -33,7 +37,7 @@ def start_job(args: Sequence[str], *, jobs_dir: Path, name: str) -> Path:
     A used job name is refused: the log is created exclusively before the process starts.
     """
     if not name or name in {".", ".."} or Path(name).name != name:
-        raise ValueError(f"Nome de processo inválido: {name!r}. Use um nome simples, sem barra.")
+        raise InvalidJobName(f"invalid job name: {name!r}; use a plain name, without a slash")
     jobs_dir.mkdir(parents=True, exist_ok=True)
     log = jobs_dir / f"{name}.log"
     with log.open("xb") as stream:

@@ -79,6 +79,7 @@ PROCEDURES: Mapping[str, tuple[type, type]] = MappingProxyType(
 METHOD_ROLES = frozenset({"candidate", "diagnostic_baseline", "fixed_budget_baseline"})
 DERIVED_HALF_WIDTH = "absolute_half_width"  # d = relative_precision * r of the condition
 FIXED_BUDGET_SIZE = "sample_count"  # n_max of the condition, for the fixed budget
+DEFAULT_SCENARIO_KIND = "route"
 
 
 @dataclass(frozen=True)
@@ -226,7 +227,7 @@ def derived_parameters(name: str) -> frozenset[str]:
 def procedure_settings(method: MethodSpec, *, n_max: int, half_width_target: float) -> Any:
     """Resolve per-condition values: ``d`` for absolute-width rules, ``n_max`` for Fixed."""
     config_class, _ = PROCEDURES[method.name]
-    parameters = dict(method.parameters)
+    parameters = dict(method.parameters or {})
     derived = derived_parameters(method.name)
     if parameters.keys() & (derived | {DERIVED_HALF_WIDTH}):
         raise ValueError(f"{method.name}: derived parameters must not be set in the config")
@@ -273,41 +274,65 @@ def parse_study_config(raw: Mapping[str, Any]) -> StudyConfig:
     )
 
 
+def scenario_kind(raw: Mapping[str, Any]) -> Any:
+    """Kind of a scenario section; a section without the key is a route (older studies)."""
+    return raw.get("kind", DEFAULT_SCENARIO_KIND)
+
+
 def _parse_scenario(
     raw: Mapping[str, Any], conditions: Sequence[Mapping[str, Any]]
 ) -> tuple[ScenarioPort, tuple[ConditionSpec, ...]]:
-    kind = raw.get("kind", "route")
-    altitude_range = SamplingRange(*raw["altitude_range_ft"])
-    speed_range = SamplingRange(*raw["speed_range_kt"])
-    if kind == "route":
-        wind = WindModelConfig(raw["wind_mean_kt"], raw["wind_standard_deviation_kt"])
-        noise = ResidualNoiseConfig(raw["noise_sigma"])
-        route = StudyScenario(
-            label=raw["label"],
-            route_distance_nm=raw["route_distance_nm"],
-            altitude_range=altitude_range,
-            speed_range=speed_range,
-            sampling_method=raw["sampling_method"],
-        )
-        return route, tuple(_parse_condition(item, wind, noise) for item in conditions)
-    if kind == "engagement":
-        scenario: ScenarioPort = EngagementScenario(
-            raw["label"], altitude_range, speed_range, raw["sampling_method"], raw["response"]
-        )
-    elif kind == "radar":
-        rcs_range = SamplingRange(*raw["rcs_range_m2"])
-        scenario = RadarScenario(
-            raw["label"], altitude_range, speed_range, rcs_range, raw["sampling_method"]
-        )
-    else:
+    kind = scenario_kind(raw)
+    if kind not in SCENARIO_PARSERS:
         raise ValueError(f"unknown scenario kind: {kind}")
-    return scenario, tuple(_parse_nominal_only(item, kind) for item in conditions)
+    return SCENARIO_PARSERS[kind](raw, conditions)
 
 
-def _parse_nominal_only(item: Mapping[str, Any], scenario_kind: str) -> ConditionSpec:
+def _ranges(raw: Mapping[str, Any]) -> tuple[SamplingRange, SamplingRange]:
+    return SamplingRange(*raw["altitude_range_ft"]), SamplingRange(*raw["speed_range_kt"])
+
+
+def _parse_route(
+    raw: Mapping[str, Any], conditions: Sequence[Mapping[str, Any]]
+) -> tuple[ScenarioPort, tuple[ConditionSpec, ...]]:
+    altitude_range, speed_range = _ranges(raw)
+    wind = WindModelConfig(raw["wind_mean_kt"], raw["wind_standard_deviation_kt"])
+    noise = ResidualNoiseConfig(raw["noise_sigma"])
+    route = StudyScenario(
+        label=raw["label"],
+        route_distance_nm=raw["route_distance_nm"],
+        altitude_range=altitude_range,
+        speed_range=speed_range,
+        sampling_method=raw["sampling_method"],
+    )
+    return route, tuple(_parse_condition(item, wind, noise) for item in conditions)
+
+
+def _parse_engagement(
+    raw: Mapping[str, Any], conditions: Sequence[Mapping[str, Any]]
+) -> tuple[ScenarioPort, tuple[ConditionSpec, ...]]:
+    altitude_range, speed_range = _ranges(raw)
+    scenario = EngagementScenario(
+        raw["label"], altitude_range, speed_range, raw["sampling_method"], raw["response"]
+    )
+    return scenario, tuple(_parse_nominal_only(item, "engagement") for item in conditions)
+
+
+def _parse_radar(
+    raw: Mapping[str, Any], conditions: Sequence[Mapping[str, Any]]
+) -> tuple[ScenarioPort, tuple[ConditionSpec, ...]]:
+    altitude_range, speed_range = _ranges(raw)
+    rcs_range = SamplingRange(*raw["rcs_range_m2"])
+    scenario = RadarScenario(
+        raw["label"], altitude_range, speed_range, rcs_range, raw["sampling_method"]
+    )
+    return scenario, tuple(_parse_nominal_only(item, "radar") for item in conditions)
+
+
+def _parse_nominal_only(item: Mapping[str, Any], kind: str) -> ConditionSpec:
     """Decision of 2026-10-30: adverse conditions exist only in the route scenario."""
     if item["model"] != {"kind": "nominal"}:
-        raise ValueError(f"scenario kind {scenario_kind} accepts only the nominal condition")
+        raise ValueError(f"scenario kind {kind} accepts only the nominal condition")
     return _condition_spec(item, None, None, {"kind": "nominal"})
 
 
@@ -362,3 +387,12 @@ def _condition_spec(
 def _positive_int(name: str, value: int, *, minimum: int = 1) -> None:
     if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
         raise ValueError(f"{name} must be an integer >= {minimum}")
+
+
+# Scenario kinds and their parsers: a new scenario kind is one explicit entry here, plus
+# its form parts in ``protocol_schema.SCENARIO_KIND_PARTS``.
+SCENARIO_PARSERS = MappingProxyType(
+    {"route": _parse_route, "engagement": _parse_engagement, "radar": _parse_radar}
+)
+# Decision of 2026-10-30: adverse conditions exist only in the route scenario.
+NOMINAL_ONLY_SCENARIOS = frozenset({"engagement", "radar"})

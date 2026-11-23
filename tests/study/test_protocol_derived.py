@@ -2,8 +2,9 @@ from pathlib import Path
 
 import pytest
 
+from sandbox_aero.study.execution_completeness import setting_gaps
 from sandbox_aero.study.protocol_derived import AFTER_REFERENCE, derived_values
-from sandbox_aero.study.protocol_gates import check_gate3, precheck_gate3
+from sandbox_aero.study.protocol_gates import CONFIG_ERRORS, check_gate3, precheck_gate3
 from sandbox_aero.study.protocol_registry import item_values, load_registry, new_registry
 from sandbox_aero.study.protocol_schema import U_ITEMS
 
@@ -27,7 +28,7 @@ def test_scenario_01_nominal_d_and_s2_bound_come_with_rule_and_inputs(scenario_0
     values = derived_values(scenario_01)
 
     d = value(values, "Semi-largura alvo d, condição nominal")
-    bound = value(values, "Régua do S2, condição nominal")
+    bound = value(values, "Limite de aceitação da incerteza declarada, condição nominal")
     assert d.value == pytest.approx(0.02 * NOMINAL_R) == pytest.approx(22.29, abs=0.01)
     assert (d.rule, d.inputs["r"]) == ("d = ε·r", NOMINAL_R)
     assert bound.value == pytest.approx(d.value * 1.02) == pytest.approx(22.74, abs=0.01)
@@ -60,7 +61,10 @@ def test_condition_without_reference_gives_d_after_the_reference_without_error()
     values = derived_values(registry)
 
     assert value(values, "Semi-largura alvo d, condição nominal").value == AFTER_REFERENCE
-    assert value(values, "Régua do S2, condição nominal").value == AFTER_REFERENCE
+    assert (
+        value(values, "Limite de aceitação da incerteza declarada, condição nominal").value
+        == AFTER_REFERENCE
+    )
 
 
 def test_precheck_leaves_out_only_the_missing_references():
@@ -72,9 +76,11 @@ def test_precheck_leaves_out_only_the_missing_references():
     assert [pending.item for pending in precheck_gate3(registry)] == ["U14"]
 
 
-def test_invalid_configuration_raises_the_error_that_gate_3_reports():
-    with pytest.raises(TypeError):
-        derived_values(new_registry())
+def test_an_incomplete_configuration_has_gaps_and_no_derived_values():
+    registry = new_registry()
+    assert setting_gaps(registry["a3"]["execucao"])  # the screen names these first
+    with pytest.raises(CONFIG_ERRORS):
+        derived_values(registry)
 
 
 def test_item_values_resolve_the_sources_and_leave_out_blank_values(scenario_01):

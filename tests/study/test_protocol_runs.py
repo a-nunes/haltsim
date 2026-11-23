@@ -18,6 +18,7 @@ from sandbox_aero.study.protocol_runs import (
     frozen_a3,
     pilot_command,
     reference_command,
+    reference_in_use,
     reference_stages,
     refuse_changed_registry,
     resume_command,
@@ -162,6 +163,9 @@ def test_fill_reference_from_summary_records_value_source_and_sha256(tmp_path, m
     missed = _write_stage(tmp_path, "preliminary", met=False)
     with pytest.raises(ValueError, match="meta"):
         fill_reference_from_summary(registry, "nominal", missed)
+    assert not reference_in_use(registry, "nominal", summary)
+    assert reference_in_use(filled, "nominal", summary)
+    assert not reference_in_use(filled, "nominal", missed)  # another stage of the run
 
 
 def test_r_comes_from_the_last_stage_after_the_preliminary_that_met_the_target(tmp_path):

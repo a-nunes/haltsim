@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from sandbox_aero.study_app.jobs import JobStatus, job_status, start_job
+from sandbox_aero.study_app.jobs import InvalidJobName, JobStatus, job_status, start_job
 
 
 def _wait(jobs_dir, name, timeout=30.0):
@@ -45,5 +45,5 @@ def test_a_running_job_is_found_by_a_restarted_app_and_then_finishes(tmp_path):
     assert _wait(jobs, "espera") == JobStatus(False, 0, ("fim",))
     with pytest.raises(FileExistsError):
         start_job(["true"], jobs_dir=jobs, name="espera")
-    with pytest.raises(ValueError, match="sem barra"):
+    with pytest.raises(InvalidJobName, match="without a slash"):
         start_job(["true"], jobs_dir=jobs, name="../fora")

@@ -15,7 +15,9 @@ from sandbox_aero.study.protocol_schema import (
     Artifact,
     FieldType,
     ItemClass,
+    MissingValue,
     Source,
+    missing_values,
     parameter_parts,
     validate_value,
 )
@@ -41,6 +43,12 @@ REMOVED_TERMS = (
     "bancada",
     "asapy-inspired",
     "três resultados",
+    "baseline",
+    "papel experimental",
+    "protocolo do a3",
+    "ficha do a2",
+    "a3 congelado",
+    "investigação t",
 )
 
 
@@ -118,12 +126,12 @@ def test_missing_required_value_gives_pending_without_raising(value):
 @pytest.mark.parametrize(
     ("item_id", "value", "fragment"),
     [
-        ("A1.07", {"n_min": True, "n_max": 300, "batch_size": 5, "checkpoints": "x"}, "n_min"),
+        ("A1.07", {"n_min": True, "n_max": 300, "batch_size": 5, "checkpoints": "x"}, "Tamanho"),
         ("A1.07", {"n_min": 50, "n_max": 300, "batch_size": 5, "checkpoints": "x", "y": 1}, "y"),
         ("A1.07", {"n_min": 50, "n_max": 300, "batch_size": 5, "checkpoints": "x"}, "custo"),
         ("A1.04", {"scenario": "s", "inputs": "i", "sampling": "mc"}, "Modo"),
         ("A2.06", "sim", "booleano"),
-        ("U08", [0, 1.5], "Item 2"),
+        ("U08", [0, 1.5], "item 2"),
         ("U09", {"rtol": float("nan"), "atol": 1e-10}, "rtol"),
         ("U03", {"heavy_tail": " "}, "heavy_tail"),
         ("U27", [{"date": "2026-10-25", "change": "c", "reason": "r"}], "Decisão"),
@@ -139,8 +147,15 @@ def test_labels_and_help_use_glossary_terms():
     texts += [part.label for spec in ALL_FIELDS for part in spec.parts]
     texts += [json.dumps(spec.example, ensure_ascii=False) for spec in ALL_FIELDS]
     texts += [item.label for item in U_ITEMS]
+    texts += [source.value for source in Source]
     for text in texts:
         assert not [term for term in REMOVED_TERMS if term in text.lower()], text
+
+
+def test_form_labels_of_shared_items_start_with_the_name_of_their_contract_item():
+    names = {item.id: item.label for item in U_ITEMS}
+    for spec in PROTOCOL_FIELDS:
+        assert spec.label.startswith(names[spec.id]), spec.id
 
 
 def test_every_fuel_scenario_example_passes_its_own_validation():
@@ -158,3 +173,26 @@ def test_editable_parameters_of_chow_robbins_leave_out_the_derived_half_width():
 
 def test_fixed_budget_has_no_editable_parameter_because_sample_count_is_n_max():
     assert parameter_parts("fixed_budget") == ()
+
+
+def test_missing_values_name_the_whole_value_a_part_or_the_justification():
+    budget = by_id(A1_FIELDS, "A1.07")
+    assert missing_values(budget, None, None) == (
+        MissingValue("A1.07"),
+        MissingValue("A1.07", justification=True),
+    )
+    partial = {"n_min": 50, "n_max": 300, "batch_size": 5, "checkpoints": " "}
+    assert missing_values(budget, partial, "ok") == (
+        MissingValue("A1.07", "checkpoints"),
+        MissingValue("A1.07", "cost_unit"),
+    )
+
+
+def test_a_parameter_with_a_default_is_optional_and_never_missing():
+    parts = {part.key: part.required for part in parameter_parts("chow_robbins")}
+    assert parts == {"pilot_size": True, "confidence_level": False}
+    spec = replace(by_id(CARD_FIELDS, "A2.04"), parts=parameter_parts("chow_robbins"))
+    assert missing_values(spec, None, "ok") == (MissingValue("A2.04"),)
+    assert missing_values(spec, {"pilot_size": 50}, "ok") == ()
+    fixed = replace(spec, parts=parameter_parts("fixed_budget"))  # no editable parameter
+    assert missing_values(fixed, None, "ok") == ()
