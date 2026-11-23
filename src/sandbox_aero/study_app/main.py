@@ -34,7 +34,7 @@ from sandbox_aero.study_app.i18n import (
 )
 from sandbox_aero.study_app.substep_states import substep_states
 
-PROTOTYPE_VERSION = "0.3.0"
+PROTOTYPE_VERSION = "1.0.0"
 # The screens that draw the parts of the sub-steps, by the screen key of the map.
 SCREENS = {
     screen.KEY: screen.render
