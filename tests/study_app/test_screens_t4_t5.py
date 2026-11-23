@@ -186,3 +186,25 @@ def test_t4_runs_the_demo_reference_and_shows_its_stages_after_a_reload(demo):
     by_label(app.button, "Usar este r").click().run()
     reference = load_registry(demo / REGISTRY_FILE)["a3"]["execucao"]["conditions"][0]["reference"]
     assert reference["source"].endswith("referencia/ref-1/nominal/final/summary.json")
+
+
+def test_t4_a_running_reference_turns_off_the_run_button_until_it_ends(demo, tmp_path):
+    gate = tmp_path / "go"
+    code = (
+        "import pathlib, sys, time\nwhile not pathlib.Path(sys.argv[1]).exists(): time.sleep(.05)"
+    )
+    start_job(
+        [sys.executable, "-c", code, str(gate)], jobs_dir=demo / "logs", name=JOB_PREFIX + "ref-1"
+    )
+    try:
+        app = app_at(T4, demo)
+        assert not app.exception
+        assert by_label(app.button, "Rodar referência").disabled  # no second run by a click
+        assert any("Espere o fim de ref-1" in text for text in texts(app.caption))
+    finally:
+        gate.touch()
+    deadline = time.monotonic() + 30
+    while job_status(demo / "logs", JOB_PREFIX + "ref-1").running:
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+    assert not by_label(app_at(T4, demo).button, "Rodar referência").disabled

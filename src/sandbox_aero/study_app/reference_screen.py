@@ -19,6 +19,7 @@ from sandbox_aero.study.protocol_runs import (
     reference_in_use,
     reference_stages,
 )
+from sandbox_aero.study.run_outputs import REPOSITORY
 from sandbox_aero.study_app import execution_screen, gate_panel, jobs, navigation, study_session
 from sandbox_aero.study_app.formatting import number, percent, study_path
 from sandbox_aero.study_app.i18n import t
@@ -47,8 +48,9 @@ def render(step: SubStep, study: study_session.Study) -> None:
 def _reference(study: study_session.Study) -> None:
     folders = StudyFolders(study.folder.absolute())
     conditions = _conditions(study.registry)
-    _show_conditions(conditions)
+    _show_conditions(conditions, folders.root)
     runs = _runs(folders)
+    running = [name for name in runs if jobs.job_status(folders.logs, JOB_PREFIX + name).running]
     missing = [str(c.get("name")) for c in conditions if c.get("reference") is None]
     gaps = setting_gaps(study.registry[SECTION]["execucao"])
     if missing and gaps:
@@ -56,13 +58,14 @@ def _reference(study: study_session.Study) -> None:
         st.warning(t("reference.incomplete"), icon=":material/info:")
         show_gaps_by_step(gaps, screen=KEY)
     elif missing:
-        _start_run(study, folders, missing, position=len(runs) + 1)
+        _start_run(study, folders, missing, position=len(runs) + 1, running=running)
     elif conditions:
         st.success(t("reference.all"))
     if runs:
-        running = any(jobs.job_status(folders.logs, JOB_PREFIX + name).running for name in runs)
         # The fragment reads the files again while a run is going; the page stays usable.
-        st.fragment(_show_runs, run_every=POLL_SECONDS if running else None)(folders, runs)
+        st.fragment(_show_runs, run_every=POLL_SECONDS if running else None)(
+            folders, runs, was_running=bool(running)
+        )
 
 
 def _conditions(registry: dict[str, Any]) -> list[dict[str, Any]]:
@@ -70,7 +73,7 @@ def _conditions(registry: dict[str, Any]) -> list[dict[str, Any]]:
     return [c for c in execution.get("conditions") or [] if isinstance(c, dict)]
 
 
-def _show_conditions(conditions: list[dict[str, Any]]) -> None:
+def _show_conditions(conditions: list[dict[str, Any]], study: Path) -> None:
     st.subheader(t("reference.conditions"))
     if not conditions:
         st.info(t("reference.no_conditions", title=navigation.label_of("contract", "conditions")))
@@ -83,19 +86,34 @@ def _show_conditions(conditions: list[dict[str, Any]]) -> None:
             {
                 t("reference.condition"): str(condition.get("name")),
                 "r": t("reference.no_r") if value is None else number(value),
-                t("reference.source"): str(reference.get("source", "—")),
+                t("reference.source"): _source(reference.get("source"), study),
             }
         )
     st.table(rows)
 
 
+def _source(source: object, study: Path) -> str:
+    """Source of ``r``: a summary file shows inside the study folder; other text as it is."""
+    if not source:
+        return "—"
+    # The core keeps the summary path relative to the repository root.
+    shown = study_path((REPOSITORY / str(source)).resolve(), study.resolve())
+    return str(source) if Path(shown).is_absolute() else shown
+
+
 def _start_run(
-    study: study_session.Study, folders: StudyFolders, missing: list[str], *, position: int
+    study: study_session.Study,
+    folders: StudyFolders,
+    missing: list[str],
+    *,
+    position: int,
+    running: list[str],
 ) -> None:
     st.subheader(t("reference.run.header"))
     st.write(t("reference.missing", conditions=", ".join(missing)))
     name = st.text_input(t("reference.run.name"), f"ref-{position}")
-    if not st.button(t("reference.run.button"), type="primary"):
+    execution_screen.busy_caption(st, running)
+    if not st.button(t("reference.run.button"), type="primary", disabled=bool(running)):
         return
     try:
         args = reference_command(study.registry, folders.reference(name))
@@ -118,10 +136,14 @@ def _runs(folders: StudyFolders) -> tuple[str, ...]:
     return tuple(name.removeprefix(JOB_PREFIX) for name in names if name.startswith(JOB_PREFIX))
 
 
-def _show_runs(folders: StudyFolders, runs: tuple[str, ...]) -> None:
+def _show_runs(folders: StudyFolders, runs: tuple[str, ...], *, was_running: bool) -> None:
     study = study_session.open_study()  # a fragment rerun reads the registry again
     if study is None:
         return
+    if was_running and not any(
+        jobs.job_status(folders.logs, JOB_PREFIX + name).running for name in runs
+    ):
+        st.rerun()  # the run ended: the conditions table and the start button need the page
     st.subheader(t("reference.runs"))
     for name in reversed(runs):
         with st.container(border=True):
@@ -140,7 +162,7 @@ def _show_job(status: jobs.JobStatus) -> None:
         st.error(t("process.no_exit"))
     else:
         st.error(t("process.failed", code=status.exit_code))
-    execution_screen.show_log(status)
+    execution_screen.show_log(status, expanded=status.exit_code not in (0, None))
 
 
 def _show_stages(study: study_session.Study, reference_dir: Path, condition: str, run: str) -> None:
@@ -155,7 +177,7 @@ def _show_stages(study: study_session.Study, reference_dir: Path, condition: str
                 t("reference.stage"): _label(stage.name),
                 t("reference.executions"): number(stage.sample_count),
                 t("reference.mean"): number(stage.mean),
-                t("reference.half_width"): percent(stage.relative_half_width),
+                t("reference.half_width"): percent(stage.relative_half_width, decimals=2),
                 t("reference.target"): met[bool(stage.precision_target_met)],
             }
             for stage in stages

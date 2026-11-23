@@ -72,14 +72,17 @@ def render(step: SubStep, study: study_session.Study) -> None:
     if frozen is None:
         return
     names = jobs.job_names(folders.logs)
+    running = [row.folder.name for row in run_rows(folders, names) if row.status.running]
     if PILOT_PANEL in step.parts:
-        _pilot(study, folders, frozen, number=count_jobs(names, RUN_JOB + PILOT_PREFIX) + 1)
+        number = count_jobs(names, RUN_JOB + PILOT_PREFIX) + 1
+        _pilot(study, folders, frozen, number=number, running=running)
     if MAIN_PANEL in step.parts:
         main_runs = count_jobs(names, RUN_JOB) - count_jobs(names, RUN_JOB + PILOT_PREFIX)
-        _main_campaign(study, folders, frozen, number=main_runs + 1)
-    running = any(row.status.running for row in run_rows(folders, names))
+        _main_campaign(study, folders, frozen, number=main_runs + 1, running=running)
     # The fragment reads the files again while a process runs; the page stays usable.
-    st.fragment(_show_rows, run_every=POLL_SECONDS if running else None)(folders)
+    st.fragment(_show_rows, run_every=POLL_SECONDS if running else None)(
+        folders, was_running=bool(running)
+    )
 
 
 def select_frozen(folders: StudyFolders) -> FrozenA3 | None:
@@ -93,19 +96,32 @@ def select_frozen(folders: StudyFolders) -> FrozenA3 | None:
     except ValueError as error:
         st.error(t("frozen.blocked", error=error))
         return None
-    st.markdown(
-        t(
-            "frozen.summary",
-            version=frozen.version,
-            hash=frozen.a3_sha256,
-            config=study_path(frozen.config, folders.root),
+    # The hash and the file stay one click away: the run and its result come first.
+    with st.expander(t("frozen.details", version=frozen.version)):
+        st.markdown(
+            t(
+                "frozen.summary",
+                version=frozen.version,
+                hash=frozen.a3_sha256,
+                config=study_path(frozen.config, folders.root),
+            )
         )
-    )
     return frozen
 
 
+def busy_caption(container, running: Sequence[str]) -> None:
+    """Say why a start button is off: one process of the study already runs."""
+    if running:
+        container.caption(t("process.busy", runs=", ".join(running)))
+
+
 def _pilot(
-    study: study_session.Study, folders: StudyFolders, frozen: FrozenA3, *, number: int
+    study: study_session.Study,
+    folders: StudyFolders,
+    frozen: FrozenA3,
+    *,
+    number: int,
+    running: Sequence[str],
 ) -> None:
     st.write(t("pilot.intro"))
     with forms.form_card():
@@ -116,7 +132,10 @@ def _pilot(
         left, right = confirmation_row()
         agreed = left.checkbox(t("pilot.agree"), key="pilot.agree")
         left.caption(t("pilot.warning", title=navigation.label_of("freeze", "freeze")))
-        clicked = right.button(t("pilot.button"), type="primary", disabled=not agreed)
+        busy_caption(left, running)
+        clicked = right.button(
+            t("pilot.button"), type="primary", disabled=not agreed or bool(running)
+        )
     if not clicked:
         return
     try:
@@ -134,7 +153,12 @@ def _pilot(
 
 
 def _main_campaign(
-    study: study_session.Study, folders: StudyFolders, frozen: FrozenA3, *, number: int
+    study: study_session.Study,
+    folders: StudyFolders,
+    frozen: FrozenA3,
+    *,
+    number: int,
+    running: Sequence[str],
 ) -> None:
     try:
         refuse_changed_registry(study.registry, frozen)
@@ -160,7 +184,10 @@ def _main_campaign(
         else:
             allowed = left.checkbox(t("campaign.confirm"), key="campaign.confirm")
         left.caption(summary)
-        clicked = right.button(t("campaign.button"), type="primary", disabled=not allowed)
+        busy_caption(left, running)
+        clicked = right.button(
+            t("campaign.button"), type="primary", disabled=not allowed or bool(running)
+        )
     if not clicked:
         return
     try:
@@ -171,25 +198,26 @@ def _main_campaign(
     start_process(args, folders, RUN_JOB + name, t("campaign.started", name=name))
 
 
-def _show_rows(folders: StudyFolders) -> None:
+def _show_rows(folders: StudyFolders, *, was_running: bool) -> None:
     names = jobs.job_names(folders.logs)
     rows = run_rows(folders, names)
-    _resume(folders, names, rows)
+    if was_running and not any(row.status.running for row in rows):
+        st.rerun()  # a process ended: the start buttons above need the whole page
     st.subheader(t("runs.header"))
     if not rows:
         st.info(t("runs.none"))
     for row in reversed(rows):
         show_row(row, study=folders.root)
+    _resume(folders, names, rows)
 
 
 def _resume(folders: StudyFolders, names: Sequence[str], rows: Sequence[JobRow]) -> None:
-    st.subheader(t("resume.header"))
     stopped = [
         row for row in rows if row.state != RUNNING and row.run is not None and row.run.resumable
     ]
     if not stopped:
-        st.caption(t("resume.none"))
-        return
+        return  # nothing to resume: the screen stays on the runs and their results
+    st.subheader(t("resume.header"))
     st.write(t("resume.intro"))
     for row in stopped:
         run = row.folder.name
@@ -202,7 +230,8 @@ def show_row(row: JobRow, *, study: Path) -> None:
     with st.container(border=True):
         st.markdown(f"**{t('runs.title', kind=t(f'run.kind.{row.kind}'), name=row.folder.name)}**")
         code = row.status.exit_code
-        exit_text = "" if code is None else t("run.exit_code", code=code)
+        # The exit code only helps when the process did not end well.
+        exit_text = "" if code is None or row.state == DONE else t("run.exit_code", code=code)
         STATE_STYLE[row.state](t("run.state", state=t(f"run.state.{row.state}"), exit=exit_text))
         if row.run is not None:
             total = number_text(row.run.campaign_count)
@@ -221,12 +250,13 @@ def show_row(row: JobRow, *, study: Path) -> None:
             if row.run.error:
                 st.error(t("run.manifest_error", error=row.run.error))
         st.caption(t("run.folder", folder=study_path(row.folder, study)))
-        show_log(row.status)
+        show_log(row.status, expanded=row.state in {FAILED, INTERRUPTED})
 
 
-def show_log(status: jobs.JobStatus) -> None:
-    st.caption(t("log.tail"))
-    st.code("\n".join(status.log_tail) or t("log.empty"), language=None)
+def show_log(status: jobs.JobStatus, *, expanded: bool) -> None:
+    """The last lines of the process log, closed unless they explain a failure."""
+    with st.expander(t("log.tail"), expanded=expanded):
+        st.code("\n".join(status.log_tail) or t("log.empty"), language=None)
 
 
 def run_rows(folders: StudyFolders, names: Sequence[str]) -> list[JobRow]:

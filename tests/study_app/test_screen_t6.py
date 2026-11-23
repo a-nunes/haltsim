@@ -238,3 +238,24 @@ def test_results_screen_evaluates_a_completed_main_campaign_with_the_frozen_camp
     assert value(args, "--output-dir") == str(demo / "avaliacoes" / "avaliacao-1")
     assert value(args, "--campaigns") == "200"
     assert "**Avaliação: avaliacao-1**" in texts(app.markdown)
+
+
+def test_t6_a_running_campaign_turns_off_the_run_button_even_when_confirmed(demo, tmp_path):
+    freeze_demo(demo)
+    gate = tmp_path / "go"
+    code = (
+        "import pathlib, sys, time\nwhile not pathlib.Path(sys.argv[1]).exists(): time.sleep(.05)"
+    )
+    start_job(
+        [sys.executable, "-c", code, str(gate)], jobs_dir=demo / "logs", name="rodada-campanha-1"
+    )
+    write_manifest(demo / "rodadas" / "campanha-1", status="running", completed=40)
+    try:
+        app = app_at(demo)
+        by_label(app.checkbox, CONFIRM).check().run()
+        assert not app.exception
+        assert by_label(app.button, "Rodar campanha principal").disabled
+        assert any("Espere o fim de campanha-1" in text for text in texts(app.caption))
+    finally:
+        gate.touch()
+    wait(demo / "logs", "rodada-campanha-1")
