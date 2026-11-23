@@ -59,7 +59,7 @@ def test_demonstration_with_a_reference_is_accepted_and_prepares_its_methods():
     config = parse_study_config(exported)
     prepared = {m.spec.label: m.settings for m in prepare_methods(config, config.conditions[0])}
 
-    assert list(prepared) == ["C03", "Naive", "AsaPy-inspired", "Fixed"]
+    assert list(prepared) == ["C03", "Naive", "AsaPy-i", "Fixed"]
     assert prepared["C03"].absolute_half_width == pytest.approx(0.04 * 1100.0)
     assert prepared["Fixed"].sample_count == 150
 

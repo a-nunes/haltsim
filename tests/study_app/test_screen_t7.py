@@ -22,7 +22,7 @@ ROOT = Path(__file__).parents[2]
 MAIN = ROOT / "src" / "sandbox_aero" / "study_app" / "main.py"
 DEMO = ROOT / "examples" / "estudo-demonstracao.json"
 T7, EVALUATE = "results.declaration", "results.evaluate"
-CANDIDATES = ("C03", "Naive", "AsaPy-inspired")  # the eligible cards of the demonstration
+CANDIDATES = ("C03", "Naive", "AsaPy-i")  # the eligible cards of the demonstration
 GENERATE = "Gerar registro (A4) e declaração (A5)"
 
 

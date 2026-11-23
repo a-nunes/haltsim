@@ -130,7 +130,7 @@ def test_demo_study_goes_from_t0_to_t7_with_one_a5_state_per_eligible_candidate(
     assert not app.exception
     a5 = (folder / "relatorios" / "avaliacao-1" / "a5.md").read_text(encoding="utf-8")
     states = a5_states(a5)
-    assert set(states) == {"C03", "Naive", "AsaPy-inspired"}  # Fixed stays in the A4 only
+    assert set(states) == {"C03", "Naive", "AsaPy-i"}  # Fixed stays in the A4 only
     assert set(states.values()) <= set(RECOMMENDED_ACTION)
     # The A5 tab shows the file, its headings one level under the declaration (h2).
     assert demoted_headings(a5, 2).strip() in texts(app.markdown)

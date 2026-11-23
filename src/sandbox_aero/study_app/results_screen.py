@@ -95,9 +95,19 @@ def _evaluation(folders: StudyFolders) -> None:
         return
     names = jobs.job_names(folders.logs)
     runs = execution_screen.run_rows(folders, names)
-    _evaluate(folders, frozen, runs, position=_evaluation_count(names) + 1)
     evaluations = execution_screen.evaluation_rows(folders, names)
-    running = any(row.status.running for row in evaluations)
+    running = [row.folder.name for row in evaluations if row.status.running]
+    done = [row.folder.name for row in evaluations if row.state == execution_screen.DONE]
+    if done and not running:
+        # The result of the evaluation is the A4 and the A5 of the next sub-step.
+        st.success(
+            t(
+                "results.evaluate.done",
+                name=done[-1],
+                title=navigation.label_of("results", "declaration"),
+            )
+        )
+    _evaluate(folders, frozen, runs, position=_evaluation_count(names) + 1, running=running)
     if evaluations:
         # The fragment reads the files again while an evaluation runs; the page stays usable.
         st.fragment(
@@ -111,6 +121,7 @@ def _evaluate(
     runs: Sequence[execution_screen.JobRow],
     *,
     position: int,
+    running: Sequence[str],
 ) -> None:
     done = [
         row.folder.name
@@ -131,7 +142,8 @@ def _evaluate(
             version=frozen.version,
         )
     )
-    if not st.button(t("results.evaluate.button")):
+    execution_screen.busy_caption(st, running)
+    if not st.button(t("results.evaluate.button"), type="primary", disabled=bool(running)):
         return
     try:
         output = folders.evaluation(name)

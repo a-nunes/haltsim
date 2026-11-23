@@ -50,7 +50,7 @@ def test_t3_shows_the_prior_expectations_as_a_grid_of_eligible_methods_by_condit
     expectations = saved(demo)["protocolo"]["prior_expectations"]
     assert cells == {
         f"{method} · nominal": expectations[method]["nominal"]
-        for method in ("C03", "Naive", "AsaPy-inspired")  # Fixed is not eligible to A5
+        for method in ("C03", "Naive", "AsaPy-i")  # Fixed is not eligible to A5
     }
 
 

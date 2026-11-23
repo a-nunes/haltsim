@@ -57,9 +57,9 @@ def study_path(path: Path | str, folder: Path) -> str:
         return str(path)
 
 
-def percent(fraction: float) -> str:
-    """A fraction as a percentage with ``SIGNIFICANT_DIGITS`` digits: 0.0019523 → 0,19523 %."""
-    return t("format.percent", value=number(fraction * 100))
+def percent(fraction: float, *, decimals: int | None = None) -> str:
+    """A fraction as a percentage: 0.0019523 → 0,19523 %, or 0,20 % with ``decimals=2``."""
+    return t("format.percent", value=number(fraction * 100, decimals=decimals))
 
 
 def joined(items: Sequence[str]) -> str:

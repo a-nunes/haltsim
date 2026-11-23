@@ -89,7 +89,7 @@
       {
         "identifier": {
           "name": "asapy_relative_change",
-          "label": "AsaPy-inspired"
+          "label": "AsaPy-i"
         },
         "role": "diagnostic_baseline",
         "terminal_objective": "Estabilidade relativa da média e do desvio-padrão entre lotes.",
@@ -227,12 +227,12 @@
         "Naive": {
           "nominal": "Adequado. Motivo: o U26 do cenário 01 espera exatidão nominal perto de 95%."
         },
-        "AsaPy-inspired": {
+        "AsaPy-i": {
           "nominal": "Inadequado. Motivo: o U26 do cenário 01 espera exatidão nominal perto de 68%, abaixo da tolerância de 85%."
         }
       },
       "amendments": [],
-      "sensitivity_and_favoritism": "Checagem documental: (1) a condição nominal vem do cenário 01, escolhida sem rodar critérios; (2) não há condição adversa, então nenhum pressuposto é testado; (3) o comparador da prática atual (AsaPy-inspired) foi fixado antes da rodada. Sensibilidade: limitação declarada.",
+      "sensitivity_and_favoritism": "Checagem documental: (1) a condição nominal vem do cenário 01, escolhida sem rodar critérios; (2) não há condição adversa, então nenhum pressuposto é testado; (3) o comparador da prática atual (AsaPy-i) foi fixado antes da rodada. Sensibilidade: limitação declarada.",
       "justificativas": {
         "reference_sufficiency": "Estudo de demonstração do HaltSim. A razão entre a incerteza da referência e d é a do cenário 01: 0,2% contra 4% (no cenário 01, 0,1% contra 2%). A referência leva poucos segundos.",
         "adverse_assumptions": "Estudo de demonstração do HaltSim: só a condição nominal, sem condição adversa. A falta de condição adversa é limitação declarada (U24 e U28).",

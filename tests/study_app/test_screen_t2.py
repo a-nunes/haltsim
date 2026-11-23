@@ -133,18 +133,18 @@ def test_t2_moves_a_sheet_with_the_arrows_and_removes_it_after_a_confirmation(de
     app = app_at("cards.list", demo)
     assert by_label(app.button, "Subir a ficha C03").disabled  # the first sheet
     by_label(app.button, "Descer a ficha C03").click().run()
-    assert saved_labels(demo) == ["Naive", "C03", "AsaPy-inspired", "Fixed"]
+    assert saved_labels(demo) == ["Naive", "C03", "AsaPy-i", "Fixed"]
     by_key(app.button, "cards.remove.2").click().run()
     assert not app.exception
-    assert saved_labels(demo) == ["Naive", "C03", "AsaPy-inspired", "Fixed"]  # only asked
+    assert saved_labels(demo) == ["Naive", "C03", "AsaPy-i", "Fixed"]  # only asked
     question = "Tem certeza? A ficha C03 sai do estudo"
     assert any(text.startswith(question) for text in texts(app.markdown))
     by_key(app.button, "cards.remove.cancel").click().run()
-    assert saved_labels(demo) == ["Naive", "C03", "AsaPy-inspired", "Fixed"]
+    assert saved_labels(demo) == ["Naive", "C03", "AsaPy-i", "Fixed"]
     by_key(app.button, "cards.remove.2").click().run()
     by_key(app.button, "cards.remove.confirm").click().run()
     assert not app.exception
-    assert saved_labels(demo) == ["Naive", "AsaPy-inspired", "Fixed"]
+    assert saved_labels(demo) == ["Naive", "AsaPy-i", "Fixed"]
     assert any("Ficha C03 removida." in text for text in texts(app.success))
 
 

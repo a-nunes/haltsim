@@ -122,7 +122,7 @@ def test_demo_study_yields_the_four_files_with_one_a5_state_per_eligible_candida
 
     assert [p.name for p in paths] == [A4_FILE, A5_FILE, EXPECTATIONS_FILE, METHODOLOGY_FILE]
     (nominal,) = a5_states(files[A5_FILE])
-    assert set(nominal) == {"C03", "Naive", "AsaPy-inspired"}  # Fixed is outside the A5 scope
+    assert set(nominal) == {"C03", "Naive", "AsaPy-i"}  # Fixed is outside the A5 scope
     assert set(nominal.values()) <= set(RECOMMENDED_ACTION)
     assert "| Fixed | `fixed_budget_baseline` |" in files[A4_FILE]
     for label, by_condition in registry["a3"]["protocolo"]["prior_expectations"].items():

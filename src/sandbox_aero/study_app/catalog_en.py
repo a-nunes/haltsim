@@ -245,6 +245,7 @@ MESSAGES = {
         "contract in step {title}."
     ),
     "frozen.in_use": "Frozen contract in use",
+    "frozen.details": "Frozen contract {version}: SHA-256 and configuration",
     "frozen.blocked": "Stage 4 is blocked. {error}",
     "frozen.summary": (
         "Frozen contract version: **{version}**  \nContract (A3) SHA-256: `{hash}`  \nFrozen "
@@ -301,7 +302,7 @@ MESSAGES = {
     "run.folder": "Folder: {folder}",
     "log.tail": "Last lines of the log",
     "log.empty": "(empty log)",
-    "resume.header": "3. Resume a run",
+    "resume.header": "Resume a run",
     "resume.none": "No stopped or failed run to resume.",
     "resume.intro": (
         "study-resume continues the campaign run from the point where it stopped or failed."
@@ -313,6 +314,7 @@ MESSAGES = {
     "process.refused": "The process did not start. {error}",
     "process.log": "{message} The log is in {log}.",
     "process.running": "The process is running. The screen checks the state every {seconds} s.",
+    "process.busy": "Wait for {runs} to end. The button comes back when the process ends.",
     "process.ok": "The process ended without error.",
     "process.no_exit": "The process stopped without an exit code. See the log.",
     "process.failed": "The process failed with code {code}. See the log.",
@@ -363,6 +365,10 @@ MESSAGES = {
     "results.evaluate.button": "Run evaluation",
     "results.evaluate.refused": "The evaluation did not start. {error}",
     "results.evaluate.started": "Evaluation {name} started.",
+    "results.evaluate.done": (
+        "Evaluation {name} ended. Generate the results record (A4) and the adequacy "
+        "declaration (A5) in step {title}."
+    ),
     "results.evaluations": "Evaluations",
     "results.record.header": "Adequacy declaration (A5)",
     "results.record.none": (

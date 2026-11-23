@@ -238,6 +238,7 @@ MESSAGES = {
         "contrato no passo {title}."
     ),
     "frozen.in_use": "Contrato congelado em uso",
+    "frozen.details": "Contrato congelado {version}: SHA-256 e configuração",
     "frozen.blocked": "A Etapa 4 está bloqueada. {error}",
     "frozen.summary": (
         "Versão congelada do contrato: **{version}**  \nSHA-256 do contrato (A3): `{hash}`  "
@@ -294,7 +295,7 @@ MESSAGES = {
     "run.folder": "Pasta: {folder}",
     "log.tail": "Últimas linhas do log",
     "log.empty": "(log vazio)",
-    "resume.header": "3. Retomar uma rodada",
+    "resume.header": "Retomar uma rodada",
     "resume.none": "Nenhuma rodada interrompida ou com falha para retomar.",
     "resume.intro": (
         "O study-resume continua a rodada da campanha do ponto em que ela parou ou falhou."
@@ -306,6 +307,7 @@ MESSAGES = {
     "process.refused": "O processo não foi iniciado. {error}",
     "process.log": "{message} O log fica em {log}.",
     "process.running": "O processo está rodando. A tela confere o estado a cada {seconds} s.",
+    "process.busy": "Espere o fim de {runs}. O botão volta quando o processo termina.",
     "process.ok": "O processo terminou sem erro.",
     "process.no_exit": "O processo parou sem código de saída. Veja o log.",
     "process.failed": "O processo falhou com o código {code}. Veja o log.",
@@ -356,6 +358,10 @@ MESSAGES = {
     "results.evaluate.button": "Rodar avaliação",
     "results.evaluate.refused": "A avaliação não foi iniciada. {error}",
     "results.evaluate.started": "Avaliação {name} iniciada.",
+    "results.evaluate.done": (
+        "A avaliação {name} terminou. Gere o registro de resultados (A4) e a declaração de "
+        "adequação (A5) no passo {title}."
+    ),
     "results.evaluations": "Avaliações",
     "results.record.header": "Declaração de adequação (A5)",
     "results.record.none": (
