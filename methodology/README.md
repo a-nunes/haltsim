@@ -1,6 +1,6 @@
 # Contratos de evidência
 
-Esta pasta guarda os 13 contratos de evidência congelados das rodadas da dissertação e as configurações dos pilotos. Os contratos não são editados depois do congelamento.
+Esta pasta guarda os 13 contratos de evidência congelados das rodadas da dissertação e as configurações dos pilotos. Os contratos são registros congelados, e a dissertação cita o SHA-256 deles (Tabela C.2). Por isso eles não são editados, e alguns textos deles citam documentos internos de trabalho que não fazem parte desta publicação.
 
 ## Contratos
 
