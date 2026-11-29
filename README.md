@@ -123,9 +123,9 @@ Use `uv run sandbox-aero <subcomando> --help` para ver as opções.
 | `examples/` | Estudos prontos para o assistente e um exemplo de extensão em Python (`online_extension.py`) |
 | `repro/sige-2026/` | Reprodução do artigo SIGE 2026 |
 | `methodology/` | Os contratos de evidência congelados das rodadas da dissertação (`<cenário>/a3-*-config.json`), as configurações dos pilotos (`fuel-route/piloto-nominal-config*.json`) e o glossário |
-| `docs/` | A metodologia v1.0 e a v0.3 |
+| `docs/` | A metodologia v1.0 |
 
-A v0.3 fica no repositório porque as rodadas da dissertação foram congeladas sob ela, e os pacotes congelados gravam o *hash* dela. A v1.0 descreve as mesmas regras de decisão. O congelamento atual grava o *hash* da v1.0.
+As rodadas da dissertação foram congeladas sob a v0.3 da metodologia, que tem as mesmas regras de decisão da v1.0. Os pacotes congelados dessas rodadas gravam o *hash* da v0.3. Ela saiu da versão atual e está no histórico do repositório: `git log -- docs/metodologia-experimental-v0.3.md` mostra os *commits* em que ela existe. O congelamento atual grava o *hash* da v1.0.
 
 As pastas de `methodology/` são `fuel-route/` (consumo de combustível), `air-engagement/` (engajamento BVR) e `radar-detection/` (detecção radar). Cada uma tem o contrato da rodada final e os das duas replicações. O consumo de combustível tem também o da campanha principal.
 

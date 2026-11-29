@@ -52,7 +52,8 @@ GATE_CHECKS = {1: check_gate1, 2: check_gate2, 3: check_gate3}
 APPROVAL_FIELDS = frozenset({"gate", "approver", "approved_at", "section_hash"})
 NOT_FILLED = "não preenchido"
 # Repository files that a frozen run depends on (U21): the lockfile and the methodology in
-# force. The freezes before 2026-11-09 recorded the v0.3 instead.
+# force. The freezes before 2026-11-09 recorded the v0.3 instead, which is now only in the
+# repository history (docs/metodologia-experimental-v0.3.md).
 REPOSITORY_FILES = ("uv.lock", "docs/metodologia-experimental-v1.0.md")
 _PROTOCOL = {spec.key: spec for spec in PROTOCOL_FIELDS}
 

@@ -45,7 +45,7 @@ Ficou no histórico só isto:
 | Configuração do projeto | `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`, `.gitattributes`, `.streamlit/` |
 | Apresentação | `README.md` |
 
-A v0.3 da metodologia ficou porque as rodadas da dissertação foram congeladas sob ela.
+A v0.3 da metodologia ficou porque as rodadas da dissertação foram congeladas sob ela. Depois ela saiu da versão atual e continua no histórico.
 
 Cinquenta e sete commits só mexiam nos arquivos que saíram. Eles ficaram vazios e saíram. Uma mensagem de commit citava o hash de outro commit. O `git filter-repo` trocou esse hash pelo novo.
 

@@ -33,8 +33,8 @@ As configurações dos dois pilotos da condição nominal do consumo de combust�
 - `piloto-nominal-config.json`: o piloto v1, de 08/10/2026;
 - `piloto-nominal-config-v2.json`: o piloto v2, de 09/10/2026, com os mesmos planos do v1 e um novo valor de `d`.
 
-Os dois pilotos são exploratórios (metodologia v0.3, §12.3).
+Os dois pilotos são exploratórios (§12.3 da metodologia v0.3, que está no histórico do repositório).
 
 ## Termos
 
-Os contratos foram congelados sob a [metodologia v0.3](../docs/metodologia-experimental-v0.3.md) e usam alguns termos antigos. O [glossário](glossario.md) dá o termo atual de cada um (§7). A descrição atual da metodologia é a [v1.0](../docs/metodologia-experimental-v1.0.md).
+Os contratos foram congelados sob a metodologia v0.3, que tem as mesmas regras de decisão da v1.0 e está no histórico do repositório. Eles usam alguns termos antigos. O [glossário](glossario.md) dá o termo atual de cada um (§7). A descrição atual da metodologia é a [v1.0](../docs/metodologia-experimental-v1.0.md).
