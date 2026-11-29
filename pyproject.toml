@@ -3,6 +3,7 @@ name = "sandbox-aero"
 version = "0.1.0"
 description = "Sandbox experimental mínimo para critérios de parada no SIGE 2026."
 readme = "README.md"
+license = "MIT"
 requires-python = "==3.12.*"
 dependencies = [
     "matplotlib>=3.11.0",

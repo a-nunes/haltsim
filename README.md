@@ -165,7 +165,9 @@ O histórico do Git foi editado antes da publicação para retirar material rese
 
 ## Licença
 
-[a definir]
+O código é distribuído sob a licença MIT. O texto está em [`LICENSE`](LICENSE).
+
+Os dados das rodadas, no repositório `haltsim-data`, usam a licença CC BY 4.0.
 
 ## Como citar
 
