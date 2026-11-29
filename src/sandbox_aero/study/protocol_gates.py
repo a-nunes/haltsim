@@ -251,7 +251,7 @@ def max_band_width(
 def meets_campaign_count_rule(
     count: int, requirement: RateRequirement, confidence_level: float
 ) -> bool:
-    """Campaign count rule (docs/decisions/2026-10-19-numero-de-campanhas.md).
+    """Campaign count rule (author decision of 2026-10-19).
 
     (a) no success count gives the inconclusive case and (b) the Wilson width stays
     below ``m - t`` for every observed rate between ``t`` and ``m``.

@@ -838,7 +838,7 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
                 "date": "2026-10-25",
                 "change": "Troca de termos para a linguagem ubíqua do glossário.",
                 "reason": "Um termo por conceito. Regras, parâmetros e resultados não mudam.",
-                "decision": "docs/decisions/2026-10-25-linguagem-ubiqua.md",
+                "decision": "Decisão do autor de 25/10/2026.",
             }
         ],
     ),

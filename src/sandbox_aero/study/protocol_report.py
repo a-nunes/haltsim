@@ -875,7 +875,7 @@ def render_expectations(inputs: ReportInputs) -> str:
         "“Classificação” é **lacuna**: o autor compara o texto com o resultado.",
         "- Classificações possíveis: confere, não confere, sem dado ou sem palpite.",
         "- A leitura é estrita: cada expectativa confere só com o mesmo estado "
-        "(`docs/decisions/2026-10-21-leitura-estrita-das-expectativas.md`).",
+        "(regra fixada em 21/10/2026).",
         "- Uma linha sem candidato (por exemplo, “Vencedor”) fica ao lado da seleção condicional.",
     ]
     rows = 0

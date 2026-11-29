@@ -469,7 +469,7 @@ MESSAGES = {
     ),
     "cards.markdown_help": (
         "Um campo descritivo aceita o texto ou a referência a um Markdown. Exemplo: "
-        "methodology/fuel-route/a2-candidatos.md, §4 (decisão D4)."
+        "docs/metodologia-experimental-v1.0.md, §7.2."
     ),
     "cards.list": "Fichas",
     "cards.none": "O estudo não tem fichas. Inclua a primeira ficha abaixo.",

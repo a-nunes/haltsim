@@ -477,7 +477,7 @@ MESSAGES = {
     ),
     "cards.markdown_help": (
         "A descriptive field takes the text or a reference to a Markdown file. Example: "
-        "methodology/fuel-route/a2-candidatos.md, §4 (decision D4)."
+        "docs/metodologia-experimental-v1.0.md, §7.2."
     ),
     "cards.list": "Sheets",
     "cards.none": "The study has no sheets. Add the first sheet below.",

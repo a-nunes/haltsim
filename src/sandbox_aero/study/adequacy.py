@@ -14,7 +14,8 @@ ADEQUATE = "adequado_sob_condicoes_avaliadas"
 INADEQUATE = "inadequado_sob_condicoes_avaliadas"
 INSUFFICIENT_EVIDENCE = "evidencia_insuficiente"
 INCOMPATIBLE = "incompativel_com_perfil"
-# Fixed map (docs/decisions/2026-10-19-acao-recomendada-a5.md); Portuguese protocol text.
+# Fixed map from A5 state to recommended action (author decision of 2026-10-19);
+# Portuguese protocol text.
 RECOMMENDED_ACTION = {
     ADEQUATE: "adotar, sob as condições avaliadas",
     INADEQUATE: "rejeitar, para este perfil",

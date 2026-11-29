@@ -45,7 +45,7 @@ def card(registry, label):
     return next(c for c in registry["a2"]["metodos"] if c["identifier"]["label"] == label)
 
 
-# Campaign count rule (docs/decisions/2026-10-19-numero-de-campanhas.md)
+# Campaign count rule (author decision of 2026-10-19)
 
 
 def test_campaign_count_rule_matches_the_decision_numbers():

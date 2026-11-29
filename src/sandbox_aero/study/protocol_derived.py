@@ -28,7 +28,7 @@ NO_MODE = "falta o modo no A1.04"
 EPSILON = "ε (relative_precision)"
 CAMPAIGN_COUNT_RULE = (
     "Regra do Wilson: (a) o caso inconclusivo é impossível; (b) a largura fica abaixo de "
-    "m − t para toda taxa observada entre t e m (docs/decisions/2026-10-19-numero-de-campanhas.md)"
+    "m − t para toda taxa observada entre t e m (decisão de 19/10/2026)"
 )
 
 
