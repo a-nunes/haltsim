@@ -1,5 +1,7 @@
 # Sandbox Aero (HaltSim)
 
+O histórico deste repositório foi editado para retirar material reservado do ASA; ver [`HISTORICO-EDITADO.md`](HISTORICO-EDITADO.md).
+
 Sandbox experimental mínimo para avaliar critérios de parada em simulações estocásticas com sabor aeroespacial, no contexto do Artigo SIGE 2026 e da Fase 1 do mestrado.
 
 ## Propósito
