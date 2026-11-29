@@ -24,6 +24,7 @@ outputs/
 *.log
 *.csv
 !tests/**/fixtures/*.csv
+!HISTORICO-EDITADO-commits.csv
 *.parquet
 *.png
 *.jpg
