@@ -22,7 +22,7 @@ Cada termo tem um nome, uma definição curta e, quando existe, o identificador 
 | Condição | O conjunto de fatores fixados para um grupo de campanhas: modelo, perturbações, plano de entrada, amostragem e teto. Cada condição tem a sua referência. | `conditions[].name`; `conditions[].model.kind` |
 | Condição nominal | A condição sem perturbação adicional. É a única do engajamento e da detecção. | `model.kind`: `nominal` |
 | Condição adversa | Uma perturbação que testa um pressuposto dos critérios. O consumo de combustível tem duas: cauda longa e dependência entre execuções. | — |
-| Cauda longa | Condição adversa que testa a normalidade: um vento de proa forte em uma fração pequena dos voos. O assistente e a metodologia v1.0 dizem "cauda pesada". | `model.kind`: `heavy_tail` (`event_probability`, `event_wind_mean_kt`, `event_wind_standard_deviation_kt`) |
+| Cauda longa | Condição adversa que testa a normalidade: um vento de proa forte em uma fração pequena dos voos. | `model.kind`: `heavy_tail` (`event_probability`, `event_wind_mean_kt`, `event_wind_standard_deviation_kt`) |
 | Dependência entre execuções | Condição adversa que testa a independência: um fator do dia comum a cada bloco de execuções. | `model.kind`: `day_factor` (`day_factor_sigma`, `block_size`, `reference_block_size`) |
 | Semente | O valor que determina os termos aleatórios de uma execução. A mesma entrada com a mesma semente dá a mesma resposta. | `master_seed`; ramos em `reference_plan.*_purpose` e `campaigns.purpose` |
 | Pareamento | Todos os métodos de uma campanha usam a mesma sequência de entradas e sementes (números aleatórios comuns). | — |
@@ -62,9 +62,9 @@ Só `completed`, `n_max_reached` e `budget_insufficient` entram nas taxas. O mot
 | Intervalo de Wilson | O intervalo bilateral de 95% que julga cada taxa, com limite inferior `L` e superior `U`. | `requirements.rate_confidence_level`; `wilson` na saída |
 | Limiar único (`ℓ`) | O valor que a taxa de conclusão e a incerteza declarada precisam alcançar (90%). Atende se `L ≥ ℓ`, falha se `U < ℓ`, inconclusivo nos outros casos. | `target` e `tolerance` iguais, em `S1` e `S2` |
 | Meta (`m`) | A taxa de exatidão pedida (95%), o nível nominal dos próprios procedimentos. | `requirements.accuracy.target` |
-| Limite tolerado (`τ`) | A menor taxa de exatidão aceita (93%), abaixo da meta. O assistente e a metodologia v1.0 chamam esse valor de "tolerância `t`". | `requirements.accuracy.tolerance` |
+| Limite tolerado (`τ`) | A menor taxa de exatidão aceita (93%), abaixo da meta. | `requirements.accuracy.tolerance` |
 | Regra de julgamento com meta e limite tolerado | A regra da exatidão, com quatro resultados: atende, atende com ressalva, falha e inconclusivo. | `judge_interval` em `study/requirement_rules.py` |
-| Resultado do requisito | No assistente e na metodologia v1.0, "atende com ressalva" aparece como "atende com tolerância". Atende: `U ≥ m` e `L ≥ τ`. Atende com ressalva: `L ≥ τ` e `U < m`. Falha: `U < m` e `L < τ`. Inconclusivo: `L < τ` e `U ≥ m`. | `outcome`: `meets`, `meets_with_tolerance`, `fails`, `inconclusive` |
+| Resultado do requisito | Atende: `U ≥ m` e `L ≥ τ`. Atende com ressalva: `L ≥ τ` e `U < m`. Falha: `U < m` e `L < τ`. Inconclusivo: `L < τ` e `U ≥ m`. | `outcome`: `meets`, `meets_with_tolerance`, `fails`, `inconclusive` |
 | Regra terminal | A condição que o critério verifica em cada *checkpoint* para parar. | `family` na configuração |
 | Limiar de parada absoluto | O critério para quando a variância estimada indica que a semi-largura `d` foi atingida, e declara `h = d` (C03 a C08). | `family`: `absolute` |
 | Limiar de parada relativo | O critério para no primeiro *checkpoint* em que `h ≤ ε · x̄` (C01, Naive, Confirmed). | `family`: `relative` |
@@ -143,12 +143,15 @@ A ação recomendada sai do estado por uma regra fixa (`recommended_action`).
 
 Nas rodadas da dissertação, C01, C03 a C08, Naive e Confirmed são os 9 candidatos elegíveis. O C02 tem ficha, mas é incompatível com o perfil: a constante crítica do método exige mais execuções que o teto. A regra da AsaPy e o Fixed são comparadores. O pseudocódigo de cada método está no Apêndice G da dissertação. Cada módulo fica em `src/sandbox_aero/stopping/<nome no código>_procedure.py`, exceto o da AsaPy-i (`asapy_inspired_procedure.py`).
 
-## 7. Termos antigos nos contratos congelados
+## 7. Termos antigos na metodologia v1.0 e nos contratos congelados
 
-Os contratos congelados (`methodology/*/a3-*-config.json`) não são editados: o *hash* de cada um está gravado nos manifestos das rodadas. Alguns valores e chaves deles usam termos anteriores. A tabela dá a leitura atual.
+A [metodologia v1.0](../docs/metodologia-experimental-v1.0.md) e os contratos congelados (`methodology/*/a3-*-config.json`) não são editados: o *hash* de cada um está gravado nos pacotes congelados e nos manifestos das rodadas. Eles usam alguns termos anteriores. A tabela dá a leitura atual.
 
-| No contrato congelado | Leitura atual |
+| Na metodologia v1.0 ou no contrato congelado | Leitura atual |
 |---|---|
+| "tolerância `t`" (metodologia v1.0) | limite tolerado `τ` |
+| "atende com tolerância" (metodologia v1.0) | atende com ressalva |
+| "cauda pesada" (metodologia v1.0) | cauda longa |
 | `"label": "AsaPy-inspired"` (só em `fuel-route/a3-campanha-principal-config.json`) | AsaPy-i (`asapy_relative_change`) |
 | "runs" no `reason` do C02 ("needs about 733 runs") | execuções |
 | `cenario01`, `cenario02`, `cenario02-tempo-abate`, `cenario03` em `protocol_version` | consumo de combustível; engajamento BVR (erro do 1º míssil); engajamento BVR (tempo até o abate); detecção radar |

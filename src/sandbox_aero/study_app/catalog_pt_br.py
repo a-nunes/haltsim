@@ -332,7 +332,7 @@ MESSAGES = {
     "results.verdict.caveats": "Ressalvas:",
     "results.verdict.no_caveats": "nenhuma.",
     "outcome.meets": "atende",
-    "outcome.meets_with_tolerance": "atende com tolerância",
+    "outcome.meets_with_tolerance": "atende com ressalva",
     "outcome.fails": "falha",
     "outcome.inconclusive": "inconclusivo",
     "a5.state.adequado_sob_condicoes_avaliadas": "adequado",
@@ -442,8 +442,8 @@ MESSAGES = {
     "contract.condition": "Condição {number}: {name}",
     "contract.requirements_help": (
         "Cada requisito de adequação é julgado por uma taxa: a fração das campanhas em que o "
-        "evento ocorre. Dê a meta m e a tolerância t de cada um. Com t igual a m, o requisito tem "
-        "limiar único."
+        "evento ocorre. Dê a meta m e o limite tolerado τ de cada um. Com τ igual a m, o requisito "
+        "tem limiar único."
     ),
     "requirement.S1": "Taxa de conclusão",
     "requirement.S2": "Incerteza declarada",
@@ -559,7 +559,7 @@ MESSAGES = {
     "choice.operational_stop": "parada operacional",
     "choice.replay": "replay",
     "choice.nominal": "nominal",
-    "choice.heavy_tail": "cauda pesada",
+    "choice.heavy_tail": "cauda longa",
     "choice.day_factor": "fator do dia (dependência)",
     "choice.lhs": "LHS (hipercubo latino)",
     "choice.mc": "Monte Carlo",
@@ -584,7 +584,7 @@ MESSAGES = {
     "config.rate_confidence_level": "Nível de confiança do intervalo de Wilson das taxas",
     "config.mean_confidence_level": "Nível de confiança do intervalo da média",
     "config.target": "Meta m",
-    "config.tolerance": "Tolerância t",
+    "config.tolerance": "Limite tolerado τ",
     "config.name": "Nome da condição",
     "config.index": "Índice da condição",
     "config.n_max": "Teto",
@@ -738,7 +738,7 @@ MESSAGES = {
         "Defina as condições que a campanha avalia, com o teto de cada uma."
     ),
     "substep.contract.requirements.intro": (
-        "Defina a meta m e a tolerância t de cada requisito de adequação."
+        "Defina a meta m e o limite tolerado τ de cada requisito de adequação."
     ),
     "substep.contract.campaigns.intro": (
         "Defina a versão do contrato, as sementes e o número de campanhas."
@@ -862,16 +862,16 @@ MESSAGES = {
     "common.cancel": "Cancelar",
     "requirement.S1.help": (
         "Fração das campanhas em que o critério para pela própria regra até o teto, sem "
-        "n_max_reached e sem orçamento insuficiente. Exemplo da demonstração: meta e tolerância de "
-        "0,9, um limiar único. Código: `{code}`."
+        "n_max_reached e sem orçamento insuficiente. Exemplo da demonstração: meta e limite "
+        "tolerado de 0,9, um limiar único. Código: `{code}`."
     ),
     "requirement.S2.help": (
         "Fração das campanhas com intervalo final e semi-largura h ≤ d·(1+ε) (metodologia v1.0, "
-        "§5.4). Exemplo da demonstração: meta e tolerância de 0,9. Código: `{code}`."
+        "§5.4). Exemplo da demonstração: meta e limite tolerado de 0,9. Código: `{code}`."
     ),
     "requirement.accuracy.help": (
         "Fração das campanhas em que a média final fica a até d da referência: |x̄ − r| ≤ d. "
-        "Exemplo da demonstração: meta 0,95 e tolerância 0,85. Código: `{code}`."
+        "Exemplo da demonstração: meta 0,95 e limite tolerado 0,85. Código: `{code}`."
     ),
     "gate.refused_pendings": (
         "O Gate {gate} não foi aprovado, porque ainda tem {count} pendência(s). Resolva as "
@@ -983,8 +983,8 @@ MESSAGES = {
         "0,95 na exatidão. Código: `{code}`."
     ),
     "config.tolerance.help": (
-        'Tolerância t: entre t e m, o resultado é "atende com tolerância". A tolerância não '
-        "passa da meta. Com t igual a m, o limiar é único. Exemplo da demonstração: 0,85 na "
+        'Limite tolerado τ: entre τ e m, o resultado é "atende com ressalva". O limite tolerado '
+        "não passa da meta. Com τ igual a m, o limiar é único. Exemplo da demonstração: 0,85 na "
         "exatidão e 0,9 nas outras taxas. Código: `{code}`."
     ),
     "config.name.help": (
@@ -1000,12 +1000,12 @@ MESSAGES = {
         "campanha recebe n_max_reached. Exemplo da demonstração: 150. Código: `{code}`."
     ),
     "config.kind.help": (
-        "O modelo da condição: nominal, cauda pesada ou fator do dia (dependência). Uma condição "
+        "O modelo da condição: nominal, cauda longa ou fator do dia (dependência). Uma condição "
         "adversa testa um pressuposto dos critérios. Exemplo da demonstração: nominal. Código: "
         "`{code}`."
     ),
     "config.event_probability.help": (
-        "Probabilidade de um evento de vento forte em cada execução, na condição de cauda pesada. "
+        "Probabilidade de um evento de vento forte em cada execução, na condição de cauda longa. "
         "Exemplo das rodadas finais: 0,05. Código: `{code}`."
     ),
     "config.event_wind_mean_kt.help": (

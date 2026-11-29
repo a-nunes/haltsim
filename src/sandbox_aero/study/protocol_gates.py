@@ -427,7 +427,7 @@ def _campaign_count_pendings(config: StudyConfig) -> Iterator[Pending]:
         yield Pending(
             "U14",
             f"{_thousands(config.campaign_count)} campanhas não cumprem a regra do Wilson "
-            f"em {name} (m = {requirement.target}, t = {requirement.tolerance}): {advice}.",
+            f"em {name} (m = {requirement.target}, τ = {requirement.tolerance}): {advice}.",
             _U_SECTIONS["U14"],
         )
 

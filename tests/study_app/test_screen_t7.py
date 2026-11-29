@@ -204,7 +204,7 @@ def test_t7_the_verdict_comes_first_with_the_adequate_candidates_and_word_chips(
     assert table.count(":green-badge[:material/check_circle: adequado]") == 2
     assert "adequado] · **selecionado** |" in table
     words = {word for word in re.findall(r"-badge\[:material/\w+: ([^\]]+)\]", table)}
-    assert words <= {"atende", "atende com tolerância", "falha", "inconclusivo"} | {
+    assert words <= {"atende", "atende com ressalva", "falha", "inconclusivo"} | {
         "adequado",
         "inadequado",
         "evidência insuficiente",

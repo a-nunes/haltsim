@@ -339,7 +339,7 @@ MESSAGES = {
     "results.verdict.caveats": "Caveats:",
     "results.verdict.no_caveats": "none.",
     "outcome.meets": "meets",
-    "outcome.meets_with_tolerance": "meets with tolerance",
+    "outcome.meets_with_tolerance": "meets with caveat",
     "outcome.fails": "fails",
     "outcome.inconclusive": "inconclusive",
     "a5.state.adequado_sob_condicoes_avaliadas": "adequate",
@@ -450,8 +450,8 @@ MESSAGES = {
     "contract.condition": "Condition {number}: {name}",
     "contract.requirements_help": (
         "Each adequacy requirement is judged by a rate: the fraction of the campaigns in which the "
-        "event occurs. Give the target m and the tolerance t of each one. With t equal to m, the "
-        "requirement has a single threshold."
+        "event occurs. Give the target m and the tolerated limit τ of each one. With τ equal to m, "
+        "the requirement has a single threshold."
     ),
     "requirement.S1": "Completion rate",
     "requirement.S2": "Declared uncertainty",
@@ -567,7 +567,7 @@ MESSAGES = {
     "choice.operational_stop": "operational stop",
     "choice.replay": "replay",
     "choice.nominal": "nominal",
-    "choice.heavy_tail": "heavy tail",
+    "choice.heavy_tail": "long tail",
     "choice.day_factor": "day factor (dependence)",
     "choice.lhs": "LHS (Latin hypercube)",
     "choice.mc": "Monte Carlo",
@@ -592,7 +592,7 @@ MESSAGES = {
     "config.rate_confidence_level": "Confidence level of the Wilson interval of the rates",
     "config.mean_confidence_level": "Confidence level of the mean interval",
     "config.target": "Target m",
-    "config.tolerance": "Tolerance t",
+    "config.tolerance": "Tolerated limit τ",
     "config.name": "Condition name",
     "config.index": "Condition index",
     "config.n_max": "Cap",
@@ -742,7 +742,7 @@ MESSAGES = {
         "Set the conditions that the campaign evaluates, each with its cap."
     ),
     "substep.contract.requirements.intro": (
-        "Set the target m and the tolerance t of each adequacy requirement."
+        "Set the target m and the tolerated limit τ of each adequacy requirement."
     ),
     "substep.contract.campaigns.intro": (
         "Set the contract version, the seeds and the number of campaigns."
@@ -865,15 +865,15 @@ MESSAGES = {
     "requirement.S1.help": (
         "Fraction of the campaigns in which the criterion stops by its own rule before the cap, "
         "without n_max_reached and without an insufficient budget. Demonstration example: target "
-        "and tolerance 0.9, a single threshold. Code: `{code}`."
+        "and tolerated limit 0.9, a single threshold. Code: `{code}`."
     ),
     "requirement.S2.help": (
         "Fraction of the campaigns with a final interval and half-width h ≤ d·(1+ε) (methodology "
-        "v1.0, §5.4). Demonstration example: target and tolerance 0.9. Code: `{code}`."
+        "v1.0, §5.4). Demonstration example: target and tolerated limit 0.9. Code: `{code}`."
     ),
     "requirement.accuracy.help": (
         "Fraction of the campaigns in which the final mean is within d of the reference: |x̄ − r| "
-        "≤ d. Demonstration example: target 0.95 and tolerance 0.85. Code: `{code}`."
+        "≤ d. Demonstration example: target 0.95 and tolerated limit 0.85. Code: `{code}`."
     ),
     "gate.refused_pendings": (
         "Gate {gate} was not approved, because it still has {count} pending item(s). Clear the "
@@ -985,9 +985,9 @@ MESSAGES = {
         "example: 0.95 for accuracy. Code: `{code}`."
     ),
     "config.tolerance.help": (
-        'Tolerance t: between t and m, the outcome is "meets with tolerance". The tolerance does '
-        "not exceed the target. With t equal to m, the threshold is single. Demonstration example: "
-        "0.85 for accuracy and 0.9 for the other rates. Code: `{code}`."
+        'Tolerated limit τ: between τ and m, the outcome is "meets with caveat". The tolerated '
+        "limit does not exceed the target. With τ equal to m, the threshold is single. "
+        "Demonstration example: 0.85 for accuracy and 0.9 for the other rates. Code: `{code}`."
     ),
     "config.name.help": (
         "Short name of the condition. It shows in the results and in the prior expectations. "
@@ -1002,12 +1002,12 @@ MESSAGES = {
         "campaign gets n_max_reached. Demonstration example: 150. Code: `{code}`."
     ),
     "config.kind.help": (
-        "The model of the condition: nominal, heavy tail or day factor (dependence). An adverse "
+        "The model of the condition: nominal, long tail or day factor (dependence). An adverse "
         "condition tests one assumption of the criteria. Demonstration example: nominal. Code: "
         "`{code}`."
     ),
     "config.event_probability.help": (
-        "Probability of a strong-wind event in each run, in the heavy-tail condition. Final rounds "
+        "Probability of a strong-wind event in each run, in the long-tail condition. Final rounds "
         "example: 0.05. Code: `{code}`."
     ),
     "config.event_wind_mean_kt.help": (

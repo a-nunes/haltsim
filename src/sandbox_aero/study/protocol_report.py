@@ -61,7 +61,7 @@ METHODOLOGY_FILE = "avaliacao-metodologia.md"
 STATISTICAL_ORDER = (COMPLETED_STATUS, "n_max_reached", "budget_insufficient")
 OUTCOME = {
     MEETS: "atende",
-    MEETS_WITH_TOLERANCE: "atende com tolerância",
+    MEETS_WITH_TOLERANCE: "atende com ressalva",
     FAILS: "falha",
     INCONCLUSIVE: "inconclusivo",
 }
@@ -650,7 +650,8 @@ def render_a5(inputs: ReportInputs, *, generated_on: str) -> str:
         f"- Requisitos de adequação: taxa de conclusão (S1) ≥ {_pct(rules['S1']['target'])} "
         f"(limiar único); incerteza declarada (S2) ≥ "
         f"{_pct(rules['S2']['target'])} (limiar único); exatidão com meta "
-        f"{_pct(rules['accuracy']['target'])} e tolerância {_pct(rules['accuracy']['tolerance'])}. "
+        f"{_pct(rules['accuracy']['target'])} e limite tolerado "
+        f"{_pct(rules['accuracy']['tolerance'])}. "
         f"Wilson de {_pct(s['rules']['rate_confidence_level'])}.",
         f"- Modo `{run['evaluation_mode']}`. Custo `{run['cost_status']}`, em "
         f"`{run['cost_unit']}`. "
@@ -1018,8 +1019,6 @@ def _a5_word(method: Mapping[str, Any]) -> str:
             if a5["reason"] == NO_A5_TECHNICALLY_INVALID
             else "não elegível"
         )
-    if TOLERANCE_CAVEAT in a5["limitations"]:
-        return STATE_WORD[a5["state"]] + ", com ressalva de tolerância"
     return STATE_WORD[a5["state"]] + (", com ressalva" if a5["limitations"] else "")
 
 

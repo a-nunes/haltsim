@@ -96,7 +96,7 @@ def test_t3_an_empty_study_names_what_is_missing_and_where_without_technical_tex
     assert any("Os valores derivados precisam da configuração" in text for text in shown)
     text = "\n".join(shown)
     assert "- Falta preencher: tipo de cenário, rótulo, faixa de altitude (ft)" in text
-    assert "- Taxa de conclusão: falta preencher meta m e tolerância t." in text
+    assert "- Taxa de conclusão: falta preencher meta m e limite tolerado τ." in text
     assert "- Preencha no passo 3.1." in text
     assert "- Inclua pelo menos uma condição." in text
     by_label(app.button, "Abrir o passo 3.1").click().run()

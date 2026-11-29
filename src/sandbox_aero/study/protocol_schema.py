@@ -697,7 +697,7 @@ CARD_FIELDS: tuple[FieldSpec, ...] = (
         "as fontes não declaram riscos, escreva que não declaram.",
         item_class=ItemClass.FREE_TEXT,
         field_type=FieldType.TEXT,
-        example="Exatidão abaixo do nível nominal fora da hipótese iid e sob cauda pesada.",
+        example="Exatidão abaixo do nível nominal fora da hipótese iid e sob cauda longa.",
     ),
 )
 
@@ -811,9 +811,9 @@ PROTOCOL_FIELDS: tuple[FieldSpec, ...] = (
         item_type=FieldType.MAPPING,
         example={
             "C03": {
-                "nominal": "Adequado, com ressalva de tolerância (exatidão ~94%).",
-                "heavy_tail": "Exatidão abaixo do nível nominal: adequado, com ressalva de "
-                "tolerância, ou inadequado.",
+                "nominal": "Adequado, com ressalva (exatidão ~94%).",
+                "heavy_tail": "Exatidão abaixo do nível nominal: adequado, com ressalva, ou "
+                "inadequado.",
                 "dependence": "Inadequado (exatidão ~72%).",
             }
         },

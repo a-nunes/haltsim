@@ -28,7 +28,7 @@ NO_MODE = "falta o modo no A1.04"
 EPSILON = "ε (relative_precision)"
 CAMPAIGN_COUNT_RULE = (
     "Regra do Wilson: (a) o caso inconclusivo é impossível; (b) a largura fica abaixo de "
-    "m − t para toda taxa observada entre t e m (decisão de 19/10/2026)"
+    "m − τ para toda taxa observada entre τ e m (decisão de 19/10/2026)"
 )
 
 
@@ -92,7 +92,7 @@ def _campaign_count_values(config: StudyConfig) -> Iterator[DerivedValue]:
     for name, requirement in campaign_count_requirements(config).items():
         inputs = {
             "m": requirement.target,
-            "t": requirement.tolerance,
+            "τ": requirement.tolerance,
             "rate_confidence_level": confidence,
         }
         minimum = stable_campaign_count(requirement, confidence, horizon=CAMPAIGN_COUNT_HORIZON)
