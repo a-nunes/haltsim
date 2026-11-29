@@ -1,8 +1,8 @@
 """Synthetic radar-detection model, calibrated by shape on the ASA characterization runs.
 
-The constants are frozen from ``asa/tools/calibrate_shapes.py`` over the 1,000 runs of
-``outputs/asa-char-20261029``. The model has no noise, like the ASA ground radar, where the
-seed does not change the output. Speed has no measurable effect on the detection range.
+The constants were fitted with 1,000 characterization runs on the target simulator.
+The model has no noise, like the ASA ground radar, where the seed does not change the output.
+Speed has no measurable effect on the detection range.
 """
 
 from dataclasses import dataclass

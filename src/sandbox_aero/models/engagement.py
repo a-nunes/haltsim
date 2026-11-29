@@ -1,9 +1,8 @@
 """Synthetic air-engagement model, calibrated by shape on the ASA characterization runs.
 
-The constants are frozen from ``asa/tools/calibrate_shapes.py`` over the 1,000 runs of
-``outputs/asa-char-20261029``. The caller owns the streams: each random component enters
-as one uniform draw in [0, 1). This reproduces the shape of the outputs; it is not an
-air-combat model.
+The constants were fitted with 1,000 characterization runs on the target simulator.
+The caller owns the streams: each random component enters as one uniform draw in [0, 1).
+This reproduces the shape of the outputs; it is not an air-combat model.
 """
 
 from dataclasses import dataclass
