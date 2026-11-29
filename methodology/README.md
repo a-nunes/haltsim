@@ -1,50 +1,40 @@
-# Registro das aplicações da metodologia
+# Contratos de evidência
 
-Esta pasta reúne as evidências curadas da aplicação da metodologia. A descrição atual é a [metodologia v1.0](../docs/metodologia-experimental-v1.0.md), a mesma do Cap. 4 da dissertação. Os registros desta pasta foram feitos sob a [v0.2](../docs/metodologia-experimental-v0.2.md) e a [v0.3](../docs/metodologia-experimental-v0.3.md) e não são editados: leia os termos antigos pela §3 do [glossário](glossario.md). Cada cenário tem seu próprio perfil, protocolo, resultados interpretados e checklist.
+Esta pasta guarda os 13 contratos de evidência congelados das rodadas da dissertação e as configurações dos pilotos. Os contratos não são editados depois do congelamento.
 
-## Aplicações
+## Contratos
 
-| Pasta | Cenário | Estado |
+Cada contrato é a configuração congelada de uma rodada: cenário, condições, valor de referência `r` de cada condição, métodos, sementes e requisitos. O contrato foi registrado no repositório antes do início da rodada.
+
+| Pasta | Cenário | Contratos |
 |---|---|---|
-| [`fuel-route/`](fuel-route/checklist.md) | Consumo de combustível em rota de 150 NM | A1–A5 da campanha principal concluídos. Rodada final executada nas 2 plataformas: [A3](fuel-route/a3-rodada-final.md), [A4](fuel-route/a4-rodada-final.md) e [A5](fuel-route/a5-rodada-final.md), com interpretação em revisão |
-| [`air-engagement/`](air-engagement/a1-perfil-campanha.md) | Engajamento BVR 1×1: erro do 1º míssil e tempo até o abate | A1 e A2 concluídos. Rodada final executada nas 2 plataformas: [A3](air-engagement/a3-rodada-final.md), [A4](air-engagement/a4-rodada-final.md) e [A5](air-engagement/a5-rodada-final.md), com interpretação em revisão |
-| [`radar-detection/`](radar-detection/a1-perfil-campanha.md) | Detecção radar de solo | A1 e A2 concluídos. Rodada final executada nas 2 plataformas: [A3](radar-detection/a3-rodada-final.md), [A4](radar-detection/a4-rodada-final.md) e [A5](radar-detection/a5-rodada-final.md), com interpretação em revisão |
+| `fuel-route/` | consumo de combustível na rota de 150 NM | `a3-campanha-principal-config.json` (campanha de 20/10/2026), `a3-rodada-final-config.json`, `a3-replica-1-config.json`, `a3-replica-2-config.json` |
+| `air-engagement/` | engajamento BVR: erro do 1º míssil e tempo até o abate | `a3-rodada-final-config.json`, `a3-rodada-final-tempo-abate-config.json`, `a3-replica-1-config.json`, `a3-replica-1-tempo-abate-config.json`, `a3-replica-2-config.json`, `a3-replica-2-tempo-abate-config.json` |
+| `radar-detection/` | detecção radar de solo | `a3-rodada-final-config.json`, `a3-replica-1-config.json`, `a3-replica-2-config.json` |
 
-A comparação entre plataformas e seu resultado estão em [`haltsim-asa-comparison.md`](haltsim-asa-comparison.md). O passo a passo está em [`rodadas-finais-execucao.md`](rodadas-finais-execucao.md).
+## Ligação com a dissertação e com os dados
 
-## Evidências por cenário
+- O manifesto de cada rodada grava o SHA-256 do contrato que ela usou (`config_sha256`).
+- A Tabela C.2 da dissertação cobre as 12 rodadas finais e replicações. Para cada uma, ela dá os 12 primeiros caracteres desse SHA-256 e o *commit* em que o contrato foi registrado.
+- O contrato da campanha de 20/10/2026 está na tag `a3-campanha-principal-congelado`. Essa campanha passou a exploratória.
+- Os manifestos e os dados das rodadas estão no repositório de dados `haltsim-data`: [endereço e DOI a preencher]. A pasta `contratos/` desse repositório tem uma cópia de cada contrato, com o mesmo SHA-256.
+- Os manifestos gravam os *commits* de antes da edição do histórico. O *commit* publicado de cada um está em [`HISTORICO-EDITADO.md`](../HISTORICO-EDITADO.md).
 
-A metodologia define cinco artefatos lógicos, A1–A5. A numeração não aumenta a cada rodada; piloto e campanha principal precisam de versões e IDs distintos.
+Para conferir um contrato, calcule o SHA-256 dele e compare com o `config_sha256` do manifesto e com a Tabela C.2:
 
-| Artefato | Conteúdo | Nome previsto |
-|---|---|---|
-| A1 | Perfil da campanha | `a1-perfil-campanha.md` |
-| A2 | Fichas dos métodos | `a2-candidatos.md` |
-| A3 | Contrato de evidência | `a3-contrato-evidencia.md` |
-| A4 | Registro de resultados, proveniência e síntese | `a4-resultados.md` |
-| A5 | Declaração de adequação, por candidato elegível e condição | `a5-adequacao.md` |
+```bash
+sha256sum methodology/fuel-route/a3-rodada-final-config.json
+```
 
-As rodadas finais usam os nomes `a3-rodada-final.md`, `a4-rodada-final.md` e `a5-rodada-final.md`. Arquivos são criados conforme a etapa avança, não como evidências vazias. Um Markdown A4 referencia os dados e o manifesto; não os substitui. Reprodução independente e aplicação externa são evidências complementares, com registros próprios quando realizadas, sem inventar A6 ou alterar a metodologia.
+## Pilotos
 
-## Como manter o checklist
+As configurações dos dois pilotos da condição nominal do consumo de combustível estão em `fuel-route/`:
 
-1. Registrar a decisão ou evidência no artefato correspondente.
-2. Marcar somente o item efetivamente concluído e acrescentar data, referência e limite da evidência ao histórico do checklist.
-3. Manter pendências, bloqueios e desvios explícitos. Alterações que invalidem um item exigem reabri-lo, sem apagar seu histórico.
-4. Não substituir A3 congelado, brutos ou conclusões históricas: revisões posteriores recebem nova versão ou rodada.
-5. Não marcar uma etapa inteira quando apenas um trecho estiver completo.
+- `piloto-nominal-config.json`: o piloto v1, de 08/10/2026;
+- `piloto-nominal-config-v2.json`: o piloto v2, de 09/10/2026, com os mesmos planos do v1 e um novo valor de `d`.
 
-Dados brutos, CSVs, figuras, logs, snapshots e pacotes gerados permanecem em `outputs/`, fora do Git. Nesta pasta ficam os registros curados, links, IDs, comandos reais e identificadores de integridade necessários para rastreá-los. Um caminho local em `outputs/` não basta para demonstrar reprodução: o pacote deve ser preservado e disponibilizado ao reprodutor de forma explícita.
+Os dois pilotos são exploratórios (metodologia v0.3, §12.3).
 
-## Reutilização em outros cenários
+## Termos
 
-Para iniciar o cenário seguinte, criar sua pasta e usar a mesma sequência de A1–A5 e critérios de conclusão do checklist. Redefinir perfil, distribuição, referência, parâmetros e elegibilidade; não copiar resultados nem presumir transferência.
-
-Distinguir sempre:
-
-- aplicação controlada concluída;
-- pacote preparado e repetibilidade demonstrada;
-- reprodução independente demonstrada;
-- aplicação externa avaliada.
-
-O registro do consumo de combustível é o exemplo documentado (o exemplo-guia do Cap. 4 da dissertação). Executar um segundo cenário avaliará a reutilização do processo; não provará validade universal.
+Os contratos foram congelados sob a [metodologia v0.3](../docs/metodologia-experimental-v0.3.md) e usam alguns termos antigos. O [glossário](glossario.md) dá o termo atual de cada um (§7). A descrição atual da metodologia é a [v1.0](../docs/metodologia-experimental-v1.0.md).
