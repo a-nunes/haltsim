@@ -25,7 +25,7 @@
       "estimand": "Estudo de demonstração do HaltSim: o mesmo estimando do cenário 01 (média na campanha), num cenário que o HaltSim já conhece.",
       "sampling_unit": "Estudo de demonstração do HaltSim: a mesma unidade do cenário 01.",
       "evaluated_condition": "Estudo de demonstração do HaltSim: só a condição nominal do cenário 01, para a rodada ser curta. O study-campaign só executa parada operacional.",
-      "quality_target": "Estudo de demonstração do HaltSim. A meta de 4% é o dobro da meta do cenário 01: os critérios param perto de 60 execuções. A meta de 95% é o nível nominal dos procedimentos. A tolerância de 85% deixa 10 pontos entre meta e tolerância. Pela regra do Wilson (docs/decisions/2026-10-19-numero-de-campanhas.md), bastam 195 campanhas, e o A3 usa 200.",
+      "quality_target": "Estudo de demonstração do HaltSim. A meta de 4% é o dobro da meta do cenário 01: os critérios param perto de 60 execuções. A meta de 95% é o nível nominal dos procedimentos. A tolerância de 85% deixa 10 pontos entre meta e tolerância. Pela regra do Wilson do número de campanhas (metodologia v1.0, §10), bastam 195 campanhas, e o A3 usa 200.",
       "budget": "Estudo de demonstração do HaltSim: n_min e lote do cenário 01. O n_max de 150 execuções é cerca de 2,5 vezes a parada esperada (perto de 60), para a rodada caber em poucos minutos. Unidade de custo: A mesma unidade do cenário 01. O modo parada operacional dá custo realizado.",
       "cap_and_fallback": "A mesma regra do cenário 01 (A1.12)."
     }
@@ -50,7 +50,7 @@
         "declared_guarantee": "Assintótica: limite do tempo de parada. A fonte não demonstra cobertura no índice aleatório.",
         "known_risks": "Exatidão abaixo do nível nominal em amostra finita. Com d = 0,04 · r, o estágio inicial de 50 fica perto do tamanho de parada.",
         "justificativas": {
-          "identifier": "Estudo de demonstração do HaltSim: critério estatístico de precisão absoluta, com decisão própria (docs/decisions/2026-10-07-c03-chow-robbins.md).",
+          "identifier": "Estudo de demonstração do HaltSim: critério estatístico de precisão absoluta.",
           "role": "Estudo de demonstração do HaltSim: critério estatístico avaliado no A5.",
           "terminal_objective": "Estudo de demonstração do HaltSim. Conjunto de comparação único, como no cenário 01 (A3 U20): mesma saída (estimativa da média), mesmos requisitos S e mesmo teto.",
           "parameters": "Estudo de demonstração do HaltSim: os mesmos valores do cenário 01. A semi-largura alvo d = 0,04 · r vem da condição.",
@@ -106,7 +106,7 @@
         "declared_guarantee": "Nenhuma: estabilidade não garante precisão.",
         "known_risks": "Falso platô: a média fica estável longe de r.",
         "justificativas": {
-          "identifier": "Estudo de demonstração do HaltSim: comparador da prática atual (docs/decisions/2026-10-07-online-confirmed-asapy.md).",
+          "identifier": "Estudo de demonstração do HaltSim: comparador da prática atual.",
           "role": "Estudo de demonstração do HaltSim: comparador da prática atual (U28 e U29), como no cenário 01.",
           "terminal_objective": "Estudo de demonstração do HaltSim. Conjunto de comparação único, como no cenário 01 (A3 U20): mesma saída (estimativa da média), mesmos requisitos S e mesmo teto.",
           "parameters": "Estudo de demonstração do HaltSim: os mesmos valores do cenário 01. O limiar AsaPy mede estabilidade e não equivale à precisão relativa ε.",
