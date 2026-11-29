@@ -19,6 +19,16 @@ DEMONSTRATION = ROOT / "examples" / "estudo-demonstracao.json"
 FROZEN_CONFIG = ROOT / "methodology" / "fuel-route" / "a3-campanha-principal-config.json"
 
 
+def c02_reason_stem(config):
+    """Remove the C02 exclusion reason and return its text before the parenthesis.
+
+    The frozen contract ends that reason by citing an internal working document; the example
+    ends it with the date of the author decision. The text before the parenthesis must agree.
+    """
+    (c02,) = config["excluded_methods"]
+    return c02.pop("reason").partition(" (")[0]
+
+
 def seed_purposes(registry):
     execution = registry["a3"]["execucao"]
     plan = execution["reference_plan"]
@@ -46,8 +56,10 @@ def test_example_loads_with_every_schema_field_valid_and_justified(path):
 def test_scenario_01_exports_the_configuration_frozen_on_2026_10_20():
     frozen = json.loads(FROZEN_CONFIG.read_text(encoding="utf-8"))
     del frozen["status"]
+    exported = export_a3_config(load_registry(SCENARIO_01))
 
-    assert export_a3_config(load_registry(SCENARIO_01)) == frozen
+    assert c02_reason_stem(exported) == c02_reason_stem(frozen)
+    assert exported == frozen
 
 
 def test_demonstration_with_a_reference_is_accepted_and_prepares_its_methods():

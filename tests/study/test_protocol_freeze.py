@@ -35,6 +35,16 @@ AMENDMENT = {
 }
 
 
+def c02_reason_stem(config):
+    """Remove the C02 exclusion reason and return its text before the parenthesis.
+
+    The frozen contract ends that reason by citing an internal working document; the example
+    ends it with the date of the author decision. The text before the parenthesis must agree.
+    """
+    (c02,) = config["excluded_methods"]
+    return c02.pop("reason").partition(" (")[0]
+
+
 def provenance(porcelain=""):
     return {
         "revision": "0123abc",
@@ -142,7 +152,9 @@ def test_scenario_01_freeze_writes_the_frozen_config_markdown_and_manifest(
     assert {path.name for path in out_dir.iterdir()} == FROZEN_FILES
     frozen = json.loads(FROZEN_CONFIG.read_text(encoding="utf-8"))
     del frozen["status"]
-    assert json.loads((out_dir / "a3-config.json").read_text(encoding="utf-8")) == frozen
+    written = json.loads((out_dir / "a3-config.json").read_text(encoding="utf-8"))
+    assert c02_reason_stem(written) == c02_reason_stem(frozen)
+    assert written == frozen
     assert json.loads((out_dir / "manifest.json").read_text(encoding="utf-8")) == manifest
     assert manifest["files"] == {
         name: sha256_file(out_dir / name) for name in FROZEN_FILES - {"manifest.json"}

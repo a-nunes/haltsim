@@ -355,7 +355,7 @@
           "role": "methodology/fuel-route/a2-candidatos.md, §11: papel candidate; não roda.",
           "terminal_objective": "methodology/fuel-route/a2-candidatos.md, §3 e §8 (STSb, semi-largura relativa 0,02).",
           "parameters": "Recorte aprovado em 07/10/2026 (methodology/fuel-route/a2-candidatos.md, §8): m = 10, crítico 3,45, beta = 0,725, semi-largura relativa 0,02. Valores da configuração do piloto v2.",
-          "compatibility": "Critical constant 3.45 needs about 733 runs, above n_max in all three conditions (docs/decisions/2026-10-19-c02-fora-e-asapy-mesma-regra.md)",
+          "compatibility": "Critical constant 3.45 needs about 733 runs, above n_max in all three conditions (author decision of 2026-10-19)",
           "eligible_for_a5": "methodology/fuel-route/a2-candidatos.md, §11: candidato elegível que recebe o estado A5 incompativel_com_perfil sem rodar."
         }
       }
