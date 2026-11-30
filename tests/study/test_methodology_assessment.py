@@ -51,9 +51,10 @@ def test_practices_and_ablation_pieces_record_choice_error_and_cost():
     assert nominal_result["methodology"]["recommendation"] == ["chow_robbins"]
     assert nominal_result["methodology"]["error"] is False
     assert nominal_result["practice_asapy_always"]["error"] is True
-    # AsaPy-inspired is excluded: the cheapest statistical criterion with S1 >= 90% wins.
+    # AsaPy-i is excluded: the cheapest statistical criterion with S1 >= 90% wins.
     assert nominal_result["practice_trust_the_criterion"]["recommendation"] == ["steland_chang"]
-    # Point estimates: steland_chang meets S1 (0.92 >= 0.90) and tolerance (0.935 >= 0.93).
+    # Point estimates: steland_chang meets S1 (0.92 >= 0.90) and the tolerated limit τ of
+    # accuracy (0.935 >= 0.93).
     assert nominal_result["ablation_without_wilson"]["recommendation"] == ["steland_chang"]
     assert nominal_result["ablation_without_s_before_p"]["mean_costs"] == {
         "asapy_relative_change": 50.0

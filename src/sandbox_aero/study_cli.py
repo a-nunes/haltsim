@@ -73,7 +73,9 @@ def add_study_parsers(subparsers) -> None:
     resume.add_argument("--workers", type=_worker_count, default=1, help=WORKERS_HELP)
 
     evaluate = subparsers.add_parser(
-        "study-evaluate", help="Evaluate S, D, P and A5 on campaigns 1..k of a study run."
+        "study-evaluate",
+        help="Judge the adequacy requirements, diagnostics, preferences and adequacy "
+        "declaration (A5) on campaigns 1..k of a study run.",
     )
     evaluate.add_argument("--run-dir", type=Path, required=True)
     evaluate.add_argument("--output-dir", type=Path, required=True)

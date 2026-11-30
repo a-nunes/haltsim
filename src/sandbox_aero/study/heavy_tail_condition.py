@@ -1,4 +1,5 @@
-"""Heavy-tail condition (A3 U03): rare strong headwind mixed into the nominal wind.
+"""Long-tail condition (``heavy_tail``, A3 U03): rare strong headwind mixed into the nominal
+wind.
 
 Each execution has an event with probability ``event_probability``. With an event the
 wind is drawn from ``event_wind``; otherwise it is the nominal base wind. The event

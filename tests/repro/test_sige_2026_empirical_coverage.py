@@ -203,7 +203,7 @@ def test_reduced_study_reproduces_lhs_reference_rows():
 
 
 def test_reduced_study_reproduces_published_criteria_decisions():
-    # AsaPy-inspired is excluded: its rule changed after publication (decision of 2026-10-19).
+    # AsaPy-i is excluded: its rule changed after publication (decision of 2026-10-19).
     expected = pd.read_csv(FIXTURES / "sige_reduced_campaigns.csv")
     frames = []
     for relative_epsilon in (0.02, 0.018):

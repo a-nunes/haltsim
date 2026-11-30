@@ -235,7 +235,7 @@ def _condition_input(condition: Any, number: int, kinds: tuple[str, ...], *, key
 
 
 def _requirements_input(requirements: Any, *, key: str) -> dict[str, Any] | None:
-    """The common levels, then the meta m and the tolerance t of each requirement.
+    """The common levels, then the target m and the tolerated limit τ of each requirement.
 
     A requirement shows its name; its code and its meaning sit in the (?) help.
     """

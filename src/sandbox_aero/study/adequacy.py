@@ -109,7 +109,7 @@ def select_conditionally(candidates: Sequence[SelectionCandidate]) -> tuple[str,
     """Adequate candidates with the lowest mean cost; identical means all win (delta = 0).
 
     Means share one campaign count, so equal means are compared as exact integer totals.
-    The tolerance caveat does not break ties.
+    The accuracy caveat does not break ties.
     """
     counts = {c.campaign_count for c in candidates}
     if len(counts) > 1:

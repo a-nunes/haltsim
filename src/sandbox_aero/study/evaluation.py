@@ -1,4 +1,5 @@
-"""Evaluation per condition and method: S, D, P, A5 and conditional selection (A3 U10-U13, U20).
+"""Evaluation per condition and method: adequacy requirements, diagnostics, preferences,
+adequacy declaration (A5) and conditional selection (A3 U10-U13, U20).
 
 Pure computation over method records; accepts any prefix of campaigns ``1..k``.
 ``n_max_reached`` is never success: it fails S1 and its estimate still counts for

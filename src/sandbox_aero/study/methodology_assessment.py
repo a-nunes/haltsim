@@ -5,7 +5,8 @@ contracts of the final rounds still call it U29.
 
 Pure post-processing of ``evaluate_study`` output, with the same recorded data.
 A recommendation error is a recommended criterion whose observed accuracy rate is
-below the accuracy tolerance (93%) in that condition. Each practice and ablation
+below the tolerated limit τ of accuracy (93% in the dissertation rounds) in that
+condition. Each practice and ablation
 piece records the recommendation, whether it is an error and its mean cost.
 """
 
@@ -20,7 +21,7 @@ from sandbox_aero.study.requirement_rules import judge_interval
 ASAPY_METHODS = ("asapy_basic_stop", "asapy_relative_change")
 NOMINAL_INDEX = 0  # A3 U08: condition 0 is nominal
 # "Trust the criterion" uses the S1 point rate over the statistical criteria only:
-# AsaPy-inspired already is practice 1 (author decision, 2026-10-20).
+# AsaPy-i already is practice 1 (author decision, 2026-10-20).
 NATIVE_STOP_FLOOR = 0.90
 
 

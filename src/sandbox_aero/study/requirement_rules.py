@@ -1,7 +1,7 @@
 """Adequacy requirement rules judged by the Wilson interval (v1.0 §7.3).
 
-The three-outcome rule with target ``m`` and tolerance ``t < m`` judges accuracy.
-With ``t == m`` the same table reduces exactly to the single-threshold rule of S1
+The judgment rule with target ``m`` and tolerated limit ``τ < m`` judges accuracy.
+With ``τ == m`` the same table reduces exactly to the single-threshold rule of S1
 and S2: meets if ``L >= m``, fails if ``U < m``, inconclusive otherwise.
 No rounding is applied before deciding.
 """
@@ -21,7 +21,8 @@ type RequirementOutcome = Literal["meets", "meets_with_tolerance", "fails", "inc
 
 @dataclass(frozen=True)
 class RateRequirement:
-    """Minimum campaign rate; ``tolerance == target`` is the single-threshold rule."""
+    """Minimum campaign rate; a tolerated limit equal to the target (``tolerance == target``)
+    is the single-threshold rule."""
 
     target: float
     tolerance: float
@@ -42,7 +43,7 @@ def single_threshold(threshold: float) -> RateRequirement:
 
 
 def judge_interval(lower: float, upper: float, requirement: RateRequirement) -> RequirementOutcome:
-    """Apply the judgement table with target and tolerance (v1.0 §7.3) to ``(L, U)``."""
+    """Apply the judgment rule with target and tolerated limit (v1.0 §7.3) to ``(L, U)``."""
     if lower > upper:
         raise ValueError("interval bounds must be ordered")
     m, t = requirement.target, requirement.tolerance

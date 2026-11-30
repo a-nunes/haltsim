@@ -207,7 +207,8 @@ def gap_pendings(gaps: tuple[SettingGap, ...]) -> tuple[Pending, ...]:
 
 
 def campaign_count_requirements(config: StudyConfig) -> dict[str, RateRequirement]:
-    """Requirements under the campaign count rule (U14): three outcomes, ``t < m``."""
+    """Requirements under the campaign count rule (U14): tolerated limit below the target,
+    ``τ < m``."""
     return {
         name: requirement
         for name, requirement in config.rules.requirements().items()
@@ -218,7 +219,7 @@ def campaign_count_requirements(config: StudyConfig) -> dict[str, RateRequiremen
 def inconclusive_possible(
     count: int, requirement: RateRequirement, confidence_level: float
 ) -> bool:
-    """Rule (a) fails: some success count ``k`` in 0..count gives ``L < t`` and ``U >= m``.
+    """Rule (a) fails: some success count ``k`` in 0..count gives ``L < τ`` and ``U >= m``.
 
     Wilson bounds grow with ``k``, so the smallest ``k`` with ``U >= m`` has the lowest
     ``L`` among the ``k`` with ``U >= m``; checking it alone is exact.
@@ -233,7 +234,7 @@ def inconclusive_possible(
 def max_band_width(
     count: int, requirement: RateRequirement, confidence_level: float
 ) -> float | None:
-    """Widest Wilson interval among the ``k`` with ``t <= k/count <= m``; None if none.
+    """Widest Wilson interval among the ``k`` with ``τ <= k/count <= m``; None if none.
 
     The Wilson width grows as ``k/count`` approaches 1/2, so the widest interval of the
     band is at the ``k`` of the band closest to ``count/2``.
@@ -254,7 +255,7 @@ def meets_campaign_count_rule(
     """Campaign count rule (author decision of 2026-10-19).
 
     (a) no success count gives the inconclusive case and (b) the Wilson width stays
-    below ``m - t`` for every observed rate between ``t`` and ``m``.
+    below ``m - τ`` for every observed rate between ``τ`` and ``m``.
     """
     width = max_band_width(count, requirement, confidence_level)
     narrow = width is None or width < requirement.target - requirement.tolerance
@@ -413,7 +414,7 @@ def _parameter_pendings(config: StudyConfig) -> Iterator[Pending]:
 
 
 def _campaign_count_pendings(config: StudyConfig) -> Iterator[Pending]:
-    """U14 for each three-outcome requirement (tolerance below the target)."""
+    """U14 for each requirement with a tolerated limit below the target."""
     confidence = config.rules.rate_confidence_level
     for name, requirement in campaign_count_requirements(config).items():
         if meets_campaign_count_rule(config.campaign_count, requirement, confidence):
