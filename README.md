@@ -132,7 +132,7 @@ As pastas de `methodology/` são `fuel-route/` (consumo de combustível), `air-e
 ## Reprodução dos resultados da dissertação
 
 - **Contratos:** os 13 arquivos `methodology/*/a3-*-config.json`. Cada um é a configuração congelada de uma rodada e não é editado.
-- **Dados:** os dados das rodadas ficam no repositório `haltsim-data`: <https://github.com/a-nunes/haltsim-data> (DOI a preencher).
+- **Dados:** os dados das rodadas ficam no repositório `haltsim-data`: <https://github.com/a-nunes/haltsim-data>, DOI [10.5281/zenodo.24667448](https://doi.org/10.5281/zenodo.24667448).
 - **Código:** o manifesto de cada rodada grava o *commit* do código (`code.revision`), o estado da árvore de trabalho, o SHA-256 de cada arquivo-fonte do pacote e as versões do Python e do NumPy.
 - **Commits:** os manifestos gravam os *hashes* de antes da edição do histórico. A tabela "commit original → publicado" está em [`HISTORICO-EDITADO.md`](HISTORICO-EDITADO.md). A lista completa está em [`HISTORICO-EDITADO-commits.csv`](HISTORICO-EDITADO-commits.csv).
 
@@ -171,4 +171,16 @@ Os dados das rodadas, no repositório `haltsim-data`, usam a licença CC BY 4.0.
 
 ## Como citar
 
-[a preencher]
+Software (versão da dissertação):
+
+> NUNES, Artur Ligieri. **HaltSim**: ambiente sintético de avaliação de critérios de parada em campanhas de simulação estocástica. Versão dissertacao-2027. [*S. l.*]: Zenodo, 2026. *Software*. DOI: [10.5281/zenodo.24667442](https://doi.org/10.5281/zenodo.24667442).
+
+Dados das rodadas:
+
+> NUNES, Artur Ligieri. **haltsim-data**: dados das rodadas de avaliação do HaltSim. Versão 1.0. [*S. l.*]: Zenodo, 2026. Conjunto de dados. DOI: [10.5281/zenodo.24667448](https://doi.org/10.5281/zenodo.24667448).
+
+Dissertação:
+
+> NUNES, Artur Ligieri. **Critérios de parada em campanhas de simulação estocástica**: uma metodologia experimental para avaliação e seleção condicional. Dissertação (Mestrado em Engenharia Eletrônica e Computação) – Instituto Tecnológico de Aeronáutica, São José dos Campos, 2027.
+
+O DOI 10.5281/zenodo.24667441 aponta sempre para a versão mais recente do software; o DOI 10.5281/zenodo.24667447, para a versão mais recente dos dados.

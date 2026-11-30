@@ -17,7 +17,7 @@ Cada contrato é a configuração congelada de uma rodada: cenário, condições
 - O manifesto de cada rodada grava o SHA-256 do contrato que ela usou (`config_sha256`).
 - A Tabela C.2 da dissertação cobre as 12 rodadas finais e replicações. Para cada uma, ela dá os 12 primeiros caracteres desse SHA-256 e o *commit* em que o contrato foi registrado.
 - O contrato da campanha de 20/10/2026 está na tag `a3-campanha-principal-congelado`. Essa campanha passou a exploratória.
-- Os manifestos e os dados das rodadas estão no repositório de dados `haltsim-data`: <https://github.com/a-nunes/haltsim-data> (DOI a preencher). A pasta `contratos/` desse repositório tem uma cópia de cada contrato, com o mesmo SHA-256.
+- Os manifestos e os dados das rodadas estão no repositório de dados `haltsim-data`: <https://github.com/a-nunes/haltsim-data>, DOI [10.5281/zenodo.24667448](https://doi.org/10.5281/zenodo.24667448). A pasta `contratos/` desse repositório tem uma cópia de cada contrato, com o mesmo SHA-256.
 - Os manifestos gravam os *commits* de antes da edição do histórico. O *commit* publicado de cada um está em [`HISTORICO-EDITADO.md`](../HISTORICO-EDITADO.md).
 
 Para conferir um contrato, calcule o SHA-256 dele e compare com o `config_sha256` do manifesto e com a Tabela C.2:
