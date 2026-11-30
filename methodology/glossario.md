@@ -115,7 +115,7 @@ A metodologia tem seis etapas, três *Gates* e cinco artefatos. Um *Gate* é um 
 | Estado | Definição | Nome no código | Ação recomendada |
 |---|---|---|---|
 | Adequado sob as condições avaliadas | O candidato atende a todos os requisitos de adequação. | `adequado_sob_condicoes_avaliadas` | Adotar, sob as condições avaliadas |
-| Adequado, com ressalva | Não é um estado à parte: é o estado adequado quando a exatidão foi atendida com ressalva. As limitações registram "exatidão entre 93% e 95%, abaixo do nível nominal". | `adequado_sob_condicoes_avaliadas` com a ressalva em `limitations` | Adotar, sob as condições avaliadas |
+| Adequado, com ressalva | Não é um estado à parte: é o estado adequado quando a exatidão foi atendida com ressalva. As limitações registram a ressalva com o limite tolerado e a meta do contrato; nas rodadas da dissertação (τ = 93%, m = 95%), "exatidão entre 93% e 95%, abaixo do nível nominal". | `adequado_sob_condicoes_avaliadas` com a ressalva em `limitations` | Adotar, sob as condições avaliadas |
 | Inadequado sob as condições avaliadas | Pelo menos um requisito falha de forma conclusiva. A falha conclusiva vence o inconclusivo. | `inadequado_sob_condicoes_avaliadas` | Rejeitar, para este perfil |
 | Evidência insuficiente | Algum requisito é inconclusivo, e nenhum falha. | `evidencia_insuficiente` | Investigar |
 | Incompatível com o perfil | O perfil, o objetivo terminal ou os pressupostos do método não combinam com a campanha. Não vem de desempenho. | `incompativel_com_perfil` | Rejeitar, para este perfil |

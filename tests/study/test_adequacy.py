@@ -6,10 +6,10 @@ from sandbox_aero.study.adequacy import (
     INCOMPATIBLE,
     INSUFFICIENT_EVIDENCE,
     RECOMMENDED_ACTION,
-    TOLERANCE_CAVEAT,
     SelectionCandidate,
     decide_a5,
     select_conditionally,
+    tolerance_caveat,
 )
 from sandbox_aero.study.campaign_events import EventRule, MethodRecord, score_campaign
 from sandbox_aero.study.requirement_rules import (
@@ -17,12 +17,19 @@ from sandbox_aero.study.requirement_rules import (
     INCONCLUSIVE,
     MEETS,
     MEETS_WITH_TOLERANCE,
+    RateRequirement,
 )
+
+ACCURACY = RateRequirement(target=0.95, tolerance=0.93)
 
 
 def decide(**requirements):
     return decide_a5(
-        eligible=True, compatible=True, technically_valid=True, requirements=requirements
+        eligible=True,
+        compatible=True,
+        technically_valid=True,
+        requirements=requirements,
+        accuracy=ACCURACY,
     )
 
 
@@ -30,7 +37,8 @@ def test_four_a5_states_and_fixed_action_map():
     adequate = decide(S1=MEETS, S2=MEETS, accuracy=MEETS)
     assert (adequate.state, adequate.limitations) == (ADEQUATE, ())
     tolerated = decide(S1=MEETS, S2=MEETS, accuracy=MEETS_WITH_TOLERANCE)
-    assert (tolerated.state, tolerated.limitations) == (ADEQUATE, (TOLERANCE_CAVEAT,))
+    caveat = "exatidão entre 93% e 95%, abaixo do nível nominal"
+    assert (tolerated.state, tolerated.limitations) == (ADEQUATE, (caveat,))
     assert decide(S1=MEETS, S2=FAILS, accuracy=MEETS).state == INADEQUATE
     assert decide(S1=INCONCLUSIVE, S2=MEETS, accuracy=MEETS).state == INSUFFICIENT_EVIDENCE
     incompatible = decide_a5(
@@ -45,6 +53,27 @@ def test_four_a5_states_and_fixed_action_map():
     }
     assert tolerated.recommended_action == RECOMMENDED_ACTION[ADEQUATE]
     assert incompatible.recommended_action == "rejeitar, para este perfil"
+
+
+def test_the_caveat_uses_the_tolerated_limit_and_the_target_of_the_contract():
+    assert tolerance_caveat(ACCURACY) == "exatidão entre 93% e 95%, abaixo do nível nominal"
+    other = RateRequirement(target=0.9, tolerance=0.875)
+    assert tolerance_caveat(other) == "exatidão entre 87,5% e 90%, abaixo do nível nominal"
+    decision = decide_a5(
+        eligible=True,
+        compatible=True,
+        technically_valid=True,
+        requirements={"S1": MEETS, "S2": MEETS, "accuracy": MEETS_WITH_TOLERANCE},
+        accuracy=other,
+    )
+    assert decision.limitations == ("exatidão entre 87,5% e 90%, abaixo do nível nominal",)
+    with pytest.raises(ValueError, match="accuracy requirement"):
+        decide_a5(
+            eligible=True,
+            compatible=True,
+            technically_valid=True,
+            requirements={"accuracy": MEETS_WITH_TOLERANCE},
+        )
 
 
 def test_no_a5_outside_scope_or_with_technical_failure():

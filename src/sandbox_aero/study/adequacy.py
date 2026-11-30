@@ -7,6 +7,7 @@ from sandbox_aero.study.requirement_rules import (
     FAILS,
     INCONCLUSIVE,
     MEETS_WITH_TOLERANCE,
+    RateRequirement,
     RequirementOutcome,
 )
 
@@ -22,8 +23,6 @@ RECOMMENDED_ACTION = {
     INSUFFICIENT_EVIDENCE: "investigar",
     INCOMPATIBLE: "rejeitar, para este perfil",
 }
-# Fixed caveat text of v1.0 §7.3 for "atende com tolerância".
-TOLERANCE_CAVEAT = "exatidão entre 93% e 95%, abaixo do nível nominal"
 NO_A5_OUTSIDE_SCOPE = "outside_a5_scope"
 NO_A5_TECHNICALLY_INVALID = "technically_invalid"
 
@@ -38,18 +37,36 @@ class A5Decision:
     recommended_action: str | None
 
 
+def tolerance_caveat(accuracy: RateRequirement) -> str:
+    """Caveat of v1.0 §7.3 for accuracy met with caveat, with the tolerated limit and the
+    target of the contract: "exatidão entre 93% e 95%, abaixo do nível nominal" for
+    τ = 0.93 and m = 0.95."""
+    return (
+        f"exatidão entre {_percent(accuracy.tolerance)} e {_percent(accuracy.target)}, "
+        "abaixo do nível nominal"
+    )
+
+
+def _percent(rate: float) -> str:
+    """``0.93`` -> ``93%``; ``0.925`` -> ``92,5%`` (Portuguese decimal comma)."""
+    text = f"{rate * 100:.6f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",") + "%"
+
+
 def decide_a5(
     *,
     eligible: bool,
     compatible: bool,
     technically_valid: bool,
     requirements: Mapping[str, RequirementOutcome],
+    accuracy: RateRequirement | None = None,
 ) -> A5Decision:
     """Decision order of v1.0 §7.5: scope, compatibility, technical validity, sufficiency,
     adequacy requirements.
 
     A conclusive failure beats an inconclusive requirement, because no further evidence
-    could make the method adequate (Step 5 amendment of 2026-10-20).
+    could make the method adequate (Step 5 amendment of 2026-10-20). ``accuracy`` is the
+    accuracy requirement of the contract; the caveat text takes its values.
     """
     if not eligible:
         return A5Decision(None, NO_A5_OUTSIDE_SCOPE, (), None)
@@ -67,7 +84,9 @@ def decide_a5(
     if inconclusive:
         return _decision(INSUFFICIENT_EVIDENCE, "not judgeable: " + ", ".join(inconclusive))
     tolerated = [n for n, outcome in requirements.items() if outcome == MEETS_WITH_TOLERANCE]
-    caveats = (TOLERANCE_CAVEAT,) if tolerated else ()
+    if tolerated and accuracy is None:
+        raise ValueError("the caveat needs the accuracy requirement of the contract")
+    caveats = (tolerance_caveat(accuracy),) if tolerated else ()
     return _decision(ADEQUATE, "all S requirements met", caveats)
 
 

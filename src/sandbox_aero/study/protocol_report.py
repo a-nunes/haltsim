@@ -28,10 +28,10 @@ from sandbox_aero.study.adequacy import (
     INSUFFICIENT_EVIDENCE,
     NO_A5_TECHNICALLY_INVALID,
     RECOMMENDED_ACTION,
-    TOLERANCE_CAVEAT,
     SelectionCandidate,
     decide_a5,
     select_conditionally,
+    tolerance_caveat,
 )
 from sandbox_aero.study.campaign_events import (
     COMPLETED_STATUS,
@@ -50,7 +50,13 @@ from sandbox_aero.study.methodology_assessment import ASAPY_METHODS, assess_meth
 from sandbox_aero.study.protocol_freeze import FROZEN_CONFIG
 from sandbox_aero.study.protocol_registry import a3_hash
 from sandbox_aero.study.protocol_runs import SUMMARY
-from sandbox_aero.study.requirement_rules import FAILS, INCONCLUSIVE, MEETS, MEETS_WITH_TOLERANCE
+from sandbox_aero.study.requirement_rules import (
+    FAILS,
+    INCONCLUSIVE,
+    MEETS,
+    MEETS_WITH_TOLERANCE,
+    RateRequirement,
+)
 from sandbox_aero.study.run_outputs import sha256_file, write_new_text
 
 RECORDS = "records.jsonl"
@@ -288,7 +294,14 @@ def _check_condition(inputs: ReportInputs, condition: Mapping[str, Any]) -> None
     version = inputs.summary["protocol_version"]
     for method in condition["methods"]:
         where = f"{name}, {method['label']}"
-        _check_method(method, count, records.get(method["name"], {}), where, version)
+        _check_method(
+            method,
+            count,
+            records.get(method["name"], {}),
+            where,
+            version,
+            inputs.config.rules.accuracy,
+        )
     for method in condition["excluded_methods"]:
         a5 = method["a5"]
         if a5["state"] != INCOMPATIBLE or method["executed"]:
@@ -308,7 +321,12 @@ def _check_condition(inputs: ReportInputs, condition: Mapping[str, Any]) -> None
 
 
 def _check_method(
-    method: Mapping[str, Any], count: int, recorded: Mapping[str, int], where: str, version: str
+    method: Mapping[str, Any],
+    count: int,
+    recorded: Mapping[str, int],
+    where: str,
+    version: str,
+    accuracy: RateRequirement,
 ) -> None:
     counts = method["status_counts"]
     if not sum(counts.values()) == method["campaigns"] == count:
@@ -331,6 +349,7 @@ def _check_method(
         compatible=True,
         technically_valid=method["technically_valid"],
         requirements={key: j["outcome"] for key, j in method["requirements"].items()},
+        accuracy=accuracy,
     )
     if (a5["state"], a5["reason"], a5["limitations"]) != (
         expected.state,
@@ -723,6 +742,7 @@ def a5_verdict(summary: Mapping[str, Any]) -> tuple[ConditionVerdict, ...]:
     """The A5 declarations of an evaluation in structured form: the same states, winners
     and caveats as the A5 table, for a screen that shows them in its own language."""
     labels = _labels(summary)
+    caveat = tolerance_caveat(RateRequirement(**summary["rules"]["requirements"]["accuracy"]))
     verdicts = []
     for c in summary["conditions"]:
         winners = tuple(labels[name] for name in c["selection"]["winners"])
@@ -731,7 +751,7 @@ def a5_verdict(summary: Mapping[str, Any]) -> tuple[ConditionVerdict, ...]:
                 label=m["label"],
                 state=m["a5"]["state"] or m["a5"]["reason"],
                 selected=m["label"] in winners,
-                tolerance_caveat=TOLERANCE_CAVEAT in m["a5"]["limitations"],
+                tolerance_caveat=caveat in m["a5"]["limitations"],
                 limitations=tuple(m["a5"]["limitations"]),
                 requirements={
                     name: entry["outcome"] for name, entry in m.get("requirements", {}).items()

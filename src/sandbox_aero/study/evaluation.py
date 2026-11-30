@@ -58,6 +58,7 @@ def evaluate_condition(
             compatible=True,
             technically_valid=entry["technically_valid"],
             requirements={k: v["outcome"] for k, v in entry["requirements"].items()},
+            accuracy=config.rules.accuracy,
         )
         methods.append({**_identity(spec), **entry, "a5": _a5_fields(config, condition, a5)})
     excluded = []

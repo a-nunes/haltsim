@@ -82,6 +82,7 @@ def _point_estimate_state(config: StudyConfig, method: Mapping[str, Any]) -> str
         compatible=True,
         technically_valid=method["technically_valid"],
         requirements=outcomes,
+        accuracy=requirements["accuracy"],
     ).state
 
 
