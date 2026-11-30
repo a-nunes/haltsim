@@ -143,15 +143,14 @@ A ação recomendada sai do estado por uma regra fixa (`recommended_action`).
 
 Nas rodadas da dissertação, C01, C03 a C08, Naive e Confirmed são os 9 candidatos elegíveis. O C02 tem ficha, mas é incompatível com o perfil: a constante crítica do método exige mais execuções que o teto. A regra da AsaPy e o Fixed são comparadores. O pseudocódigo de cada método está no Apêndice G da dissertação. Cada módulo fica em `src/sandbox_aero/stopping/<nome no código>_procedure.py`, exceto o da AsaPy-i (`asapy_inspired_procedure.py`).
 
-## 7. Termos antigos na metodologia v1.0 e nos contratos congelados
+## 7. Termos antigos nos contratos congelados e na metodologia v0.3
 
-A [metodologia v1.0](../docs/metodologia-experimental-v1.0.md) e os contratos congelados (`methodology/*/a3-*-config.json`) não são editados: o *hash* de cada um está gravado nos pacotes congelados e nos manifestos das rodadas. Eles usam alguns termos anteriores. A tabela dá a leitura atual.
+A [metodologia v1.0](../docs/metodologia-experimental-v1.0.md) usa os termos da dissertação. Os contratos congelados (`methodology/*/a3-*-config.json`) não são editados: o *hash* de cada um está gravado nos pacotes congelados e nos manifestos das rodadas. Eles usam alguns termos anteriores, assim como a metodologia v0.3, que está no histórico do repositório (`docs/metodologia-experimental-v0.3.md`). A tabela dá a leitura atual.
 
-| Na metodologia v1.0 ou no contrato congelado | Leitura atual |
+| Na metodologia v0.3 ou no contrato congelado | Leitura atual |
 |---|---|
-| "tolerância `t`" (metodologia v1.0) | limite tolerado `τ` |
-| "atende com tolerância" (metodologia v1.0) | atende com ressalva |
-| "cauda pesada" (metodologia v1.0) | cauda longa |
+| "tolerância `t`" (metodologia v0.3) | limite tolerado `τ` |
+| "atende com tolerância" (metodologia v0.3) | atende com ressalva |
 | `"label": "AsaPy-inspired"` (só em `fuel-route/a3-campanha-principal-config.json`) | AsaPy-i (`asapy_relative_change`) |
 | "runs" no `reason` do C02 ("needs about 733 runs") | execuções |
 | `cenario01`, `cenario02`, `cenario02-tempo-abate`, `cenario03` em `protocol_version` | consumo de combustível; engajamento BVR (erro do 1º míssil); engajamento BVR (tempo até o abate); detecção radar |
