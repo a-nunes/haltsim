@@ -23,6 +23,7 @@ RECOMMENDED_ACTION = {
     INSUFFICIENT_EVIDENCE: "investigar",
     INCOMPATIBLE: "rejeitar, para este perfil",
 }
+ACCURACY = "accuracy"  # name of the accuracy requirement, as in EvaluationRules.requirements()
 NO_A5_OUTSIDE_SCOPE = "outside_a5_scope"
 NO_A5_TECHNICALLY_INVALID = "technically_invalid"
 
@@ -83,7 +84,9 @@ def decide_a5(
         return _decision(INADEQUATE, reason)
     if inconclusive:
         return _decision(INSUFFICIENT_EVIDENCE, "not judgeable: " + ", ".join(inconclusive))
-    tolerated = [n for n, outcome in requirements.items() if outcome == MEETS_WITH_TOLERANCE]
+    # The caveat is about accuracy only: it is given when the accuracy interval lies between
+    # the tolerated limit and the target (v1.0 §7.5).
+    tolerated = requirements.get(ACCURACY) == MEETS_WITH_TOLERANCE
     if tolerated and accuracy is None:
         raise ValueError("the caveat needs the accuracy requirement of the contract")
     caveats = (tolerance_caveat(accuracy),) if tolerated else ()

@@ -76,6 +76,17 @@ def test_the_caveat_uses_the_tolerated_limit_and_the_target_of_the_contract():
         )
 
 
+def test_the_caveat_is_given_only_when_accuracy_is_between_the_tolerated_limit_and_the_target():
+    caveat = ("exatidão entre 93% e 95%, abaixo do nível nominal",)
+    assert decide(S1=MEETS, S2=MEETS, accuracy=MEETS_WITH_TOLERANCE).limitations == caveat
+    assert decide(S1=MEETS, S2=MEETS, accuracy=MEETS).limitations == ()
+    # A requirement other than accuracy in its own band does not give the accuracy caveat.
+    other = decide(S1=MEETS_WITH_TOLERANCE, S2=MEETS, accuracy=MEETS)
+    assert (other.state, other.limitations) == (ADEQUATE, ())
+    # No caveat when the declaration is not adequate.
+    assert decide(S1=FAILS, S2=MEETS, accuracy=MEETS_WITH_TOLERANCE).limitations == ()
+
+
 def test_no_a5_outside_scope_or_with_technical_failure():
     assert (
         decide_a5(eligible=False, compatible=True, technically_valid=True, requirements={}).state
