@@ -1,0 +1,43 @@
+{
+  "upload_type": "software",
+  "title": "HaltSim: ambiente sintético de avaliação de critérios de parada em campanhas de simulação estocástica",
+  "creators": [
+    {
+      "name": "Nunes, Artur Ligieri",
+      "affiliation": "Instituto Tecnológico de Aeronáutica",
+      "orcid": "0009-0000-1411-5050"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Dias, Luiz Alberto Vieira",
+      "affiliation": "Instituto Tecnológico de Aeronáutica",
+      "type": "Supervisor"
+    },
+    {
+      "name": "Dantas, João Paulo de Andrade",
+      "affiliation": "Instituto de Estudos Avançados (IEAv)",
+      "type": "Supervisor"
+    }
+  ],
+  "keywords": [
+    "critérios de parada",
+    "simulação estocástica",
+    "Design Science Research",
+    "avaliação experimental",
+    "simulação construtiva de defesa",
+    "stopping criteria",
+    "stochastic simulation"
+  ],
+  "license": "MIT",
+  "language": "por",
+  "description": "<p>HaltSim é um ambiente sintético de avaliação que executa campanhas de simulação estocástica e aplica a metodologia de avaliação e seleção condicional de critérios de parada descrita na dissertação de mestrado de Artur Ligieri Nunes (Instituto Tecnológico de Aeronáutica, 2027). A especificação completa da metodologia está em docs/metodologia-experimental-v1.0.md. Dados das rodadas: https://doi.org/10.5281/zenodo.24667447.</p><p>HaltSim is a synthetic evaluation environment that runs stochastic simulation campaigns and applies a methodology to assess and conditionally select stopping criteria (master's dissertation, ITA, 2027).</p>",
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.24667447",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset",
+      "scheme": "doi"
+    }
+  ]
+}
