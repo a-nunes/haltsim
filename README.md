@@ -132,7 +132,7 @@ As pastas de `methodology/` são `fuel-route/` (consumo de combustível), `air-e
 ## Reprodução dos resultados da dissertação
 
 - **Contratos:** os 13 arquivos `methodology/*/a3-*-config.json`. Cada um é a configuração congelada de uma rodada e não é editado.
-- **Dados:** os dados das rodadas ficam no repositório `haltsim-data`: [endereço e DOI a preencher].
+- **Dados:** os dados das rodadas ficam no repositório `haltsim-data`: <https://github.com/a-nunes/haltsim-data> (DOI a preencher).
 - **Código:** o manifesto de cada rodada grava o *commit* do código (`code.revision`), o estado da árvore de trabalho, o SHA-256 de cada arquivo-fonte do pacote e as versões do Python e do NumPy.
 - **Commits:** os manifestos gravam os *hashes* de antes da edição do histórico. A tabela "commit original → publicado" está em [`HISTORICO-EDITADO.md`](HISTORICO-EDITADO.md). A lista completa está em [`HISTORICO-EDITADO-commits.csv`](HISTORICO-EDITADO-commits.csv).
 
